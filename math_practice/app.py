@@ -152,7 +152,7 @@ LEADERBOARD_GAMES = {
     'solar-system-study': 'Solar System Study',
     'percentage-quest': 'Percentage Quest',
     'decimal-life': 'Decimal Life',
-    'math-adventure': 'Math Adventure',
+    'math-adventure': 'Choose Your Own Math Adventure',
     'ela-planet': 'ELA Planet',
     'baking-club-planet': 'Baking Club',
     'grand-finale-planet': 'Grand Finale',
@@ -241,8 +241,8 @@ CHATBOT_FAQ = {
     'plus': "I can help with steps and hints, but you should double-check the final answer and show your work.",
     'equals': "I can help with steps and hints, but you should double-check the final answer and show your work.",
     'math help': "I can help with steps and hints, but you should double-check the final answer and show your work.",
-    'math adventure': "Math Adventure is a graphical map quest game where you choose a character (Knight, Wizard, Ninja, or Astronaut) and difficulty level, then solve math challenges to move across the map from the Starting Village to the Castle of Triumph!",
-    'adventure map': "Math Adventure is a graphical map quest game where you choose a character (Knight, Wizard, Ninja, or Astronaut) and difficulty level, then solve math challenges to move across the map from the Starting Village to the Castle of Triumph!",
+    'math adventure': "Choose Your Own Math Adventure is a neighborhood block-party story where students solve real-life math problems and choose their route.",
+    'adventure map': "Choose Your Own Math Adventure is a neighborhood block-party story where students solve real-life math problems and choose their route.",
     'pet planet': "From the Quest Map, fly to Pet Planet and land there. Sign in to meet pets, adopt a companion, or select a meadow pet and play Toy Hunt or Follow the Paw in the Pet Playground.",
     'golden algebra': "On the Quest Map, visit Golden Algebra Planet for an escape room. Translate and simplify the clues to open the vault; use lowercase x and no spaces in your codes.",
     'football': "Absolute Value Football is on the Quest Map at Unit 3, Bathhouse Battle. Open Station 11 using the circular football button to play.",
@@ -957,7 +957,7 @@ def decimal_life():
 
 @app.route('/math_adventure')
 def math_adventure():
-    """Math Adventure RPG quest game page."""
+    """Choose-your-own real-life math adventure page."""
     return render_template('math_adventure.html')
 
 # All ten 6th-grade curriculum destinations are available from the Quest Map.

@@ -13,6 +13,9 @@ dependencies = [
     "psycopg2-binary>=2.9.9",
 ]
 
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
 [tool.setuptools]
 # This project is an app workspace (templates/static/frontend folders), not a
 # distributable Python package tree. Disable auto package discovery so

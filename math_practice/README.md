@@ -188,6 +188,32 @@ npm install
 npm run dev
 ```
 
+### Running Tests
+
+From `math_practice/`, install the test dependencies and run both suites:
+
+```bash
+uv sync --extra test
+npm ci --prefix quest_logs_backend
+bash scripts/test.sh
+```
+
+The script runs the Flask tests and Node's built-in game and telemetry tests.
+The Flask tests cover public pages and local scripts/styles, accounts, and
+other site features. The Node tests cover game behavior, adventure choices and
+read-aloud controls, expression checkpoints, and telemetry API responses.
+Telemetry tests use a fake database and a local ephemeral HTTP server; they do
+not require PostgreSQL or contact external services. These tests do not replace
+real-browser, accessibility, React-platform, or production-database testing.
+Node.js 20 or newer is required for the telemetry backend tests.
+
+To run one Python test file or only the JavaScript suite:
+
+```bash
+uv run --locked --extra test --no-sync python -m pytest tests/test_site_smoke.py
+node --test tests/*.js
+```
+
 ### For Production Deployment
 The application is configured for deployment with Gunicorn:
 ```bash

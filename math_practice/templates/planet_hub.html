@@ -1218,14 +1218,15 @@
                     { id: "p4_s7", type: "tic_tac_toe_bot", question_topic: "expressions", points_reward: 150, min_questions: 1, max_questions: 1 },
                     {
                         id: "p4_s8",
-                        title: "Math Adventure",
+                        title: "Choose Your Own Math Adventure",
                         type: "game_portal",
-                        game_name: "Math Adventure",
+                        game_name: "Choose Your Own Math Adventure",
                         game_url: "{{ url_for('math_adventure') }}",
-                        game_topic: "expressions",
-                        question_topic: "expressions",
+                        game_topic: "comparing_expressions",
+                        question_topic: "comparing_expressions",
+                        read_aloud: true,
                         game_icon: "⚔️",
-                        description: "Answer an expressions checkpoint, then launch Math Adventure.",
+                        description: "Compare real-life cost expressions at the checkpoint, then launch the choose-your-own block-party math adventure.",
                         points_reward: 120,
                         min_questions: 1,
                         max_questions: 1
@@ -2123,6 +2124,22 @@
                     () => ({ prompt: 'Checkpoint: Write an algebraic expression for the total cost of t movie tickets if each ticket costs $8.50.', answer: '8.5t', hint: 'Multiply the ticket price by the number of tickets.' }),
                     () => ({ prompt: 'Checkpoint: Are the expressions 5(2x + 1) and 10x + 5 equivalent? Type yes or no.', answer: 'yes', hint: 'Distribute 5 to both terms inside the parentheses.' })
                 ]);
+            }
+            if (topic === 'comparing_expressions') {
+                const variableValue = randomInt(2, 8);
+                const planACoefficient = randomInt(2, 7);
+                const planAConstant = randomInt(4, 18);
+                const planBCoefficient = randomInt(2, 7);
+                const planBConstant = randomInt(4, 18);
+                const planAValue = planACoefficient * variableValue + planAConstant;
+                const planBValue = planBCoefficient * variableValue + planBConstant;
+                const answer = planAValue < planBValue ? '<' : planAValue > planBValue ? '>' : '=';
+                return {
+                    prompt: `Checkpoint: For a block party, Plan A costs ${planACoefficient}x + ${planAConstant} dollars and Plan B costs ${planBCoefficient}x + ${planBConstant} dollars, where x is the number of supply kits. If x = ${variableValue}, compare the costs: ${planACoefficient}x + ${planAConstant} __ ${planBCoefficient}x + ${planBConstant}. Type <, >, or =.`,
+                    answer,
+                    hint: `Substitute x = ${variableValue} into both expressions, then compare their values.`,
+                    key: `${variableValue}_${planACoefficient}_${planAConstant}_${planBCoefficient}_${planBConstant}`
+                };
             }
             if (topic === 'equations') {
                 return pickChallengeVariant([
@@ -3789,6 +3806,7 @@
                                 <span>${activity.game_name}</span>
                             </div>
                             <div class="rounded-xl border border-slate-700 bg-slate-900/70 p-4 text-center text-sm font-mono text-slate-100">${promptText}</div>
+                            ${activity.read_aloud ? '<button id="portal-read-aloud" class="btn-accessible px-4" type="button" aria-pressed="false">🔊 Read checkpoint aloud</button><p id="portal-read-status" class="text-xs text-center" aria-live="polite"></p>' : ''}
                             <div class="flex gap-2">
                                 <input id="portal-answer" type="text" autocomplete="off" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-center text-white" placeholder="Type your answer">
                                 <button id="portal-submit" class="btn-accessible px-4">Check</button>
@@ -3804,7 +3822,58 @@
                 <p id="portal-feedback" class="text-xs font-bold text-center h-4"></p>
             `;
 
+            let stopCheckpointReading = () => {};
+            if (activity.read_aloud) {
+                const readButton = document.getElementById('portal-read-aloud');
+                const readStatus = document.getElementById('portal-read-status');
+                const speechAvailable = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+                let isReading = false;
+
+                stopCheckpointReading = () => {
+                    if (speechAvailable) window.speechSynthesis.cancel();
+                    isReading = false;
+                    readButton.textContent = '🔊 Read checkpoint aloud';
+                    readButton.setAttribute('aria-pressed', 'false');
+                };
+
+                if (!speechAvailable) {
+                    readButton.disabled = true;
+                    readStatus.textContent = 'Read aloud is not supported by this browser.';
+                } else {
+                    readButton.addEventListener('click', () => {
+                        if (isReading) {
+                            stopCheckpointReading();
+                            return;
+                        }
+
+                        const utterance = new SpeechSynthesisUtterance(promptText);
+                        utterance.lang = 'en-US';
+                        utterance.rate = 0.9;
+                        isReading = true;
+                        readButton.textContent = '⏹ Stop reading';
+                        readButton.setAttribute('aria-pressed', 'true');
+                        readStatus.textContent = '';
+                        utterance.onend = () => {
+                            if (!isReading) return;
+                            isReading = false;
+                            readButton.textContent = '🔊 Read checkpoint aloud';
+                            readButton.setAttribute('aria-pressed', 'false');
+                        };
+                        utterance.onerror = () => {
+                            if (!isReading) return;
+                            isReading = false;
+                            readButton.textContent = '🔊 Read checkpoint aloud';
+                            readButton.setAttribute('aria-pressed', 'false');
+                            readStatus.textContent = 'Reading aloud could not start. Check your browser audio settings.';
+                        };
+                        window.speechSynthesis.speak(utterance);
+                    });
+                }
+                activeModalCleanup = stopCheckpointReading;
+            }
+
             const submit = () => {
+                stopCheckpointReading();
                 const answer = document.getElementById('portal-answer').value;
                 const feedback = document.getElementById('portal-feedback');
                 if (normalizeChallengeAnswer(answer) === normalizeChallengeAnswer(challenge.answer)) {

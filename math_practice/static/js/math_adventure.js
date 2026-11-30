@@ -1,8 +1,8 @@
 /**
- * Math Adventure Quest Map Game.
+ * Choose Your Own Math Adventure.
  *
- * Graphical node-path RPG adventure where students choose a hero class (Knight, Wizard,
- * Ninja, Astronaut), travel through fantasy locations on a canvas map, and solve math challenges.
+ * Students plan a neighborhood block party by solving real-life math problems and
+ * choosing which route to take through the story.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -30,16 +30,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const startChallengeBtn = document.getElementById('start-challenge-btn');
     const pathModal = document.getElementById('path-modal');
     const pathOptions = document.getElementById('path-options');
+    const readStoryBtn = document.getElementById('read-story-btn');
+    const readProblemBtn = document.getElementById('read-problem-btn');
+    const readingStatus = document.getElementById('reading-status');
 
     const gameData = {
         locations: [
-            { name: "Starting Village", description: "A quiet village where your journey begins.", x: 10, y: 50, icon: '🏡' },
-            { name: "Whispering Woods", description: "A forest shrouded in mist and secrets.", x: 25, y: 30, icon: '🌲' },
-            { name: "Goblin Bridge", description: "A rickety bridge guarded by a grumpy goblin.", x: 40, y: 70, icon: '🌉' },
-            { name: "Crystal Caves", description: "Caves that glitter with precious gems.", x: 55, y: 40, icon: '💎' },
-            { name: "Dragon's Peak", description: "A fiery mountain, home to a fearsome dragon.", x: 70, y: 80, icon: '🐲' },
-            { name: "Enchanted Lake", description: "A serene lake with magical properties.", x: 85, y: 20, icon: '🏞️' },
-            { name: "Castle of Triumph", description: "Your final destination! The ultimate prize awaits.", x: 95, y: 50, icon: '🏰' }
+            { name: "Neighborhood Center", description: "A storm knocked out the neighborhood's usual party plans. You and your neighbors are organizing a block party, and the community center is your starting point.", x: 10, y: 50, icon: '🏘️' },
+            { name: "Farmers Market", description: "The market has fresh food for the party. Work out how much the produce will cost before choosing what to buy.", choiceLabel: "Buy produce at the farmers market", x: 25, y: 30, icon: '🥕' },
+            { name: "Hardware Store", description: "The community garden needs repairs before the party. Figure out how many boards to bring back for the garden beds.", choiceLabel: "Pick up garden repair supplies", x: 25, y: 70, icon: '🪚' },
+            { name: "Community Kitchen", description: "Neighbors are preparing food together. Scale the recipe so there is enough for every party tray.", x: 40, y: 50, icon: '🥣' },
+            { name: "Bus Stop", description: "Some neighbors need a ride to the park. Calculate how many shuttle trips will bring everyone safely to the celebration.", choiceLabel: "Plan the neighborhood shuttle", x: 65, y: 25, icon: '🚌' },
+            { name: "Park Pavilion", description: "The park is ready for guests. Work out how many chairs are needed to set up the seating area.", choiceLabel: "Set up the park seating", x: 65, y: 75, icon: '🪑' },
+            { name: "Neighborhood Block Party", description: "The neighbors have gathered! Check the remaining budget, then celebrate a party you planned together.", x: 90, y: 50, icon: '🎉' }
         ],
         edges: [],
         currentLocationIndex: 0,
@@ -49,6 +52,55 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     let isAnswerLocked = false;
+    let activeSpeechButton = null;
+    const speechAvailable = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+    function resetSpeechButton(button) {
+        if (!button) return;
+        button.textContent = button === readStoryBtn ? '🔊 Read story aloud' : '🔊 Read problem aloud';
+        button.setAttribute('aria-pressed', 'false');
+    }
+
+    function stopReading() {
+        if (speechAvailable) window.speechSynthesis.cancel();
+        resetSpeechButton(activeSpeechButton);
+        activeSpeechButton = null;
+    }
+
+    function readAloud(button, text) {
+        if (!speechAvailable) {
+            readingStatus.textContent = 'Read aloud is not supported by this browser.';
+            return;
+        }
+        if (activeSpeechButton === button) {
+            stopReading();
+            return;
+        }
+
+        stopReading();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        activeSpeechButton = button;
+        button.textContent = '⏹ Stop reading';
+        button.setAttribute('aria-pressed', 'true');
+        readingStatus.textContent = '';
+
+        utterance.onend = () => {
+            if (activeSpeechButton === button) {
+                resetSpeechButton(button);
+                activeSpeechButton = null;
+            }
+        };
+        utterance.onerror = () => {
+            if (activeSpeechButton === button) {
+                resetSpeechButton(button);
+                activeSpeechButton = null;
+                readingStatus.textContent = 'Reading aloud could not start. Check your browser audio settings.';
+            }
+        };
+        window.speechSynthesis.speak(utterance);
+    }
 
     function applyCharacter() {
         const choice = gameData.character;
@@ -92,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function initGame() {
+        stopReading();
         gameData.currentLocationIndex = 0;
         gameData.edges = generatePaths();
         gameContainer.classList.remove('hidden');
@@ -177,15 +230,15 @@ document.addEventListener('DOMContentLoaded', () => {
         startChallengeBtn.disabled = false;
 
         if (gameData.currentLocationIndex >= gameData.locations.length - 1) {
-            // Reached the end
-            startChallengeBtn.disabled = true;
-            startChallengeBtn.textContent = "Journey Complete!";
-            setTimeout(showVictory, 1000);
+            startChallengeBtn.textContent = "Plan the Final Budget";
+        } else {
+            startChallengeBtn.textContent = "Start Challenge";
         }
     }
 
     function startChallenge() {
-        if (gameData.currentLocationIndex < gameData.locations.length - 1) {
+        if (gameData.currentLocationIndex < gameData.locations.length) {
+            stopReading();
             isAnswerLocked = false;
             submitAnswerBtn.disabled = false;
             answerInput.disabled = false;
@@ -197,36 +250,61 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function generateProblem() {
-        const difficulty = gameData.difficulty;
-        let num1, num2, operator, problem, answer;
+        const scale = gameData.difficulty === 'hard' ? 3 : gameData.difficulty === 'medium' ? 2 : 1;
+        let problem;
+        let answer;
 
-        switch (difficulty) {
-            case 'hard':
-                num1 = Math.floor(Math.random() * 100) + 1;
-                num2 = Math.floor(Math.random() * 50) + 1;
-                const operatorsHard = ['+', '-', '*', '/'];
-                operator = operatorsHard[Math.floor(Math.random() * operatorsHard.length)];
-                if (operator === '/') {
-                    // Ensure division results in an integer
-                    num1 = num1 * num2;
-                }
+        switch (gameData.currentLocationIndex) {
+            case 0: {
+                const families = Math.floor(Math.random() * 5) + 8;
+                const guests = families * scale;
+                problem = `The center expects ${guests} neighbors. Each person needs 2 snack packs. How many snack packs should the volunteers prepare?`;
+                answer = guests * 2;
                 break;
-            case 'medium':
-                num1 = Math.floor(Math.random() * 50) + 1;
-                num2 = Math.floor(Math.random() * 25) + 1;
-                const operatorsMedium = ['+', '-', '*'];
-                operator = operatorsMedium[Math.floor(Math.random() * operatorsMedium.length)];
+            }
+            case 1: {
+                const bags = (Math.floor(Math.random() * 6) + 3) * scale;
+                const price = 4;
+                problem = `The farmers market charges $${price} for each bag of apples. If the party needs ${bags} bags, how many dollars will the apples cost?`;
+                answer = bags * price;
                 break;
-            case 'easy':
-            default:
-                num1 = Math.floor(Math.random() * 20) + 1;
-                num2 = Math.floor(Math.random() * 10) + 1;
-                operator = '+';
+            }
+            case 2: {
+                const beds = (Math.floor(Math.random() * 4) + 3) * scale;
+                const boardsPerBed = 4;
+                problem = `The garden has ${beds} planter beds. Each bed needs ${boardsPerBed} boards. How many boards should you buy?`;
+                answer = beds * boardsPerBed;
                 break;
+            }
+            case 3: {
+                const trays = (Math.floor(Math.random() * 4) + 3) * scale;
+                const cupsPerTray = 2;
+                problem = `The community kitchen uses ${cupsPerTray} cups of rice for each serving tray. How many cups are needed to make ${trays} trays?`;
+                answer = trays * cupsPerTray;
+                break;
+            }
+            case 4: {
+                const guests = (Math.floor(Math.random() * 14) + 17) * scale;
+                const seatsPerTrip = 8;
+                problem = `The shuttle can carry ${seatsPerTrip} neighbors per trip. If ${guests} neighbors need a ride, what is the fewest number of trips needed so everyone gets there?`;
+                answer = Math.ceil(guests / seatsPerTrip);
+                break;
+            }
+            case 5: {
+                const rows = (Math.floor(Math.random() * 4) + 3) * scale;
+                const chairsPerRow = 6;
+                problem = `The pavilion will have ${rows} rows with ${chairsPerRow} chairs in each row. How many chairs should the volunteers set out?`;
+                answer = rows * chairsPerRow;
+                break;
+            }
+            default: {
+                const budget = 100 * scale + Math.floor(Math.random() * 61) + 30;
+                const parkFee = 35 * scale;
+                const foodCost = 28 * scale;
+                problem = `The neighbors raised $${budget}. The park permit costs $${parkFee} and food costs $${foodCost}. How many dollars will be left after those costs?`;
+                answer = budget - parkFee - foodCost;
+            }
         }
-
-        problem = `${num1} ${operator} ${num2}`;
-        answer = Math.round(eval(problem)); // Use eval carefully, but safe here.
 
         gameData.currentProblem = { problem, answer };
         problemText.textContent = problem;
@@ -235,6 +313,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function moveToLocation(nextIndex) {
+        stopReading();
         gameData.currentLocationIndex = nextIndex;
         updateGameInfo();
         updatePlayerPosition();
@@ -255,7 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'path-option-btn';
-            btn.textContent = `${loc.icon} ${loc.name}`;
+            btn.textContent = `${loc.icon} ${loc.choiceLabel || loc.name}`;
 
             btn.addEventListener('click', () => {
                 if (choiceLocked) return;
@@ -275,6 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function checkAnswer() {
         if (isAnswerLocked) return;
+        stopReading();
 
         const raw = answerInput.value.trim();
         if (raw === '') return;
@@ -287,10 +367,15 @@ document.addEventListener('DOMContentLoaded', () => {
             submitAnswerBtn.disabled = true;
             answerInput.disabled = true;
 
-            feedback.textContent = "Correct! Moving to the next location...";
+            const isFinalLocation = gameData.currentLocationIndex === gameData.locations.length - 1;
+            feedback.textContent = isFinalLocation ? "Correct! The neighborhood party is ready!" : "Correct! Moving to the next location...";
             feedback.style.color = '#28a745';
             setTimeout(() => {
                 problemModal.classList.add('hidden');
+                if (isFinalLocation) {
+                    showVictory();
+                    return;
+                }
                 const options = getNextOptions();
                 if (options.length === 1) {
                     moveToLocation(options[0]);
@@ -320,6 +405,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function resetGame() {
+        stopReading();
         gameData.currentLocationIndex = 0;
         victoryModal.classList.add('hidden');
         pathModal.classList.add('hidden');
@@ -350,6 +436,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     startChallengeBtn.addEventListener('click', startChallenge);
+    readStoryBtn.addEventListener('click', () => {
+        const currentLocation = gameData.locations[gameData.currentLocationIndex];
+        readAloud(readStoryBtn, `${currentLocation.name}. ${currentLocation.description}`);
+    });
+    readProblemBtn.addEventListener('click', () => readAloud(readProblemBtn, problemText.textContent));
+    if (!speechAvailable) {
+        readStoryBtn.disabled = true;
+        readProblemBtn.disabled = true;
+        readingStatus.textContent = 'Read aloud is not supported by this browser.';
+    }
 
     // Initial setup is now triggered by the start button, so no calls here.
 });
