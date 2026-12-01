@@ -960,6 +960,11 @@ def math_adventure():
     """Choose-your-own real-life math adventure page."""
     return render_template('math_adventure.html')
 
+@app.route('/galactic-animal-rescue')
+def galactic_animal_rescue():
+    """Planet 4 Station 8 - The Great Galactic Animal Rescue expression game."""
+    return render_template('galactic_animal_rescue.html')
+
 # All ten 6th-grade curriculum destinations are available from the Quest Map.
 ACTIVE_CURRICULUM_UNITS = set(range(1, 11))
 

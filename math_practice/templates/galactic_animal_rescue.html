@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Great Galactic Animal Rescue - Planet 4</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/galactic_animal_rescue.css') }}?v=5">
+</head>
+<body>
+<div id="stage" class="stage" data-img-base="{{ url_for('static', filename='img/new_images/') }}" data-return="{{ request.args.get('return_to') or url_for('quest_map') }}">
+    <a class="exit-link" id="exit-link" href="{{ request.args.get('return_to') or url_for('quest_map') }}">← Exit</a>
+
+    <button type="button" id="d20-btn" class="d20-btn" aria-label="Open the D20 dice roller">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 91,27 91,73 50,96 9,73 9,27" /><polygon points="50,4 91,73 9,73" class="inner" /><text x="50" y="62" text-anchor="middle">20</text></svg>
+        <span>Roll D20</span>
+    </button>
+
+    <section id="center-panel" class="panel center-panel" aria-live="polite"></section>
+
+    <aside id="side-panel" class="panel side-panel" aria-label="Story and rescue tracker"></aside>
+
+    <nav id="constellation" class="constellation" aria-label="Constellation map progress"></nav>
+
+    <div id="d20-overlay" class="overlay" hidden>
+        <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="d20-title">
+            <button type="button" class="close-x" id="d20-close" aria-label="Close dice roller">✕</button>
+            <h2 id="d20-title">D20 Rescue Roll</h2>
+            <p id="d20-target" class="d20-target"></p>
+            <div id="d20-die" class="die" aria-hidden="true">
+                <svg viewBox="0 0 100 100"><polygon points="50,4 91,27 91,73 50,96 9,73 9,27" /><polygon points="50,4 91,73 9,73" class="inner" /><text id="d20-face" x="50" y="64" text-anchor="middle">?</text></svg>
+            </div>
+            <button type="button" class="btn primary" id="d20-roll">🎲 Roll the Digital D20</button>
+            <div class="manual">
+                <label for="d20-manual">Rolling real dice? Enter your roll (1–20):</label>
+                <div class="manual-row">
+                    <input id="d20-manual" type="number" min="1" max="20" inputmode="numeric">
+                    <button type="button" class="btn" id="d20-use">Use my roll</button>
+                </div>
+            </div>
+            <div id="d20-result" class="result" role="status" aria-live="polite"></div>
+        </div>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='js/galactic_animal_rescue.js') }}?v=16"></script>
+</body>
+</html>

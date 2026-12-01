@@ -24,7 +24,7 @@ class LocalAssets(HTMLParser):
 
 
 @pytest.mark.parametrize('path', [
-    '/quest-map', '/math-games', '/math-practice', '/math_adventure',
+    '/quest-map', '/math-games', '/math-practice', '/math_adventure', '/galactic-animal-rescue',
     '/expression-comparison', '/earth-science-planet', '/ela-games',
     '/game-planet', '/pet-planet', '/about',
     *[f'/quest-map/planet/{planet}' for planet in range(1, 11)],
@@ -47,3 +47,4 @@ def test_unknown_planets_return_to_quest_map(planet):
     response = app.test_client().get(f'/quest-map/planet/{planet}')
     assert response.status_code == 302
     assert response.headers['Location'] == '/quest-map'
+
