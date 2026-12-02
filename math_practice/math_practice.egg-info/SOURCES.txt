@@ -1,3 +1,4 @@
+LICENSE.md
 README.md
 pyproject.toml
 math_practice.egg-info/PKG-INFO
@@ -5,3 +6,8 @@ math_practice.egg-info/SOURCES.txt
 math_practice.egg-info/dependency_links.txt
 math_practice.egg-info/requires.txt
 math_practice.egg-info/top_level.txt
+tests/test_account_auth.py
+tests/test_chatbot.py
+tests/test_home_redirect.py
+tests/test_science_planet.py
+tests/test_site_smoke.py
