@@ -3,6 +3,7 @@
 {% block title %}Science Planet - Learning Center{% endblock %}
 
 {% block extra_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/station_previews.css') }}">
 <style>
     :root {
         --sky-deep: #0b1b2d;
@@ -559,8 +560,12 @@
         </div>
         <div id="station-detail" class="detail-banner">
             <h4>Mission Coordinate Computer</h4>
-            <p>Hover over a station orb to preview each Earth Science checkpoint before launching.</p>
+            <p>Hover over or focus a station to preview its activity, or open the descriptions below.</p>
         </div>
+        <details class="station-preview-list">
+            <summary>See all station descriptions</summary>
+            <ul id="station-descriptions"></ul>
+        </details>
     </section>
 
     <section id="station-grid" class="station-grid" aria-label="Earth Science Stations"></section>
@@ -591,6 +596,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/station_previews.js') }}"></script>
 <script>
     function randomInt(min, max) {
         return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -868,7 +874,7 @@
             const orbClass = done ? 'completed' : (unlocked ? '' : 'locked');
             return `
                 <div class="station-node" style="left: ${point.x}%; top: ${point.y}%;" data-station-id="${station.id}">
-                    <button class="station-orb ${orbClass}" type="button" data-station-id="${station.id}" ${unlocked ? '' : 'disabled'}>${index + 1}</button>
+                    <button class="station-orb ${orbClass}" type="button" data-station-id="${station.id}" ${unlocked ? '' : 'aria-disabled="true"'}>${index + 1}</button>
                     <span class="station-tag">Station ${index + 1}</span>
                 </div>
             `;
@@ -877,13 +883,23 @@
         nodesContainer.querySelectorAll('.station-node').forEach((node) => {
             const station = stations.find((item) => item.id === node.dataset.stationId);
             if (!station) return;
-            node.addEventListener('mouseenter', () => {
+            const button = node.querySelector('.station-orb');
+            const index = stations.indexOf(station);
+            const text = station.summary + (isStationUnlocked(index) ? '' : ' Complete the previous station to unlock it.');
+            const showDetails = () => {
                 stationDetail.innerHTML = `<h4>${station.title}</h4><p>${station.summary}</p>`;
-            });
+            };
+            node.addEventListener('mouseenter', showDetails);
+            button.addEventListener('focus', showDetails);
+            StationPreviews.attach(button, node, `Station ${index + 1}: ${station.title}`, text);
             node.addEventListener('mouseleave', () => {
-                stationDetail.innerHTML = '<h4>Mission Coordinate Computer</h4><p>Hover over a station orb to preview each Earth Science checkpoint before launching.</p>';
+                stationDetail.innerHTML = '<h4>Mission Coordinate Computer</h4><p>Hover over or focus a station to preview its activity, or open the descriptions below.</p>';
             });
         });
+        StationPreviews.renderList(document.getElementById('station-descriptions'), stations.map((station, index) => ({
+            title: `Station ${index + 1}: ${station.title}`,
+            description: station.summary + (isStationUnlocked(index) ? '' : ' Complete the previous station to unlock it.')
+        })));
 
         nodesContainer.querySelectorAll('.station-orb').forEach((button) => {
             button.addEventListener('click', () => openStation(button.dataset.stationId));

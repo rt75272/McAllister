@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Pet Planet - Learning Center{% endblock %}
+{% block title %}Pet Planet &amp; Companion Studio{% endblock %}
 {% block extra_styles %}
+{% include "_character_port_styles.html" %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pet_planet.css') }}">
 {% endblock %}
 {% block content %}
@@ -9,8 +10,8 @@
         <div class="planet-intro">
             <a class="back-to-space" href="{{ url_for('quest_map') }}">← Space Flight</a>
             <p class="eyebrow">A little world with a lot of heart</p>
-            <h1>Welcome to<br><span>Pet Planet</span> <span aria-hidden="true">🐾</span></h1>
-            <p>Meet pets from across the learning center, play together, and make your own companions feel at home.</p>
+            <h1>Pet Planet &amp;<br><span>Companion Studio</span> <span aria-hidden="true">🐾</span></h1>
+            <p>Customize your companion, visit the shop, and meet pets in the meadow.</p>
             <div class="intro-tags" aria-label="Pet Planet activities"><span>✦ Meet</span><span>✦ Play</span><span>✦ Adopt</span></div>
         </div>
         <div class="planet-art" aria-hidden="true">
@@ -34,6 +35,26 @@
         {% endif %}
     </header>
 
+    <nav class="studio-nav" aria-label="Companion Studio views">
+        {% if current_account_name %}
+        <button type="button" data-studio-view="wardrobe">3D Pet Wardrobe &amp; Studio</button>
+        {% endif %}
+        <button type="button" data-studio-view="shop">Gear &amp; Mutation Shop</button>
+        {% if current_account_name %}
+        <button type="button" data-studio-view="meadow">Shared Meadow</button>
+        {% endif %}
+    </nav>
+    {% if current_account_name %}
+    <details class="planet-panel game-guide" open>
+        <summary>Start here: how to play</summary>
+        <ol>
+            <li><strong>Explore:</strong> Walk in the meadow, collect gems, or play a mini-game.</li>
+            <li><strong>Make friends:</strong> Get a free bot or choose to join live players.</li>
+            <li><strong>Customize:</strong> Design a pet in the studio and use coins for gear in the shop.</li>
+        </ol>
+        <button type="button" id="start-meadow">Play in the meadow</button>
+    </details>
+    {% endif %}
     {% if not current_account_name %}
     <section class="planet-panel welcome">
         <h2>Ready to visit the meadow?</h2>
@@ -47,7 +68,160 @@
         </div>
     </section>
     {% else %}
-    <p class="privacy-note">All account-owned pets appear here, even when their owners are away. Owners stay anonymous; no names or messages are shared. The meadow refreshes every 10 seconds when you are not using its controls.</p>
+    <div id="studio-view-wardrobe" class="studio-view" hidden>
+    <section class="planet-panel" aria-labelledby="studio-heading">
+        <h2 id="studio-heading">3D Companion Studio</h2>
+        <p>Design a companion and save it to your account. Your saved design is separate from your existing adopted pets.</p>
+        <p>Meadow sections are self-selected, not private. Do not include personal information.</p>
+        <div id="pet-studio-viewport" class="studio-viewport" aria-label="3D companion preview. Drag to rotate; use the mouse wheel or zoom buttons."></div>
+        <div class="studio-actions" aria-label="Companion camera controls">
+            <button type="button" id="studio-zoom-in">Zoom in</button>
+            <button type="button" id="studio-zoom-out">Zoom out</button>
+            <button type="button" id="studio-camera-reset">Reset camera</button>
+        </div>
+        <div class="studio-fields">
+            <label>Species <select id="studio-species">
+                <option value="cat">Cat</option><option value="dog">Dog</option><option value="lizard">Gecko</option><option value="rabbit">Rabbit</option><option value="axolotl">Axolotl</option>
+            </select></label>
+            <label>Coat color <input id="studio-color" type="color" value="#f97316"></label>
+            <label>Eyes <select id="studio-eyes">
+                <option value="button">Classic Button</option><option value="starry">Starry Sparkle</option><option value="sleepy">Sleepy Chill</option><option value="happy">Happy Arcs</option><option value="googly">Googly Wide</option>
+            </select></label>
+            <label>Nose <select id="studio-nose">
+                <option value="triangle">Cute Triangle</option><option value="round">Round Button</option><option value="snout">Puppy Snout</option><option value="heart">Tiny Heart</option>
+            </select></label>
+            <label>Mouth <select id="studio-mouth">
+                <option value="smile">Happy Smile</option><option value="cat3">Cat Smile</option><option value="blep">Silly Tongue</option><option value="fang">Little Fang</option><option value="surprised">Surprised</option>
+            </select></label>
+            <label>Meadow section <select id="studio-section">
+                <option>Section 1</option><option>Section 2</option><option>Section 3</option>
+            </select></label>
+            <label>Head size <input type="range" id="studio-headScale" min="0.6" max="1.5" step="0.05" value="1"></label>
+            <label>Body width <input type="range" id="studio-bodyChonk" min="0.6" max="1.5" step="0.05" value="1"></label>
+            <label>Ears, crest or gills <input type="range" id="studio-earScale" min="0.6" max="1.5" step="0.05" value="1"></label>
+            <label>Tail length <input type="range" id="studio-tailScale" min="0.6" max="1.5" step="0.05" value="1"></label>
+            <label>Eye size and spacing <input type="range" id="studio-eyeScale" min="0.6" max="1.5" step="0.05" value="1"></label>
+        </div>
+        <h3>Owned gear</h3>
+        <p>Choose gear you already own. Previewing an item does not equip or buy it. Visit the Gear &amp; Mutation Shop to purchase items.</p>
+        <div id="studio-gear" class="studio-fields"></div>
+        <div id="studio-previews" class="studio-actions"></div>
+        <p id="studio-preview-status" role="status"></p>
+        <div class="studio-actions">
+            <button type="button" id="studio-reset">Reset proportions</button>
+            <button type="button" data-studio-animation="idle" aria-pressed="true">Idle</button>
+            <button type="button" data-studio-animation="dance" aria-pressed="false">Dance</button>
+            <button type="button" data-studio-animation="sleep" aria-pressed="false">Sleep</button>
+            <button type="button" id="studio-save" disabled>Save companion</button>
+        </div>
+        <p id="studio-status" role="status" aria-live="polite">Loading companion studio...</p>
+    </section>
+    </div>
+    <div id="studio-view-meadow" class="studio-view" hidden>
+    <section class="planet-panel" aria-labelledby="studio-meadow-heading">
+        <h2 id="studio-meadow-heading">3D Companion Meadow</h2>
+        <p><a href="#meadow-stage">Go straight to the game</a></p>
+        <p>Walk with W, A, S, D or the on-screen controls. Drag to look around. Click a companion, use its button, or press E near one to wave. Sections are self-selected and are not private.</p>
+        <p><a href="#meadow-bot-heading">Create and customize a bot companion</a></p>
+        <p>Explore to collect six golden gems. Each gem adds 1 coin to your account wallet once per server day. Refresh the gem trail when a new day begins.</p>
+        <button type="button" id="meadow-gems-refresh">Refresh gem trail</button>
+        <p id="meadow-gems-status" role="status" aria-live="polite">Loading gem trail...</p>
+        <label>Section <select id="studio-meadow-section">
+            <option>Section 1</option><option>Section 2</option><option>Section 3</option>
+        </select></label>
+        <button type="button" id="studio-meadow-refresh">Refresh companions</button>
+        <section class="meadow-settings" aria-labelledby="meadow-live-heading">
+            <h3 id="meadow-live-heading">Live meadow</h3>
+            <p>Optional: share your first name ({{ current_account_name.split()[0] }}), suit color, section, and position with other signed-in players who join the same section. Sections are self-selected and not private. There is no chat. Leave at any time; inactive players disappear after 45 seconds. Sharing stops when you leave this view or hide the page.</p>
+            <button type="button" id="meadow-live-join">Join live meadow</button>
+            <button type="button" id="meadow-live-leave" disabled>Leave live meadow</button>
+            <button type="button" id="meadow-live-wave" disabled>Wave to live players</button>
+            <p id="meadow-live-status" role="status" aria-live="polite">Live sharing is off.</p>
+            <div id="meadow-live-players" aria-label="Other live players"></div>
+        </section>
+        <div id="meadow-bot-home">
+        <section id="meadow-bot-settings" class="meadow-settings" aria-labelledby="meadow-bot-heading">
+            <h3 id="meadow-bot-heading">Customize a bot companion</h3>
+            <p>Pick your bot, then select Create bot. It will appear near you in the meadow. Your bot is free, stays on this device for this page session, and is not a live player.</p>
+            <div class="studio-fields">
+                <label>Bot name <select id="meadow-bot-name"><option>Nova</option><option>Comet</option><option>Orbit</option><option>Sunny</option></select></label>
+                <label>Species <select id="meadow-bot-species"><option value="cat">Cat</option><option value="dog">Dog</option><option value="lizard">Gecko</option><option value="rabbit">Rabbit</option><option value="axolotl">Axolotl</option></select></label>
+                <label>Bot color <input type="color" id="meadow-bot-color" value="#f97316"></label>
+                <label>Behavior <select id="meadow-bot-behavior"><option value="follow">Follow me</option><option value="roam">Explore the meadow</option></select></label>
+            </div>
+            <button type="button" id="meadow-bot-create">Create bot</button>
+            <button type="button" id="meadow-bot-remove" disabled>Remove bot</button>
+            <a id="meadow-bot-go-to-game" href="#meadow-stage">Go to the meadow</a>
+            <p id="meadow-bot-status" role="status" aria-live="polite">No bot companion yet.</p>
+        </section>
+        </div>
+        <section class="meadow-settings" aria-labelledby="meadow-games-heading">
+            <h3 id="meadow-games-heading">Meadow mini-games</h3>
+            <p>Walk into the glowing markers. Games are just for fun and do not change your coins or share scores.</p>
+            <button type="button" id="meadow-game-stars">Star Hunt</button>
+            <button type="button" id="meadow-game-dash">Meadow Dash</button>
+            <button type="button" id="meadow-game-stop" disabled>Stop game</button>
+            <p id="meadow-game-clock"></p>
+            <p id="meadow-game-status" role="status" aria-live="polite">Choose a game to begin.</p>
+        </section>
+        <details class="meadow-settings">
+            <summary>Customize your meadow experience</summary>
+            <p>These settings last while this page is open. Graphics use WebGL and may use your device's graphics hardware when available.</p>
+            <div class="studio-fields">
+                <label>Explorer suit <input type="color" id="meadow-suit-color" value="#277c97"></label>
+                <label>Walking speed <input type="range" id="meadow-speed" min="2" max="8" step="1" value="5"></label>
+                <label>Camera distance <input type="range" id="meadow-distance" min="5" max="12" step="0.5" value="7"></label>
+                <label>Camera view <select id="meadow-camera-view"><option value="behind">Behind explorer</option><option value="front">Facing explorer</option></select></label>
+                <label>Graphics quality <select id="meadow-quality">
+                    <option value="low">Low (faster)</option><option value="standard" selected>Standard</option><option value="high">High (more detail)</option>
+                </select></label>
+                <label><input type="checkbox" id="meadow-reduced-motion"> Reduce decorative motion</label>
+            </div>
+        </details>
+        <div id="meadow-stage" class="meadow-stage">
+            <p id="meadow-stage-hud" class="meadow-stage-hud"></p>
+            <div id="studio-meadow-viewport" class="studio-viewport meadow-world" tabindex="0" aria-label="Walkable 3D meadow. Use W A S D to walk, arrow keys to turn, E to wave nearby, and drag to look around."></div>
+            <div class="meadow-bot-shortcut">
+                <button type="button" id="meadow-open-bot">Get a bot</button>
+                <p id="meadow-bot-game-status" role="status" aria-live="polite">A free friend for your adventure!</p>
+                <button type="button" id="meadow-open-help">How to play</button>
+            </div>
+            <div class="meadow-controls" aria-label="Meadow walking controls">
+                <button type="button" data-meadow-move="forward" aria-label="Walk forward">Forward</button>
+                <button type="button" data-meadow-move="left" aria-label="Walk left">Left</button>
+                <button type="button" data-meadow-move="back" aria-label="Walk backward">Back</button>
+                <button type="button" data-meadow-move="right" aria-label="Walk right">Right</button>
+                <button type="button" data-meadow-move="turn-left" aria-label="Turn left">Turn left</button>
+                <button type="button" data-meadow-move="turn-right" aria-label="Turn right">Turn right</button>
+                <button type="button" id="meadow-wave-nearby">Wave nearby</button>
+                <button type="button" id="meadow-reset-position">Return to start</button>
+                <button type="button" id="meadow-fullscreen-stars">Star Hunt</button>
+                <button type="button" id="meadow-fullscreen-dash">Meadow Dash</button>
+                <button type="button" id="meadow-fullscreen-stop" disabled>Stop game</button>
+                <button type="button" class="fullscreen-only" id="meadow-fullscreen-wave" disabled>Wave to live players</button>
+                <button type="button" id="meadow-fullscreen">Full screen</button>
+            </div>
+            <p id="meadow-game-brief" class="meadow-game-brief" aria-hidden="true">Choose a game to begin.</p>
+            <dialog id="meadow-bot-dialog" aria-labelledby="meadow-bot-heading">
+                <div id="meadow-bot-dialog-content"></div>
+                <form method="dialog"><button type="submit">Back to game</button></form>
+            </dialog>
+            <dialog id="meadow-help-dialog" aria-labelledby="meadow-help-heading">
+                <h3 id="meadow-help-heading">How to play</h3>
+                <ul>
+                    <li><strong>Move:</strong> Use W, A, S, D or the walking buttons. Drag the meadow to look around.</li>
+                    <li><strong>Collect:</strong> Walk into gold gems. Each gives 1 coin once per server day.</li>
+                    <li><strong>Play:</strong> Choose Star Hunt or Meadow Dash and walk into the markers.</li>
+                    <li><strong>Make a friend:</strong> Select Get a bot, choose its look, and select Create bot. Use Wave nearby to greet it.</li>
+                    <li><strong>Use coins:</strong> Visit Gear &amp; Mutation Shop to buy customizations.</li>
+                </ul>
+                <form method="dialog"><button type="submit">Back to game</button></form>
+            </dialog>
+        </div>
+        <div id="studio-meadow-pets" class="studio-actions"></div>
+        <p id="studio-meadow-status" role="status" aria-live="polite">Loading meadow...</p>
+    </section>
+    <p class="privacy-note">The adopted-pet list below includes pets whose owners are away. Their owners remain anonymous; the list refreshes every 10 seconds when you are not using its controls. Live player sharing above is separate and optional.</p>
     <p id="planet-feedback" role="status" aria-live="polite"></p>
     <div class="planet-layout">
         <section class="planet-panel meadow-panel">
@@ -83,13 +257,60 @@
         <h2>Bring home a new friend</h2>
         <p>Pets use your existing account wallet and also appear in Character Port.</p>
         <div id="adoption" class="adoption-grid"></div>
-        <p>Want a hat, trail, or aura for your active sidekick? Visit <a href="{{ url_for('pet_land') }}">Character Port</a>.</p>
+        <p>Find more gear in the Gear &amp; Mutation Shop.</p>
     </section>
+    </div>
     {% endif %}
+    <div id="studio-view-shop" class="studio-view" hidden>
+        {% if current_account_name %}
+        <section class="planet-panel" aria-labelledby="companion-shop-heading">
+            <h2 id="companion-shop-heading">Companion Gear &amp; Mutations</h2>
+            <p>Try any item in the studio before buying it with your account coins. Unit milestones use progress saved in this browser.</p>
+            <div id="companion-shop" class="studio-actions"></div>
+            <p id="companion-shop-status" role="status" aria-live="polite"></p>
+            <h3>Earn math coins</h3>
+            <p>Solve a question to earn 5 account coins.</p>
+            <button type="button" id="studio-math-new">Get a question</button>
+            <p id="studio-math-question" aria-live="polite"></p>
+            <button type="button" id="studio-math-read" hidden>Read question aloud</button>
+            <form id="studio-math-form" hidden>
+                <label>Whole-number answer <input id="studio-math-answer" type="number" step="1" required></label>
+                <button type="submit">Check answer</button>
+            </form>
+            <p id="studio-math-status" role="status" aria-live="polite"></p>
+        </section>
+        {% endif %}
+        {% include "_character_port_content.html" %}
+    </div>
 </main>
 {% endblock %}
 {% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+{% include "_character_port_scripts.html" %}
+<script>
+    (() => {
+        const views = document.querySelectorAll('.studio-view');
+        const buttons = document.querySelectorAll('[data-studio-view]');
+        function showView(name) {
+            if (!document.getElementById(`studio-view-${name}`)) name = 'shop';
+            views.forEach(view => { view.hidden = view.id !== `studio-view-${name}`; });
+            buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.studioView === name)));
+            window.dispatchEvent(new CustomEvent('studio-view-change', { detail: name }));
+            window.dispatchEvent(new Event('resize'));
+        }
+        buttons.forEach(button => button.addEventListener('click', () => showView(button.dataset.studioView)));
+        const startMeadow = document.getElementById('start-meadow');
+        if (startMeadow) startMeadow.addEventListener('click', () => {
+            showView('meadow');
+            document.getElementById('meadow-stage').scrollIntoView({ block: 'start' });
+            document.getElementById('studio-meadow-viewport').focus({ preventScroll: true });
+        });
+        showView(new URLSearchParams(location.search).get('view') || {{ ('wardrobe' if current_account_name else 'shop')|tojson }});
+    })();
+</script>
 {% if current_account_name %}
+<script src="{{ url_for('static', filename='js/pet_studio_models.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pet_studio.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pet_playground.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pet_planet.js') }}"></script>
 {% endif %}

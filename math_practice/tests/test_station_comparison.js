@@ -33,3 +33,14 @@ test('Station 8 comparison checkpoints grade less than, greater than, and equal 
         assert.equal(values.length, 0);
     }
 });
+
+test('station descriptions explain skills and avoid internal topic identifiers', () => {
+    const template = fs.readFileSync(path.join(__dirname, '../templates/planet_hub.html'), 'utf8');
+    const start = template.indexOf('function stationDescFromActivity(activity)');
+    const end = template.indexOf('function loadState()', start);
+    assert.ok(start !== -1 && end > start);
+    const describe = vm.runInNewContext(`${template.slice(start, end)}\nstationDescFromActivity`);
+    assert.match(describe({ type: 'quick_facts', skill: 'one_step_add_sub_equations' }), /addition and subtraction equations/);
+    assert.match(describe({ type: 'adaptive_practice', skill: 'percent_of' }), /percent of a number/);
+    assert.match(describe({ type: 'asteroid_shooter', question_topic: 'comparing_expressions' }), /comparing expressions/);
+});

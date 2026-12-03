@@ -3,6 +3,7 @@
 {% block title %}ELA Planet - Learning Center{% endblock %}
 
 {% block extra_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/station_previews.css') }}">
 <style>
     :root {
         --space-ink: #06162a;
@@ -317,8 +318,12 @@
         </div>
         <div id="ela-detail" class="detail-banner">
             <h4>Mission Coordinate Computer</h4>
-            <p>Hover over a station orb to preview each ELA mission. Click an orb to launch that game.</p>
+            <p>Hover over or focus a station to preview its activity, or open the descriptions below.</p>
         </div>
+        <details class="station-preview-list">
+            <summary>See all station descriptions</summary>
+            <ul id="station-descriptions"></ul>
+        </details>
     </section>
 
     <section class="game-grid">
@@ -356,6 +361,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/station_previews.js') }}"></script>
 <script>
     const elaStations = [
         {
@@ -405,15 +411,21 @@
     nodesContainer.querySelectorAll('.ela-node').forEach((node) => {
         const station = elaStations[Number(node.dataset.index)];
         const button = node.querySelector('.ela-orb');
-        node.addEventListener('mouseenter', () => {
+        const showDetails = () => {
             detail.innerHTML = `<h4>${station.name}</h4><p>${station.desc}</p>`;
-        });
+        };
+        node.addEventListener('mouseenter', showDetails);
+        button.addEventListener('focus', showDetails);
+        StationPreviews.attach(button, node, `Station ${Number(node.dataset.index) + 1}: ${station.name}`, station.desc);
         node.addEventListener('mouseleave', () => {
-            detail.innerHTML = '<h4>Mission Coordinate Computer</h4><p>Hover over a station orb to preview each ELA mission. Click an orb to launch that game.</p>';
+            detail.innerHTML = '<h4>Mission Coordinate Computer</h4><p>Hover over or focus a station to preview its activity, or open the descriptions below.</p>';
         });
         button.addEventListener('click', () => {
             window.location.href = station.url;
         });
     });
+    StationPreviews.renderList(document.getElementById('station-descriptions'), elaStations.map((station, index) => ({
+        title: `Station ${index + 1}: ${station.name}`, description: station.desc
+    })));
 </script>
 {% endblock %}

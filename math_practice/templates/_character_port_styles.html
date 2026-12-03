@@ -1,0 +1,491 @@
+<script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .pet-land-shell {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .pet-panel {
+            background: rgba(15, 23, 42, 0.88);
+            border: 3px solid #38bdf8;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .pet-hero-panel {
+            background:
+                radial-gradient(circle at top left, rgba(34, 211, 238, 0.16), transparent 34%),
+                radial-gradient(circle at top right, rgba(244, 114, 182, 0.14), transparent 30%),
+                rgba(15, 23, 42, 0.92);
+        }
+
+        .back-btn {
+            background: linear-gradient(to right, #1e293b, #334155);
+            border: 2px solid #8b5a2b;
+            color: #e0e0ed;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 12px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pet-card {
+            background: rgba(2, 6, 23, 0.88);
+            border: 1px solid #334155;
+            border-radius: 18px;
+            padding: 14px;
+        }
+
+        .hud-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border-radius: 999px;
+            padding: 8px 12px;
+            border: 1px solid rgba(103, 232, 249, 0.28);
+            background: rgba(15, 23, 42, 0.72);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .overview-stat {
+            border-radius: 18px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.9), rgba(2, 6, 23, 0.94));
+            padding: 14px;
+        }
+
+        .overview-stat-value {
+            font-size: 28px;
+            font-weight: 900;
+            color: #f8fafc;
+            line-height: 1;
+        }
+
+        .btn-accessible {
+            background: #312e81;
+            border: 2px solid #818cf8;
+            color: #e0e0ed;
+            font-weight: 700;
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .btn-accessible:hover {
+            transform: scale(1.03);
+            background: #4338ca;
+            border-color: #a5b4fc;
+        }
+
+        .pet-float {
+            position: fixed;
+            right: 22px;
+            top: 18px;
+            width: 120px;
+            z-index: 20;
+            pointer-events: auto;
+            cursor: grab;
+        }
+
+        .pet-float:active {
+            cursor: grabbing;
+        }
+
+        .pet-float-bubble {
+            background: rgba(15, 23, 42, 0.94);
+            border: 2px solid #38bdf8;
+            border-radius: 16px;
+            padding: 8px 10px;
+            font-size: 11px;
+            margin-bottom: 8px;
+        }
+
+        .pet-float-body {
+            width: 82px;
+            height: 82px;
+            margin-left: auto;
+            border-radius: 22px;
+            border: 2px solid rgba(165, 180, 252, 0.65);
+            background: radial-gradient(circle at 35% 30%, rgba(244, 114, 182, 0.45), rgba(49, 46, 129, 0.94));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+        }
+
+        .companion-preview {
+            position: relative;
+            width: 100%;
+            min-height: 330px;
+            margin: 0 auto;
+            overflow: hidden;
+            border: 2px solid rgba(103, 232, 249, 0.88);
+            border-radius: 24px;
+            background:
+                radial-gradient(circle at 30% 15%, rgba(56, 189, 248, 0.18), transparent 24%),
+                radial-gradient(circle at 75% 20%, rgba(244, 114, 182, 0.18), transparent 22%),
+                linear-gradient(180deg, #111827 0%, #020617 70%, #010409 100%);
+            isolation: isolate;
+        }
+
+        .hangar-canvas,
+        .hangar-fallback,
+        .hangar-overlay,
+        .hangar-caption,
+        .hangar-preview-note,
+        .hangar-scene-badge,
+        .hangar-preview-badge {
+            position: absolute;
+        }
+
+        .hangar-canvas {
+            inset: 0;
+            z-index: 1;
+        }
+
+        .hangar-fallback {
+            inset: 0;
+            z-index: 1;
+            display: grid;
+            place-items: center;
+            padding: 42px 18px 84px;
+        }
+
+        .hangar-fallback[hidden] {
+            display: none;
+        }
+
+        .fallback-stage {
+            position: relative;
+            width: min(100%, 420px);
+            height: 210px;
+        }
+
+        .fallback-beam {
+            position: absolute;
+            left: 14%;
+            right: 14%;
+            bottom: 34px;
+            height: 8px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(250, 204, 21, 0.9), rgba(244, 114, 182, 0.18));
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .hangar-fallback[data-scene-mode="travel"] .fallback-beam {
+            opacity: 1;
+            animation: fallbackBeamPulse 1.3s linear infinite;
+        }
+
+        .fallback-platform {
+            position: absolute;
+            left: 12%;
+            right: 12%;
+            bottom: 18px;
+            height: 54px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(8, 47, 73, 0.9), rgba(15, 23, 42, 0.24) 70%);
+            box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.18), 0 0 42px rgba(56, 189, 248, 0.12);
+        }
+
+        .fallback-actor {
+            position: absolute;
+            transform-style: preserve-3d;
+        }
+
+        .fallback-actor {
+            left: 28%;
+            bottom: 62px;
+            width: 150px;
+            height: 150px;
+            margin-left: -75px;
+        }
+
+        .fallback-shell {
+            position: absolute;
+            inset: 0;
+        }
+
+        .fallback-actor .fallback-shell {
+            animation: fallbackIdleFloat 3.3s ease-in-out infinite;
+        }
+
+        .hangar-fallback[data-scene-mode="travel"] .fallback-actor .fallback-shell {
+            animation: fallbackTravelHop 2.6s ease-in-out infinite;
+        }
+
+        .fallback-base,
+        .fallback-layer {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            line-height: 1;
+            text-shadow: 0 10px 24px rgba(15, 23, 42, 0.55);
+        }
+
+        .fallback-actor .fallback-base {
+            font-size: 100px;
+        }
+
+        .fallback-layer {
+            font-size: 48px;
+        }
+
+        .fallback-layer[data-slot="hat"] { top: 20%; }
+        .fallback-layer[data-slot="outfit"] { top: 66%; }
+        .fallback-layer[data-slot="accessory"] { left: 74%; top: 58%; }
+        .fallback-layer[data-slot="trail"] { left: 20%; top: 68%; }
+        .fallback-layer[data-slot="aura"] {
+            font-size: 128px;
+            opacity: 0.72;
+            z-index: 0;
+        }
+
+        .fallback-layer.is-preview {
+            opacity: 0.42;
+            filter: grayscale(0.25);
+        }
+
+        .hangar-canvas canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+        }
+
+        .hangar-overlay {
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.16) 0 1px, transparent 2px),
+                radial-gradient(circle at 72% 16%, rgba(255, 255, 255, 0.14) 0 1px, transparent 2px),
+                radial-gradient(circle at 84% 70%, rgba(255, 255, 255, 0.14) 0 1px, transparent 2px),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 22%, transparent 70%, rgba(2, 6, 23, 0.16));
+        }
+
+        .hangar-caption {
+            left: 18px;
+            right: 18px;
+            top: 16px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .hangar-preview-note {
+            left: 18px;
+            right: 18px;
+            bottom: 16px;
+            font-size: 12px;
+            color: #cbd5e1;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .hangar-scene-badge,
+        .hangar-preview-badge {
+            z-index: 3;
+            pointer-events: none;
+            border-radius: 999px;
+            padding: 7px 11px;
+            font-size: 11px;
+            font-weight: 800;
+            backdrop-filter: blur(8px);
+        }
+
+        .hangar-scene-badge {
+            left: 18px;
+            bottom: 50px;
+            background: rgba(8, 47, 73, 0.58);
+            border: 1px solid rgba(103, 232, 249, 0.4);
+            color: #cffafe;
+        }
+
+        .hangar-preview-badge {
+            right: 18px;
+            bottom: 50px;
+            background: rgba(88, 28, 135, 0.48);
+            border: 1px solid rgba(216, 180, 254, 0.4);
+            color: #f5d0fe;
+        }
+
+        .scene-pill,
+        .tier-pill,
+        .shop-pill,
+        .rarity-tag,
+        .milestone-tag {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 3px 8px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .04em;
+        }
+
+        .scene-pill { background: rgba(15, 118, 110, 0.3); color: #99f6e4; }
+        .tier-pill { background: rgba(59, 130, 246, 0.18); color: #bfdbfe; }
+        .shop-pill { background: rgba(250, 204, 21, 0.14); color: #fde68a; }
+        .rarity-common { background: #334155; color: #e2e8f0; }
+        .rarity-uncommon { background: #065f46; color: #a7f3d0; }
+        .rarity-rare { background: #1e3a8a; color: #bfdbfe; }
+        .rarity-legendary { background: #78350f; color: #fde68a; }
+        .milestone-tag { background: #3f3f46; color: #e4e4e7; }
+        .gear-card-locked { border-color: #52525b; opacity: .72; }
+        .btn-accessible:disabled { cursor: not-allowed; opacity: .6; transform: none; }
+
+        .btn-accessible.is-selected {
+            background: linear-gradient(90deg, #0f766e, #0ea5e9);
+            border-color: #67e8f9;
+        }
+
+        .btn-secondary {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(103, 232, 249, 0.36);
+            color: #dbeafe;
+            font-weight: 700;
+            padding: 9px 12px;
+            border-radius: 12px;
+        }
+
+        .hangar-controls {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .tier-track {
+            display: grid;
+            gap: 10px;
+        }
+
+        .tier-track-card {
+            border-radius: 18px;
+            border: 1px solid rgba(71, 85, 105, 0.82);
+            background: rgba(15, 23, 42, 0.9);
+            padding: 12px;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .tier-track-card.is-active {
+            border-color: rgba(103, 232, 249, 0.82);
+            transform: translateY(-1px);
+            box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.12);
+        }
+
+        .tier-track-card.is-locked {
+            opacity: 0.72;
+        }
+
+        .route-track {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            padding-top: 16px;
+        }
+
+        .route-line,
+        .route-progress {
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            top: 32px;
+            height: 4px;
+            border-radius: 999px;
+        }
+
+        .route-line {
+            background: rgba(51, 65, 85, 0.92);
+        }
+
+        .route-progress {
+            right: auto;
+            background: linear-gradient(90deg, #22d3ee, #facc15, #fb7185);
+        }
+
+        .route-node {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .route-node-dot {
+            width: 26px;
+            height: 26px;
+            margin: 0 auto 8px;
+            border-radius: 999px;
+            border: 2px solid rgba(148, 163, 184, 0.72);
+            background: rgba(15, 23, 42, 0.98);
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+        }
+
+        .route-node.is-cleared .route-node-dot {
+            border-color: #67e8f9;
+            background: linear-gradient(180deg, #0ea5e9, #1d4ed8);
+            color: #eff6ff;
+        }
+
+        .route-node.is-current .route-node-dot {
+            border-color: #fde68a;
+            box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.12);
+        }
+
+        .catalog-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .shop-card-topline {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .shop-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        @keyframes fallbackIdleFloat {
+            0%, 100% { transform: translateY(0) rotateZ(-1deg); }
+            50% { transform: translateY(-8px) rotateZ(1deg); }
+        }
+
+        @keyframes fallbackTravelHop {
+            0%, 100% { transform: translate(0, 0) rotateZ(0deg); }
+            25% { transform: translate(10px, -10px) rotateZ(3deg); }
+            50% { transform: translate(24px, -2px) rotateZ(0deg); }
+            75% { transform: translate(12px, 8px) rotateZ(-2deg); }
+        }
+
+        @keyframes fallbackBeamPulse {
+            0% { filter: brightness(0.95); transform: scaleX(0.7); }
+            50% { filter: brightness(1.2); transform: scaleX(1); }
+            100% { filter: brightness(0.95); transform: scaleX(0.7); }
+        }
+
+        @media (max-width: 900px) {
+            .pet-land-shell { padding: 18px; }
+            .hangar-controls,
+            .shop-actions { grid-template-columns: 1fr; }
+        }
+    </style>

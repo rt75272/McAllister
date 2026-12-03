@@ -20,11 +20,14 @@ const source = fs.readFileSync(path.join(__dirname, '../templates/quest_map.html
 const start = source.indexOf('function advanceDisplacedAsteroid(');
 const end = source.indexOf('// Initialize points tally', start);
 assert.ok(start >= 0 && end > start);
-const { disruptAsteroid, advanceDisplacedAsteroid } = vm.runInNewContext(
-    `${source.slice(start, end)}; ({ disruptAsteroid, advanceDisplacedAsteroid })`,
+const { disruptAsteroid, advanceDisplacedAsteroid, updatePlanetAsteroids } = vm.runInNewContext(
+    `${source.slice(start, end)}; ({ disruptAsteroid, advanceDisplacedAsteroid, updatePlanetAsteroids })`,
     {
         THREE: { MathUtils: { clamp: (n, min, max) => Math.max(min, Math.min(max, n)) } },
-        collisionPath: new Vector(), collisionOffset: new Vector(), collisionNormal: new Vector()
+        collisionPath: new Vector(), collisionOffset: new Vector(), collisionNormal: new Vector(),
+        asteroidTransform: {
+            position: new Vector(), rotation: { set() {} }, scale: { setScalar() {} }, updateMatrix() {}
+        }
     }
 );
 
@@ -50,6 +53,22 @@ test('a moving ship sweeps into an asteroid and sends it forward only once per c
     assert.equal(rock.contact, false);
     disruptAsteroid(rock, start, end, velocity, 0.8);
     assert.ok(rock.velocity.x > initialSpeed);
+});
+
+test('a planet ring asteroid follows its planet until hit, then flies independently', () => {
+    const rock = Object.assign(asteroid(0, 0, 0), {
+        angle: 0, orbitRadius: 3, yOffset: 0, rotationX: 0, rotationY: 0, spinX: 0, spinY: 0
+    });
+    const field = { instanceMatrix: { needsUpdate: false }, setMatrixAt() {} };
+    const planet = { asteroidField: field, asteroidMeshes: [rock] };
+    updatePlanetAsteroids(planet, 10, 0, 1);
+    assert.ok(rock.position.x > 12.9);
+    assert.equal(field.instanceMatrix.needsUpdate, true);
+    const original = new Vector().copy(rock.position);
+    disruptAsteroid(rock, new Vector(original.x - 2, 0, original.z), new Vector(original.x + 2, 0, original.z), new Vector(0.5, 0, 0), 0.8);
+    assert.equal(rock.displaced, true);
+    updatePlanetAsteroids(planet, 100, 0, 1);
+    assert.ok(rock.position.x > original.x && rock.position.x < 15);
 });
 
 test('near misses and stationary ships do not displace asteroids', () => {

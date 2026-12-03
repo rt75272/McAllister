@@ -3,6 +3,7 @@
 {% block title %}Planet Hub Console - Mrs. McAllister's Learning Center{% endblock %}
 
 {% block extra_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/station_previews.css') }}">
     <!-- Tailwind CSS Engine (this template's layout/utility classes like flex, grid,
          gap-*, and hidden all depend on it; see grand_finale.html for precedent). -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -305,7 +306,7 @@
             border-color: #f59e0b;
         }
 
-        button.station-node.football-station {
+        button.station-node {
             min-width: 0;
             margin: 0;
             padding: 0;
@@ -315,7 +316,7 @@
             box-shadow: none;
         }
 
-        .football-station:focus-visible {
+        .station-node:focus-visible {
             outline: 3px solid #fde68a;
             outline-offset: 2px;
         }
@@ -349,9 +350,7 @@
             border-radius: 16px;
             padding: 16px;
             margin-top: 16px;
-            height: 95px;
             min-height: 95px;
-            max-height: 95px;
             box-sizing: border-box;
             overflow: hidden;
             display: flex;
@@ -594,8 +593,12 @@
         <!-- Tooltip Details overlay -->
         <div id="station-detail" class="station-detail-banner">
             <h4 id="detail-title" class="font-bold text-xs text-indigo-400 flex items-center gap-1">🌟 Mission Coordinate Computer</h4>
-            <p id="detail-desc" class="text-xs text-slate-400 mt-1 leading-normal">Hover over any station on the constellation map to examine mathematical coordinates, objectives, and game goals.</p>
+            <p id="detail-desc" class="text-xs text-slate-400 mt-1 leading-normal">Hover over or focus a station to preview its activity, or open the descriptions below.</p>
         </div>
+        <details class="station-preview-list">
+            <summary>See all station descriptions</summary>
+            <ul id="station-descriptions"></ul>
+        </details>
     </div>
 </div>
 
@@ -620,6 +623,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
+    <script src="{{ url_for('static', filename='js/station_previews.js') }}"></script>
     <script>
         const planetId = parseInt("{{ planet_id }}") || 1;
 
@@ -1416,7 +1420,7 @@
                     id: idx + 1,
                     name: `Practice ${idx + 1}`,
                     type: 'practice',
-                    desc: 'General practice question.',
+                    desc: 'Solve a one-step equation by finding the missing value.',
                     fallbackQuestion: q,
                 }));
             }
@@ -1460,19 +1464,42 @@
         }
 
         function stationDescFromActivity(activity) {
+            const skills = {
+                simplify_ratio: 'simplifying ratios', unit_rate: 'finding unit rates', ratio_table: 'using ratio tables',
+                equivalent_ratio: 'finding equivalent ratios', compare_rates: 'comparing rates and better buys',
+                proportion: 'solving proportions', rate_graph: 'reading rate graphs', ratio_word: 'solving ratio word problems',
+                percent_model: 'matching percent models', percent_table: 'using percent tables', percent_of: 'finding a percent of a number',
+                decimal_percent: 'converting decimals and percents', fraction_percent: 'converting fractions and percents',
+                tax: 'calculating sales tax', tip: 'calculating tips', percent_change: 'finding percent change',
+                rectangle_area: 'finding rectangle area', triangle_area: 'finding triangle area',
+                parallelogram_area: 'finding parallelogram area', trapezoid_area: 'finding trapezoid area',
+                composite_area: 'finding the area of combined shapes', coordinate_area: 'finding area on a coordinate grid',
+                area_conversion: 'converting area units', compare_area: 'comparing areas',
+                rectangular_volume: 'finding rectangular prism volume', cube_volume: 'finding cube volume',
+                rectangular_surface_area: 'finding rectangular prism surface area', cube_surface_area: 'finding cube surface area',
+                prism_base_area: 'finding the base area of a prism', tank_volume: 'finding tank volume',
+                volume_missing_dimension: 'finding a missing dimension from volume', compare_volume: 'comparing volumes',
+                mean: 'finding the mean', median: 'finding the median', mode: 'finding the mode', range: 'finding the range',
+                bar_graph: 'reading bar graphs', dot_plot: 'reading dot plots', frequency_table: 'reading frequency tables',
+                data_compare: 'comparing data sets', outlier: 'identifying outliers',
+                one_step_add_sub_equations: 'solving one-step addition and subtraction equations',
+                one_step_mult_div_equations: 'solving one-step multiplication and division equations',
+                dependent_independent_variables: 'dependent and independent variables'
+            };
+            const skill = skills[activity.skill] || (activity.skill || activity.question_topic || 'math').replace(/_/g, ' ');
             if (activity.description) return activity.description;
             if (activity.type === 'football_inequalities') return 'Answer absolute-value inequalities with negative and positive numbers to advance the football player downfield for a touchdown!';
             if (activity.type === 'game_portal') return `Complete the station quiz streak, and optionally launch ${activity.game_name} from the side button.`;
-            if (activity.type === 'adaptive_practice') return 'A fresh curriculum challenge appears after every correct answer.';
+            if (activity.type === 'adaptive_practice') return `Practice ${skill} with new questions as you work.`;
             if (activity.type === 'math_snake') return 'Collect energy cells, avoid hazard cores, and solve a unit math question when a hazard is hit.';
             if (activity.type === 'student_creation') return 'Build a custom math problem for classmates and submit it to teacher review.';
-            if (activity.type === 'gamified_skill') return `Mechanic: ${activity.mechanic}. Skill: ${activity.skill}.`;
-            if (activity.type === 'arcade_action_with_pause') return `Obby-style obstacle run with ${activity.question_topic} checkpoints.`;
-            if (activity.type === 'quick_facts') return `Quick facts warmup (${activity.skill}).`;
+            if (activity.type === 'gamified_skill') return `Use interactive controls to solve problems about ${skill}.`;
+            if (activity.type === 'arcade_action_with_pause') return `Play an obstacle game and answer ${skill} questions at checkpoints.`;
+            if (activity.type === 'quick_facts') return `Warm up with short questions about ${skill}.`;
             if (activity.type === 'coordinate_flight') return 'Pilot your airship across the coordinate plane, plot integers, and unlock engines!';
             if (activity.type === 'ratio_river_crossing') return 'Steer cargo baskets to catch apples and oranges in exact target proportions!';
             if (activity.type === 'vault_unlocking') return 'Solve algebraic expressions and one-step equations to breach the stone lock codes!';
-            if (activity.type === 'asteroid_shooter') return `Blast falling space rocks, then answer a ${activity.question_topic} checkpoint for an upgraded boost shot.`;
+            if (activity.type === 'asteroid_shooter') return `Blast falling space rocks, then answer a checkpoint about ${skill} for an upgraded boost shot.`;
             if (activity.type === 'tic_tac_toe_bot') return 'Face off with a clever tic-tac-toe bot, then solve a quick wrap-up question.';
             if (activity.type === 'fraction_master_embed') return 'Launch the full Fraction Master game and bank bonus coins for finishing a round.';
             return 'Curriculum mission.';
@@ -1550,36 +1577,40 @@
             activeStations.forEach((station, index) => {
                 const coord = usedCoords[index];
                 const isFootballStation = station.activity && station.activity.type === 'football_inequalities';
-                const node = document.createElement(isFootballStation ? 'button' : 'div');
+                const node = document.createElement('button');
                 node.className = 'station-node';
+                node.type = 'button';
                 if (completedStations.includes(`${planetId}:${station.id}`) || completedStations.includes(String(station.id))) {
                     node.classList.add('completed');
                 }
                 node.style.left = `${coord.x}%`;
                 node.style.top = `${coord.y}%`;
                 if (isFootballStation) {
-                    node.type = 'button';
                     node.classList.add('football-station');
-                    node.setAttribute('aria-label', 'Play Absolute Value Football, Station 11');
-                    node.title = 'Play Absolute Value Football';
-                    node.innerHTML = '<div class="station-circle">🏈</div><div class="station-label">Football Game</div>';
+                    node.innerHTML = '<span class="station-circle">🏈</span><span class="station-label">Football Game</span>';
                 } else {
-                    node.innerHTML = `<div class="station-circle">${station.id}</div><div class="station-label">Station ${station.id}</div>`;
+                    node.innerHTML = `<span class="station-circle">${station.id}</span><span class="station-label">Station ${station.id}</span>`;
                 }
 
-                node.addEventListener('mouseenter', () => {
+                const showDetails = () => {
                     document.getElementById('detail-title').textContent = `🌟 Station ${station.id}: ${station.name}`;
-                    document.getElementById('detail-desc').textContent = `${station.desc} [Type: ${station.type}]`;
-                });
+                    document.getElementById('detail-desc').textContent = station.desc;
+                };
+                node.addEventListener('mouseenter', showDetails);
+                node.addEventListener('focus', showDetails);
+                StationPreviews.attach(node, node, `Station ${station.id}: ${station.name}`, station.desc);
 
                 node.addEventListener('click', () => launchStation(station));
                 nodesContainer.appendChild(node);
             });
+            StationPreviews.renderList(document.getElementById('station-descriptions'), activeStations.map((station) => ({
+                title: `Station ${station.id}: ${station.name}`, description: station.desc
+            })));
 
             // Revert back to the default message only when leaving the entire constellation map area
             mapSurface.addEventListener('mouseleave', () => {
                 document.getElementById('detail-title').textContent = '🌟 Mission Coordinate Computer';
-                document.getElementById('detail-desc').textContent = 'Hover over any station on the constellation map to examine mathematical coordinates, objectives, and game goals.';
+                document.getElementById('detail-desc').textContent = 'Hover over or focus a station to preview its activity, or open the descriptions below.';
             });
         }
 

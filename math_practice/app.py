@@ -8,6 +8,7 @@ support chatbot, and student progress/check-in logging.
 """
 
 import json
+import math
 import base64
 import csv
 import hashlib
@@ -99,6 +100,14 @@ GEAR_SHOP_ITEMS = {
     'crystal-skin': ('character:skin', 12),
     'comet-tool': ('character:tool', 8),
     'moon-boots': ('character:shoes', 10),
+    'pet-sprout-leaf': ('pet:studio-hat', 3),
+    'pet-top-hat': ('pet:studio-hat', 8),
+    'pet-star-visor': ('pet:studio-eyes', 5),
+    'pet-cozy-scarf': ('pet:studio-body', 3),
+    'pet-adventurer-vest': ('pet:studio-body', 5),
+    'pet-cape': ('pet:studio-body', 10),
+    'pet-golden-coat': ('pet:studio-mutation', 12),
+    'pet-galaxy-pattern': ('pet:studio-mutation', 15),
 }
 PET_SHOP_ITEMS = {
     'pixel-pup': ('pet', 3),
@@ -108,6 +117,19 @@ PET_SHOP_ITEMS = {
 }
 PET_PLANET_COLORS = {'mint', 'sky', 'lavender', 'peach', 'gold'}
 PET_PLANET_ACTION_COSTS = {'pat': 0, 'play': 0, 'treat': 2, 'toy': 4}
+PET_STUDIO_SPECIES = {'cat', 'dog', 'lizard', 'rabbit', 'axolotl'}
+PET_STUDIO_EYES = {'button', 'starry', 'sleepy', 'happy', 'googly'}
+PET_STUDIO_NOSES = {'triangle', 'round', 'snout', 'heart'}
+PET_STUDIO_MOUTHS = {'smile', 'cat3', 'blep', 'fang', 'surprised'}
+PET_STUDIO_MORPHS = {'headScale', 'bodyChonk', 'earScale', 'tailScale', 'eyeScale'}
+PET_STUDIO_GEAR = {
+    'hat': {'rookie-cap', 'orbit-helmet', 'cosmic-crown', 'pet-sprout-leaf', 'pet-top-hat'},
+    'eyes': {'sun-spex', 'pet-star-visor'},
+    'body': {'pocket-jetpack', 'pet-cozy-scarf', 'pet-adventurer-vest', 'pet-cape'},
+    'mutation': {'starlight-glow', 'crystal-skin', 'pet-golden-coat', 'pet-galaxy-pattern'},
+}
+PET_STUDIO_SECTIONS = {'Section 1', 'Section 2', 'Section 3'}
+PET_MEADOW_GEMS = {'sunrise', 'clover', 'pond', 'gazebo', 'hill', 'trail'}
 QUEST_TOPIC_COIN_REWARDS = {
     f'{unit}_{topic}': (10, 12, 15)[topic - 1]
     for unit in range(1, 11)
@@ -997,12 +1019,12 @@ def planet_hub(planet_id):
 
 @app.route('/pet-land')
 def pet_land():
-    """Dedicated pet adoption and pet equipment world."""
-    return render_template('pet_land.html')
+    """Keep old Character Port links working at the unified shop."""
+    return redirect(url_for('pet_planet', view='shop'))
 
 @app.route('/pet-planet')
 def pet_planet():
-    """A shared meadow for account pets."""
+    """The companion studio, shop, and shared meadow."""
     return render_template('pet_planet.html')
 
 @app.route('/planet-polus')
@@ -1411,6 +1433,52 @@ def ensure_account_tables():
                 )
                 """
             )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS account_pet_studio (
+                    account_id INTEGER PRIMARY KEY REFERENCES learning_accounts(id) ON DELETE CASCADE,
+                    appearance JSONB NOT NULL,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS account_pet_math_challenges (
+                    account_id INTEGER PRIMARY KEY REFERENCES learning_accounts(id) ON DELETE CASCADE,
+                    token TEXT NOT NULL,
+                    answer INTEGER NOT NULL,
+                    expires_at TIMESTAMPTZ NOT NULL
+                )
+                """
+            )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS account_pet_meadow_gems (
+                    account_id INTEGER NOT NULL REFERENCES learning_accounts(id) ON DELETE CASCADE,
+                    gem_key TEXT NOT NULL,
+                    collected_on DATE NOT NULL DEFAULT CURRENT_DATE,
+                    PRIMARY KEY (account_id, gem_key)
+                )
+                """
+            )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS account_pet_meadow_presence (
+                    account_id INTEGER PRIMARY KEY REFERENCES learning_accounts(id) ON DELETE CASCADE,
+                    presence_id TEXT NOT NULL UNIQUE,
+                    first_name TEXT NOT NULL,
+                    section TEXT NOT NULL,
+                    x DOUBLE PRECISION NOT NULL,
+                    z DOUBLE PRECISION NOT NULL,
+                    heading DOUBLE PRECISION NOT NULL,
+                    suit_color TEXT NOT NULL,
+                    wave_until TIMESTAMPTZ,
+                    last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
+            cur.execute("ALTER TABLE account_pet_meadow_presence ADD COLUMN IF NOT EXISTS wave_until TIMESTAMPTZ")
             conn.commit()
 
 
@@ -2129,7 +2197,7 @@ def account_character_action():
         item = None
         slot, cost = None, None
 
-    if item is None or action not in {'buy', 'equip', 'unequip'}:
+    if item is None or action not in {'buy', 'buy_only', 'equip', 'unequip'}:
         return jsonify({'error': 'Choose a valid character item and action.'}), 400
 
     try:
@@ -2155,7 +2223,7 @@ def account_character_action():
                 )
                 already_owned = cur.fetchone() is not None
 
-                if action == 'buy' and not already_owned:
+                if action in {'buy', 'buy_only'} and not already_owned:
                     if account[0] < cost:
                         return jsonify({'error': 'Not enough coins for that item.'}), 400
                     cur.execute(
@@ -2174,7 +2242,8 @@ def account_character_action():
                         """,
                         (session['account_id'], item_type, item_key, slot),
                     )
-                    action = 'equip'
+                    if action == 'buy':
+                        action = 'equip'
                 elif action in {'equip', 'unequip'} and not already_owned:
                     return jsonify({'error': 'Buy this item before equipping it.'}), 400
 
@@ -2254,6 +2323,355 @@ def pet_planet_state():
     except Exception:
         app.logger.exception('Failed loading Pet Planet.')
         return jsonify({'error': 'Could not load Pet Planet right now.'}), 503
+
+
+def valid_pet_studio_appearance(appearance):
+    """Validate the bounded, non-identifying data stored for a studio companion."""
+    if not isinstance(appearance, dict) or set(appearance) != {
+        'species', 'color', 'eyeStyle', 'noseStyle', 'mouthStyle', 'morph', 'gear', 'section',
+    }:
+        return False
+    if (
+        not isinstance(appearance['species'], str)
+        or appearance['species'] not in PET_STUDIO_SPECIES
+        or not isinstance(appearance['color'], str)
+        or not re.fullmatch(r'#[0-9a-fA-F]{6}', appearance['color'])
+        or not isinstance(appearance['eyeStyle'], str)
+        or appearance['eyeStyle'] not in PET_STUDIO_EYES
+        or not isinstance(appearance['noseStyle'], str)
+        or appearance['noseStyle'] not in PET_STUDIO_NOSES
+        or not isinstance(appearance['mouthStyle'], str)
+        or appearance['mouthStyle'] not in PET_STUDIO_MOUTHS
+        or not isinstance(appearance['section'], str)
+        or appearance['section'] not in PET_STUDIO_SECTIONS
+    ):
+        return False
+    morph = appearance['morph']
+    if not isinstance(morph, dict) or set(morph) != PET_STUDIO_MORPHS:
+        return False
+    if any(type(value) not in (int, float) or not 0.6 <= value <= 1.5 for value in morph.values()):
+        return False
+    gear = appearance['gear']
+    return (
+        isinstance(gear, dict)
+        and set(gear) == set(PET_STUDIO_GEAR)
+        and all(
+            value is None or (isinstance(value, str) and value in PET_STUDIO_GEAR[slot])
+            for slot, value in gear.items()
+        )
+    )
+
+
+@app.route('/api/pet-studio/profile', methods=['GET', 'POST'])
+@login_required
+def pet_studio_profile():
+    """Read or save a companion against the signed-in learner's account."""
+    appearance = None
+    if request.method == 'POST':
+        if not valid_csrf_token(request.form.get('csrf_token', '')):
+            abort(400, description='This form expired. Please refresh and try again.')
+        try:
+            appearance = json.loads(request.form.get('appearance', ''))
+        except (ValueError, TypeError):
+            return jsonify({'error': 'Choose a valid companion appearance.'}), 400
+        if not valid_pet_studio_appearance(appearance):
+            return jsonify({'error': 'Choose a valid companion appearance.'}), 400
+
+    try:
+        ensure_account_tables()
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                if request.method == 'POST':
+                    cur.execute(
+                        """
+                        SELECT item_key FROM account_character_inventory
+                        WHERE account_id = %s AND item_type = 'gear'
+                        """,
+                        (session['account_id'],),
+                    )
+                    owned = {row[0] for row in cur.fetchall()}
+                    if any(item is not None and item not in owned for item in appearance['gear'].values()):
+                        return jsonify({'error': 'Buy gear before saving it on your companion.'}), 403
+                    cur.execute(
+                        """
+                        INSERT INTO account_pet_studio (account_id, appearance)
+                        VALUES (%s, %s::jsonb)
+                        ON CONFLICT (account_id) DO UPDATE
+                        SET appearance = EXCLUDED.appearance, updated_at = NOW()
+                        """,
+                        (session['account_id'], json.dumps(appearance)),
+                    )
+                    conn.commit()
+                else:
+                    cur.execute(
+                        "SELECT appearance FROM account_pet_studio WHERE account_id = %s",
+                        (session['account_id'],),
+                    )
+                    row = cur.fetchone()
+                    appearance = row[0] if row else None
+        return jsonify({'appearance': appearance})
+    except Exception:
+        app.logger.exception('Failed updating companion studio profile.')
+        return jsonify({'error': 'Could not access your companion profile. Please try again.'}), 503
+
+
+@app.route('/api/pet-studio/meadow', methods=['GET'])
+@login_required
+def pet_studio_meadow():
+    """Return anonymous saved companions for a self-selected meadow section."""
+    section = request.args.get('section', '')
+    if section not in PET_STUDIO_SECTIONS:
+        return jsonify({'error': 'Choose a valid meadow section.'}), 400
+    try:
+        ensure_account_tables()
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT appearance, account_id = %s
+                    FROM account_pet_studio
+                    WHERE appearance->>'section' = %s
+                    ORDER BY account_id
+                    LIMIT 100
+                    """,
+                    (session['account_id'], section),
+                )
+                pets = [{'appearance': row[0], 'mine': row[1]} for row in cur.fetchall()]
+        return jsonify({'pets': pets})
+    except Exception:
+        app.logger.exception('Failed loading companion studio meadow.')
+        return jsonify({'error': 'Could not load the meadow. Please try again.'}), 503
+
+
+@app.route('/api/pet-studio/presence', methods=['POST'])
+@login_required
+def pet_studio_presence():
+    """Share only opted-in, short-lived positions and first names with active peers."""
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    action = request.form.get('action', '')
+    if action not in {'join', 'update', 'wave', 'leave'}:
+        return jsonify({'error': 'Choose a valid presence action.'}), 400
+    presence_id = request.form.get('presence_id', '')
+    if action != 'join' and not re.fullmatch(r'[a-f0-9]{32}', presence_id):
+        return jsonify({'error': 'Your live session expired. Join again.'}), 400
+    if action != 'leave':
+        section = request.form.get('section', '')
+        color = request.form.get('color', '')
+        try:
+            x = float(request.form.get('x', ''))
+            z = float(request.form.get('z', ''))
+            heading = float(request.form.get('heading', ''))
+        except (ValueError, TypeError):
+            return jsonify({'error': 'Invalid meadow position.'}), 400
+        if (
+            section not in PET_STUDIO_SECTIONS
+            or not re.fullmatch(r'#[0-9a-fA-F]{6}', color)
+            or not all(math.isfinite(value) for value in (x, z, heading))
+            or not -35 <= x <= 35 or not -35 <= z <= 35
+            or not -math.pi <= heading <= math.pi
+        ):
+            return jsonify({'error': 'Invalid meadow position or section.'}), 400
+    try:
+        if action == 'join':
+            ensure_account_tables()
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM account_pet_meadow_presence WHERE last_seen < NOW() - INTERVAL '45 seconds'")
+                if action == 'leave':
+                    cur.execute(
+                        "DELETE FROM account_pet_meadow_presence WHERE account_id = %s AND presence_id = %s",
+                        (session['account_id'], presence_id),
+                    )
+                    conn.commit()
+                    response = jsonify({'ok': True})
+                else:
+                    if action == 'join':
+                        presence_id = secrets.token_hex(16)
+                        first_name = student_display_name(session.get('account_name')).split()[0][:32]
+                        cur.execute(
+                            """
+                            INSERT INTO account_pet_meadow_presence
+                                (account_id, presence_id, first_name, section, x, z, heading, suit_color, last_seen)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW())
+                            ON CONFLICT (account_id) DO UPDATE
+                            SET presence_id = EXCLUDED.presence_id, first_name = EXCLUDED.first_name,
+                                section = EXCLUDED.section, x = EXCLUDED.x, z = EXCLUDED.z,
+                                heading = EXCLUDED.heading, suit_color = EXCLUDED.suit_color,
+                                wave_until = NULL, last_seen = NOW()
+                            """,
+                            (session['account_id'], presence_id, first_name, section, x, z, heading, color),
+                        )
+                    else:
+                        cur.execute(
+                            """
+                            UPDATE account_pet_meadow_presence
+                            SET section = %s, x = %s, z = %s, heading = %s, suit_color = %s,
+                                wave_until = CASE WHEN %s = 'wave' THEN NOW() + INTERVAL '5 seconds' ELSE wave_until END,
+                                last_seen = NOW()
+                            WHERE account_id = %s AND presence_id = %s
+                            RETURNING presence_id
+                            """,
+                            (section, x, z, heading, color, action, session['account_id'], presence_id),
+                        )
+                        if cur.fetchone() is None:
+                            conn.commit()
+                            return jsonify({'error': 'Your live session expired. Join again.'}), 409
+                    cur.execute(
+                        """
+                        SELECT presence_id, first_name, x, z, heading, suit_color, wave_until > NOW()
+                        FROM account_pet_meadow_presence
+                        WHERE section = %s AND account_id != %s AND last_seen >= NOW() - INTERVAL '45 seconds'
+                        ORDER BY last_seen DESC LIMIT 50
+                        """,
+                        (section, session['account_id']),
+                    )
+                    players = [
+                        dict(zip(('id', 'name', 'x', 'z', 'heading', 'color', 'waving'), (*row[:6], bool(row[6]))))
+                        for row in cur.fetchall()
+                    ]
+                    conn.commit()
+                    response = jsonify({'presence_id': presence_id, 'players': players})
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+    except Exception:
+        app.logger.exception('Failed updating meadow presence.')
+        return jsonify({'error': 'Live meadow is unavailable. Try again.'}), 503
+
+
+@app.route('/api/pet-studio/gems', methods=['GET', 'POST'])
+@login_required
+def pet_studio_gems():
+    """Track daily meadow gems and credit the existing account wallet once each."""
+    gem = None
+    if request.method == 'POST':
+        if not valid_csrf_token(request.form.get('csrf_token', '')):
+            abort(400, description='This form expired. Please refresh and try again.')
+        gem = request.form.get('gem', '')
+        if gem not in PET_MEADOW_GEMS:
+            return jsonify({'error': 'Choose a valid meadow gem.'}), 400
+    try:
+        ensure_account_tables()
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                if request.method == 'GET':
+                    cur.execute(
+                        """
+                        SELECT gem_key FROM account_pet_meadow_gems
+                        WHERE account_id = %s AND collected_on = CURRENT_DATE
+                        """,
+                        (session['account_id'],),
+                    )
+                    return jsonify({'collected': [row[0] for row in cur.fetchall()]})
+                cur.execute(
+                    """
+                    INSERT INTO account_pet_meadow_gems (account_id, gem_key, collected_on)
+                    VALUES (%s, %s, CURRENT_DATE)
+                    ON CONFLICT (account_id, gem_key) DO UPDATE
+                    SET collected_on = EXCLUDED.collected_on
+                    WHERE account_pet_meadow_gems.collected_on < CURRENT_DATE
+                    RETURNING gem_key
+                    """,
+                    (session['account_id'], gem),
+                )
+                awarded = cur.fetchone() is not None
+                cur.execute(
+                    """
+                    UPDATE learning_accounts SET coin_balance = coin_balance + %s
+                    WHERE id = %s RETURNING coin_balance
+                    """,
+                    (int(awarded), session['account_id']),
+                )
+                account = cur.fetchone()
+                if account is None:
+                    return jsonify({'error': 'Account not found.'}), 404
+                conn.commit()
+        return jsonify({'coins_awarded': int(awarded), 'coin_balance': account[0]})
+    except Exception:
+        app.logger.exception('Failed collecting meadow gem.')
+        return jsonify({'error': 'Could not collect this gem. Please try again.'}), 503
+
+
+@app.route('/api/pet-studio/math', methods=['POST'])
+@login_required
+def pet_studio_math():
+    """Issue a one-use challenge or award coins for its server-checked answer."""
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    action = request.form.get('action', '')
+    if action not in {'new', 'answer'}:
+        return jsonify({'error': 'Choose a valid math action.'}), 400
+    answer = None
+    if action == 'answer':
+        try:
+            answer = int(request.form.get('answer', ''))
+        except (ValueError, TypeError):
+            return jsonify({'error': 'Enter a whole number.'}), 400
+        if not -2147483648 <= answer <= 2147483647:
+            return jsonify({'error': 'Enter a whole number within range.'}), 400
+        token = request.form.get('token', '')
+        if not re.fullmatch(r'[a-f0-9]{32}', token):
+            return jsonify({'error': 'This question expired. Get a new question.'}), 400
+    try:
+        ensure_account_tables()
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                if action == 'new':
+                    number = secrets.randbelow(12) + 1
+                    offset = secrets.randbelow(10) + 1
+                    multiplier = secrets.randbelow(4) + 2
+                    if secrets.randbelow(2):
+                        prompt = f'Solve for x: {multiplier}x + {offset} = {multiplier * number + offset}.'
+                        correct = number
+                    else:
+                        prompt = f'What is the smallest whole number x such that x - {offset} > {number}?'
+                        correct = number + offset + 1
+                    token = secrets.token_hex(16)
+                    cur.execute(
+                        """
+                        INSERT INTO account_pet_math_challenges (account_id, token, answer, expires_at)
+                        VALUES (%s, %s, %s, NOW() + INTERVAL '15 minutes')
+                        ON CONFLICT (account_id) DO UPDATE
+                        SET token = EXCLUDED.token, answer = EXCLUDED.answer, expires_at = EXCLUDED.expires_at
+                        """,
+                        (session['account_id'], token, correct),
+                    )
+                    conn.commit()
+                    return jsonify({'token': token, 'question': prompt})
+                cur.execute(
+                    """
+                    DELETE FROM account_pet_math_challenges
+                    WHERE account_id = %s AND token = %s AND answer = %s AND expires_at > NOW()
+                    RETURNING account_id
+                    """,
+                    (session['account_id'], token, answer),
+                )
+                if cur.fetchone() is None:
+                    cur.execute(
+                        """
+                        SELECT 1 FROM account_pet_math_challenges
+                        WHERE account_id = %s AND token = %s AND expires_at > NOW()
+                        """,
+                        (session['account_id'], token),
+                    )
+                    if cur.fetchone():
+                        return jsonify({'error': 'Not quite. Try again.'}), 400
+                    return jsonify({'error': 'This question expired or was already completed. Get a new question.'}), 409
+                cur.execute(
+                    """
+                    UPDATE learning_accounts SET coin_balance = coin_balance + %s
+                    WHERE id = %s RETURNING coin_balance
+                    """,
+                    (5, session['account_id']),
+                )
+                account = cur.fetchone()
+                if account is None:
+                    return jsonify({'error': 'Account not found.'}), 404
+                conn.commit()
+        return jsonify({'coin_balance': account[0], 'coins_awarded': 5})
+    except Exception:
+        app.logger.exception('Failed processing companion studio math challenge.')
+        return jsonify({'error': 'Could not process your math challenge. Please try again.'}), 503
 
 
 @app.route('/api/pet-planet/pets/<int:pet_id>', methods=['POST'])

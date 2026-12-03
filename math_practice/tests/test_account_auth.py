@@ -1154,7 +1154,7 @@ def test_character_port_purchases_and_equipment_use_the_account_wallet():
         register_test_account(client)
         token = csrf_token(client)
 
-        pet_port = client.get('/pet-land')
+        pet_port = client.get('/pet-land', follow_redirects=True)
         assert pet_port.status_code == 200
         assert b'Aurora Suit Color' in pet_port.data
         assert b'Crystal Explorer Skin' in pet_port.data
@@ -1206,6 +1206,25 @@ def test_character_port_purchases_and_equipment_use_the_account_wallet():
         )
         assert unequip.status_code == 200
         assert 'character:skin' not in unequip.json['equipped']['gear']
+
+
+def test_companion_purchase_does_not_change_character_equipment():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        register_test_account(client)
+        data = {'csrf_token': csrf_token(client), 'item_type': 'gear'}
+        first = client.post('/api/account/character/action', data={
+            **data, 'item_key': 'sun-spex', 'action': 'buy',
+        })
+        assert first.status_code == 200
+        second = client.post('/api/account/character/action', data={
+            **data, 'item_key': 'orbit-helmet', 'action': 'buy_only',
+        })
+        assert second.status_code == 200
+        assert second.json['equipped']['gear']['character:hat'] == 'sun-spex'
+        assert 'orbit-helmet' in second.json['owned']['gear']
+        assert second.json['coins'] == app_module.SIGNUP_COIN_BONUS - 12
 
 
 def test_quest_coins_and_unit_unlocks_are_idempotent_and_csrf_protected():

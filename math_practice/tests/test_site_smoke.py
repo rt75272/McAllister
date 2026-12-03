@@ -78,16 +78,19 @@ def test_polus_paint_studio_navigation():
     assert 'not password-protected' in studio
 
 
-def test_site_sources_do_not_offer_audio_playback():
+def test_site_sources_only_offer_requested_math_read_aloud():
     root = Path(__file__).resolve().parents[1]
     sources = list((root / 'templates').rglob('*.html')) + list((root / 'static').rglob('*.js'))
     playback = re.compile(
         r'<audio\b|new\s+Audio\s*\(|\b(?:webkitAudioContext|AudioContext|'
-        r'speechSynthesis|SpeechSynthesisUtterance|createOscillator|createBufferSource)\b',
+        r'createOscillator|createBufferSource)\b',
         re.IGNORECASE,
     )
     for source in sources:
-        assert not playback.search(source.read_text(encoding='utf-8')), str(source)
+        text = source.read_text(encoding='utf-8')
+        assert not playback.search(text), str(source)
+        if source != root / 'static/js/pet_studio.js':
+            assert not re.search(r'\b(?:speechSynthesis|SpeechSynthesisUtterance)\b', text), str(source)
 
     client = app.test_client()
     for path in ['/math_adventure', '/planet-polus-studio.html', '/quest-map/planet/4']:

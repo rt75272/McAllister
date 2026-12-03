@@ -27,6 +27,16 @@
             z-index: 1;
         }
 
+        .planet-labels { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+        .planet-map-label {
+            position: absolute; width: max-content; max-width: min(220px, 70vw); padding: 6px 10px;
+            transform: translate(-50%, -100%); border: 2px solid #7dd3fc; border-radius: 9px;
+            background: #07142a; color: #fff; font-family: 'Lexend', sans-serif; font-size: 15px;
+            font-weight: 700; line-height: 1.4; letter-spacing: .02em; text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .7);
+        }
+        .planet-map-label[hidden] { display: none; }
+
         /* Floating Space HUD Overlay */
         .space-hud {
             position: absolute;
@@ -53,7 +63,7 @@
 
         .space-hud > div:first-child { align-items: flex-start; padding-top: 40px; }
         .space-hud > div:nth-child(2) { align-items: flex-end; }
-        .space-hud > div:first-child > .hud-element:first-child { display: flex; gap: 8px; }
+        .space-hud > div:first-child > .hud-element:first-child { display: flex; flex-wrap: wrap; gap: 8px; }
         .space-hud > div:first-child > .hud-element:nth-child(2) {
             padding: 6px 14px;
             border: 1px solid rgba(125, 211, 252, .4);
@@ -238,6 +248,73 @@
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
         }
 
+        .planet-directory {
+            box-sizing: border-box;
+            width: min(660px, calc(100vw - 24px));
+            max-height: min(80vh, 760px);
+            overflow-y: auto;
+            padding: 18px;
+            border: 2px solid #7dd3fc;
+            border-radius: 16px;
+            background: #07142a;
+            color: #f8fafc;
+        }
+        .planet-directory::backdrop { background: rgba(2, 6, 23, .75); }
+        .planet-directory h2, .planet-directory h3 { margin: 0 0 8px; }
+        .planet-directory p { margin: 6px 0; }
+        .planet-directory input {
+            width: 100%; box-sizing: border-box; padding: 10px; margin: 6px 0;
+            background: #fff; color: #0f172a; border: 2px solid #7dd3fc; border-radius: 8px;
+        }
+        .scan-feedback { display: flex; align-items: center; gap: 10px; color: #bae6fd; font-weight: 700; }
+        .scan-feedback[hidden] { display: none; }
+        .scan-radar {
+            position: relative; width: 40px; height: 40px; flex: 0 0 40px; overflow: hidden;
+            border: 2px solid #7dd3fc; border-radius: 50%;
+            background: repeating-radial-gradient(circle, #0c4a6e 0 5px, #38bdf8 6px, #0c4a6e 7px 12px);
+        }
+        .scan-radar::after {
+            content: ''; position: absolute; inset: 0;
+            background: conic-gradient(from 0deg, transparent 0deg 275deg, rgba(125, 211, 252, .9) 360deg);
+        }
+        .scan-feedback.scanning .scan-radar::after { animation: scan-sweep .9s ease-out; }
+        @keyframes scan-sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .scan-feedback.scanning .scan-radar::after { animation: none; } }
+        .planet-directory-list section { margin-top: 16px; }
+        .planet-directory-row {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+            padding: 10px 0; border-top: 1px solid #48627d;
+        }
+        .planet-directory-info { flex: 1 1 220px; }
+        .planet-directory-info strong, .planet-directory-info small { display: block; }
+        .planet-directory-info small { color: #cbd5e1; }
+        .planet-directory-info .planet-description { margin: 5px 0 0; color: #f1f5f9; font-size: .9rem; line-height: 1.5; }
+        .planet-directory button, .planet-directory a, .flight-guide button {
+            display: inline-block; padding: 8px 12px; border: 1px solid #7dd3fc;
+            border-radius: 8px; background: #0c4a6e; color: #fff; font: inherit;
+            cursor: pointer; text-decoration: none;
+        }
+        .planet-directory button:focus-visible, .planet-directory a:focus-visible,
+        .flight-guide button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+        .planet-directory button[hidden] { display: none; }
+        .flight-guide {
+            position: fixed; top: 150px; right: 12px; z-index: 18;
+            width: min(290px, calc(100vw - 24px)); box-sizing: border-box;
+            padding: 10px 12px; font-size: .85rem; line-height: 1.4;
+        }
+        .flight-guide[hidden] { display: none; }
+        .flight-guide-heading { display: block; color: #fde68a; font-size: .85em; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+        .flight-guide-navigation { display: flex; align-items: center; gap: 12px; }
+        .flight-guide-arrow {
+            flex: 0 0 46px; width: 46px; height: 46px; display: grid; place-items: center;
+            border: 2px solid #7dd3fc; border-radius: 50%; background: #0c4a6e;
+            color: #fff; font-size: 32px; line-height: 1;
+        }
+        .flight-guide-arrow span { display: block; line-height: 1; }
+        #flight-guide-direction { font-weight: 700; }
+        .flight-guide p { margin: 4px 0; }
+        .flight-guide button { margin-top: 4px; padding: 5px 9px; }
+
         .touch-flight-controls { display: none; }
 
         @media (max-width: 768px), (pointer: coarse) {
@@ -294,6 +371,7 @@
 
         /* Mobile responsiveness styles */
         @media (max-width: 768px) {
+            .flight-guide { top: auto; bottom: 220px; width: min(250px, calc(100vw - 20px)); }
             body #ship-custom {
                 top: 45px;
                 left: 10px;
@@ -370,6 +448,10 @@
 
         @media (max-height: 500px) and (max-width: 768px),
                (max-height: 500px) and (max-width: 900px) and (pointer: coarse) {
+            .flight-guide { top: 8px; right: 10px; bottom: auto; width: 210px; padding: 6px 8px; font-size: .72rem; line-height: 1.2; }
+            .flight-guide-arrow { flex-basis: 32px; width: 32px; height: 32px; font-size: 23px; }
+            .flight-guide p { margin: 2px 0; }
+            #flight-guide-tip { display: none; }
             .space-hud > div:first-child > .hud-element:nth-child(2),
             .stats-hud { display: none; }
             .touch-flight-controls { bottom: 58px; }
@@ -381,6 +463,7 @@
 {% block content %}
 <!-- Fullscreen 3D WebGL Canvas -->
 <div id="three-canvas-container"></div>
+<div id="planet-labels" class="planet-labels" aria-hidden="true"></div>
 
 <!-- Space HUD overlays -->
 <div class="space-hud">
@@ -393,6 +476,8 @@
             <a href="{{ url_for('orientation_planet') }}" class="home-btn flex items-center gap-1.5" style="background: linear-gradient(to right, #0c4a6e, #0369a1);">
                 🛰️ Orientation
             </a>
+            <button type="button" id="open-planet-directory" class="home-btn">🪐 Find a planet</button>
+            <button type="button" id="scan-nearby-planets" class="home-btn">📡 Scan nearby</button>
         </div>
         
         <div class="hud-element text-center">
@@ -442,6 +527,30 @@
     </div>
 </div>
 
+<dialog id="planet-directory" class="planet-directory" aria-labelledby="planet-directory-title">
+    <h2 id="planet-directory-title">Find a planet</h2>
+    <p id="planet-directory-intro">Your ship stops while you choose. Track flies your ship to the destination. Visit takes you there directly.</p>
+    <div id="scan-feedback" class="scan-feedback" hidden><span class="scan-radar" aria-hidden="true"></span><span>Scan complete</span></div>
+    <button type="button" id="rescan-nearby-planets" hidden>Scan again</button>
+    <label for="planet-search">Search destinations</label>
+    <input id="planet-search" type="search" placeholder="Try equations, pet, or semester 2" autocomplete="off" aria-describedby="planet-search-help">
+    <p id="planet-search-help">Use several words, quotes for an exact phrase, OR for a choice, or a minus to exclude a word. Example: <code>fractions OR "song studio"</code>.</p>
+    <p id="planet-search-count" role="status" aria-live="polite"></p>
+    <div id="planet-directory-list" class="planet-directory-list"></div>
+    <form method="dialog"><button type="submit">Back to flight</button></form>
+</dialog>
+
+<aside id="flight-guide" class="wood-hud-panel flight-guide" hidden aria-label="Flight destination">
+    <span id="flight-guide-status" class="flight-guide-heading">Autopilot active</span>
+    <strong id="flight-guide-title" role="status" aria-live="polite"></strong>
+    <div class="flight-guide-navigation">
+        <div class="flight-guide-arrow" aria-hidden="true"><span id="flight-guide-arrow">↑</span></div>
+        <p id="flight-guide-direction"></p>
+    </div>
+    <p id="flight-guide-tip">Autopilot follows the moving destination. Use the flight controls to take over.</p>
+    <button type="button" id="clear-flight-guide">Clear destination</button>
+</aside>
+
 <div class="touch-flight-controls" role="group" aria-label="Touch flight controls">
     <div class="touch-flight-group">
         <button type="button" class="touch-forward" data-flight="forward" aria-label="Hold to fly forward"><span aria-hidden="true">▲</span>Fly</button>
@@ -489,21 +598,22 @@
     <script>
         // Data configuration: Curriculum planets orbiting in space.
         const allPlanetsData = [
-            { id: 0, name: "Orientation Sun", unitLabel: "ORIENTATION", color: 0xffd700, size: 3.5, radius: 0, speed: 0, icon: "☀️", specialRoute: "/orientation", isSun: true },
-            { id: 1, name: "Sky Garden Planet (Number Properties)", unitLabel: "Semester 1 - Planet 1: Unit 1", color: 0xec4899, size: 1.2, radius: 8, speed: 0.15, icon: "🌸" },
-            { id: 2, name: "Gorilla Nebula (Fractions & Decimals)", unitLabel: "Semester 1 - Planet 2: Unit 2", color: 0xa855f7, size: 1.4, radius: 11.5, speed: 0.12, icon: "🦍" },
-            { id: 3, name: "Bathhouse Battle (Rational Numbers)", unitLabel: "Semester 1 - Planet 3: Unit 3", color: 0x3b82f6, size: 1.1, radius: 15, speed: 0.10, icon: "♨️" },
-            { id: 4, name: "Tenting Trouble (Expressions)", unitLabel: "Semester 1 - Planet 4: Unit 4", color: 0x06b6d4, size: 1.3, radius: 18.5, speed: 0.08, icon: "⛺" },
-            { id: 5, name: "Construction Canyon (Equations)", unitLabel: "Semester 1 - Planet 5: Unit 5", color: 0x14b8a6, size: 1.2, radius: 22, speed: 0.07, icon: "🏗️" },
-            { id: 6, name: "Slo-Mo Valley (Ratios & Rates)", unitLabel: "Semester 2 - Planet 1: Unit 1", color: 0x10b981, size: 1.2, radius: 31.5, speed: 0.06, icon: "⏳" },
-            { id: 7, name: "Dumbo Beat (Percents & Models)", unitLabel: "Semester 2 - Planet 2: Unit 2", color: 0x84cc16, size: 1.3, radius: 35, speed: 0.05, icon: "🐘" },
-            { id: 8, name: "Djinn's Revenge (Area)", unitLabel: "Semester 2 - Planet 3: Unit 3", color: 0xeab308, size: 1.4, radius: 38.5, speed: 0.04, icon: "🧞" },
-            { id: 9, name: "Safari Park (Surface Area & Volume)", unitLabel: "Semester 2 - Planet 4: Unit 4", color: 0xf97316, size: 1.1, radius: 42, speed: 0.035, icon: "🦁" },
-            { id: 10, name: "The Mothership (Statistical Graphs)", unitLabel: "Semester 2 - Planet 5: Unit 5", color: 0xef4444, size: 1.5, radius: 46, speed: 0.03, icon: "🛸" },
-            { id: 11, name: "Pet Land & Character Port", color: 0x22c55e, size: 1.9, radius: 53, speed: 0.024, icon: "🐾", specialRoute: "/pet-land", asteroidRing: true },
+            { id: 0, name: "Orientation Sun", description: "Start here to learn about Canvas, the calendar, and the inbox, then try the orientation quiz.", unitLabel: "ORIENTATION", color: 0xffd700, size: 3.5, radius: 0, speed: 0, icon: "☀️", specialRoute: "/orientation", isSun: true },
+            { id: 1, name: "Sky Garden Planet (Number Properties)", description: "Practice long division, factors, multiples, and exponents in math stations and games.", unitLabel: "Semester 1 - Planet 1: Unit 1", color: 0xec4899, size: 1.2, radius: 8, speed: 0.15, icon: "🌸" },
+            { id: 2, name: "Gorilla Nebula (Fractions & Decimals)", description: "Simplify and add fractions, compare decimals, and explore fraction and decimal games.", unitLabel: "Semester 1 - Planet 2: Unit 2", color: 0xa855f7, size: 1.4, radius: 11.5, speed: 0.12, icon: "🦍" },
+            { id: 3, name: "Bathhouse Battle (Rational Numbers)", description: "Work with integers, opposites, absolute value, and points on a coordinate plane.", unitLabel: "Semester 1 - Planet 3: Unit 3", color: 0x3b82f6, size: 1.1, radius: 15, speed: 0.10, icon: "♨️" },
+            { id: 4, name: "Tenting Trouble (Expressions)", description: "Write and evaluate expressions, combine like terms, and practice order of operations.", unitLabel: "Semester 1 - Planet 4: Unit 4", color: 0x06b6d4, size: 1.3, radius: 18.5, speed: 0.08, icon: "⛺" },
+            { id: 5, name: "Construction Canyon (Equations)", description: "Solve one-step equations and inequalities and explore relationships between variables.", unitLabel: "Semester 1 - Planet 5: Unit 5", color: 0x14b8a6, size: 1.2, radius: 22, speed: 0.07, icon: "🏗️" },
+            { id: 6, name: "Slo-Mo Valley (Ratios & Rates)", description: "Explore equivalent ratios, unit rates, and proportions, including Ratio River Crossing.", unitLabel: "Semester 2 - Planet 1: Unit 1", color: 0x10b981, size: 1.2, radius: 31.5, speed: 0.06, icon: "⏳" },
+            { id: 7, name: "Dumbo Beat (Percents & Models)", description: "Practice percent models, conversions, tax, and tips, then try Percentage Quest.", unitLabel: "Semester 2 - Planet 2: Unit 2", color: 0x84cc16, size: 1.3, radius: 35, speed: 0.05, icon: "🐘" },
+            { id: 8, name: "Djinn's Revenge (Area)", description: "Find the area of shapes and composite figures, with a portal to Area Explorer.", unitLabel: "Semester 2 - Planet 3: Unit 3", color: 0xeab308, size: 1.4, radius: 38.5, speed: 0.04, icon: "🧞" },
+            { id: 9, name: "Safari Park (Surface Area & Volume)", description: "Calculate the surface area and volume of cubes and rectangular prisms.", unitLabel: "Semester 2 - Planet 4: Unit 4", color: 0xf97316, size: 1.1, radius: 42, speed: 0.035, icon: "🦁" },
+            { id: 10, name: "The Mothership (Statistical Graphs)", description: "Explore mean, median, range, bar graphs, and dot plots using data.", unitLabel: "Semester 2 - Planet 5: Unit 5", color: 0xef4444, size: 1.5, radius: 46, speed: 0.03, icon: "🛸" },
+            { id: 11, name: "Pet Planet & Companion Studio", description: "Design a pet, visit the gear shop, and explore the shared meadow. Sign in to play.", color: 0x22c55e, size: 1.9, radius: 53, speed: 0.024, icon: "🐾", specialRoute: "/pet-planet", asteroidRing: true },
             {
                 id: 12,
                 name: "Baking Club Deserts Planet",
+                description: "Browse recipes, ingredients, baking tips, and slideshows.",
                 unitLabel: "SPECIAL PLANET",
                 color: 0xf97316,
                 size: 1.3,
@@ -515,10 +625,11 @@
                     { text: "🧁", count: 5, orbitRadius: 2.2, orbitSpeed: 0.018, yOffset: 0.5, scale: 0.95 }
                 ]
             },
-            { id: 13, name: "Game Planet", unitLabel: "SPECIAL PLANET", color: 0xf43f5e, size: 1.45, radius: 66, speed: 0.02, icon: "🕹️", specialRoute: "/game-planet" },
+            { id: 13, name: "Game Planet", description: "Walk through an arcade and launch games from the cabinets.", unitLabel: "SPECIAL PLANET", color: 0xf43f5e, size: 1.45, radius: 66, speed: 0.02, icon: "🕹️", specialRoute: "/game-planet" },
             {
                 id: 14,
                 name: "ELA Planet",
+                description: "Practice verbs, sentence editing, word matches, and context clues.",
                 unitLabel: "SPECIAL PLANET",
                 color: 0x0ea5e9,
                 size: 1.35,
@@ -533,6 +644,7 @@
             {
                 id: 15,
                 name: "Science Planet",
+                description: "Explore Earth science checkpoints and play beetle and moth natural selection games.",
                 unitLabel: "SCIENCE",
                 color: 0x16a34a,
                 size: 1.4,
@@ -544,16 +656,16 @@
                     { text: "Science", count: 4, orbitRadius: 2.5, orbitSpeed: 0.015, yOffset: 0.75, scale: 0.78 }
                 ]
             },
-            { id: 16, name: "Black Hole: Solar System Portal", unitLabel: "OPEN EXPLORATION", color: 0x000000, size: 2.7, radius: 86, speed: 0.016, icon: "🕳️", specialRoute: "/solar-system", blackHole: true },
-            { id: 17, name: "Decimal Life Planet", unitLabel: "SPECIAL PLANET", color: 0x14b8a6, size: 1.65, radius: 133, speed: 0.009, icon: "💸", specialRoute: "/decimal-life", asteroidRing: true },
-            { id: 19, name: "Chess Planet", unitLabel: "STRATEGY ARENA", color: 0xd6b66e, size: 1.75, radius: 164, speed: 0.007, icon: "♞", specialRoute: "/chess-planet", asteroidRing: true },
-            { id: 21, name: "Town Planner Planet", unitLabel: "COORDINATE PLANE", color: 0x22c55e, size: 1.5, radius: 176, speed: 0.0065, icon: "🏘️", specialRoute: "/town-planner" },
-            { id: 22, name: "Pet Planet", unitLabel: "COMMUNITY MEADOW", color: 0x86efac, size: 1.6, radius: 190, speed: 0.006, icon: "🐾", specialRoute: "/pet-planet", asteroidRing: true },
-            { id: 23, name: "Planet Polus", unitLabel: "CREW HEADQUARTERS", color: 0x9b87f5, size: 1.6, radius: 202, speed: 0.0055, icon: "❄️", specialRoute: "/planet-polus", orbitingSymbols: [{ text: "🛰️", count: 1, orbitRadius: 2.5, orbitSpeed: 0.04, yOffset: 0.5, scale: 0.9 }] },
-            { id: 24, name: "Golden Algebra Planet", unitLabel: "ESCAPE ROOM", color: 0xfbbf24, size: 1.65, radius: 214, speed: 0.005, icon: "🔐", specialRoute: "/golden-algebra", orbitingSymbols: [{ text: "🔑", count: 1, orbitRadius: 2.5, orbitSpeed: 0.03, yOffset: 0.5, scale: 0.9 }] },
-            { id: 25, name: "Fable Quest Planet", unitLabel: "FANTASY ADVENTURE", color: 0x8b5cf6, size: 1.7, radius: 226, speed: 0.0045, icon: "🏰", specialRoute: "/fable-quest", orbitingSymbols: [{ text: "✨", count: 2, orbitRadius: 2.6, orbitSpeed: 0.025, yOffset: 0.5, scale: 0.9 }] },
-            { id: 20, name: "Math Games Planet", unitLabel: "MATH", color: 0xf59e0b, size: 1.55, radius: 151, speed: 0.0085, icon: "➗", specialRoute: "/math-games", asteroidRing: true },
-            { id: 26, name: "Equations & Inequalities", unitLabel: "Semester 1 - Planet 6: Unit 6 (Equations & Inequalities)", color: 0x1f9a9a, size: 0.8, radius: 25.2, speed: 0.065, icon: "🎵", specialRoute: "{{ url_for('semester_one_planet_six') }}", planetRing: true }
+            { id: 16, name: "Black Hole: Solar System Portal", description: "Visit the Solar System Explorer to select real planets and read space facts.", unitLabel: "OPEN EXPLORATION", color: 0x000000, size: 2.7, radius: 86, speed: 0.016, icon: "🕳️", specialRoute: "/solar-system", blackHole: true },
+            { id: 17, name: "Decimal Life Planet", description: "Play a life-path game with paydays, expenses, and decimal money problems.", unitLabel: "SPECIAL PLANET", color: 0x14b8a6, size: 1.65, radius: 133, speed: 0.009, icon: "💸", specialRoute: "/decimal-life", asteroidRing: true },
+            { id: 19, name: "Chess Planet", description: "Play chess as White against a computer opponent.", unitLabel: "STRATEGY ARENA", color: 0xd6b66e, size: 1.75, radius: 164, speed: 0.007, icon: "♞", specialRoute: "/chess-planet", asteroidRing: true },
+            { id: 21, name: "Town Planner Planet", description: "Build a town by placing stickers on a coordinate grid and recording their locations.", unitLabel: "COORDINATE PLANE", color: 0x22c55e, size: 1.5, radius: 176, speed: 0.0065, icon: "🏘️", specialRoute: "/town-planner" },
+            { id: 22, name: "Pet Planet & Companion Studio", description: "Design a pet, visit the gear shop, and explore the shared meadow. Sign in to play.", unitLabel: "COMMUNITY MEADOW", color: 0x86efac, size: 1.6, radius: 190, speed: 0.006, icon: "🐾", specialRoute: "/pet-planet", asteroidRing: true },
+            { id: 23, name: "Planet Polus", description: "Customize a space crew member and explore classroom rewards, paint, and a spinner.", unitLabel: "CREW HEADQUARTERS", color: 0x9b87f5, size: 1.6, radius: 202, speed: 0.0055, icon: "❄️", specialRoute: "/planet-polus", orbitingSymbols: [{ text: "🛰️", count: 1, orbitRadius: 2.5, orbitSpeed: 0.04, yOffset: 0.5, scale: 0.9 }] },
+            { id: 24, name: "Golden Algebra Planet", description: "Solve and simplify algebra expressions to unlock an escape-room adventure.", unitLabel: "ESCAPE ROOM", color: 0xfbbf24, size: 1.65, radius: 214, speed: 0.005, icon: "🔐", specialRoute: "/golden-algebra", orbitingSymbols: [{ text: "🔑", count: 1, orbitRadius: 2.5, orbitSpeed: 0.03, yOffset: 0.5, scale: 0.9 }] },
+            { id: 25, name: "Fable Quest Planet", description: "Create a hero, explore a fantasy story, and face puzzles and encounters.", unitLabel: "FANTASY ADVENTURE", color: 0x8b5cf6, size: 1.7, radius: 226, speed: 0.0045, icon: "🏰", specialRoute: "/fable-quest", orbitingSymbols: [{ text: "✨", count: 2, orbitRadius: 2.6, orbitSpeed: 0.025, yOffset: 0.5, scale: 0.9 }] },
+            { id: 20, name: "Math Games Planet", description: "Choose from math practice games covering skills such as fractions, ratios, and exponents.", unitLabel: "MATH", color: 0xf59e0b, size: 1.55, radius: 151, speed: 0.0085, icon: "➗", specialRoute: "/math-games", asteroidRing: true },
+            { id: 26, name: "Equations & Inequalities", description: "Visit Song Studio to write and export a song, rap, or chant about equations or inequalities.", unitLabel: "Semester 1 - Planet 6: Unit 6 (Equations & Inequalities)", color: 0x1f9a9a, size: 0.8, radius: 25.2, speed: 0.065, icon: "🎵", specialRoute: "{{ url_for('semester_one_planet_six') }}", planetRing: true }
         ];
 
         const planetsData = allPlanetsData;
@@ -648,7 +760,17 @@
         let spaceJunk = [];
         let stars = [];
         let keys = {};
+        const flightArrowKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
         const flightPointers = new Map();
+
+        function handleFlightArrowKey(event) {
+            if (!flightArrowKeys.has(event.key) || event.altKey || event.ctrlKey || event.metaKey ||
+                event.isComposing || document.querySelector('dialog[open]') || activeJunkQuiz !== null) return;
+            if (event.target instanceof Element &&
+                (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return;
+            event.preventDefault();
+            keys[event.key.toLowerCase()] = true;
+        }
 
         function touchFlightActive(action) {
             return Array.from(flightPointers.values()).some((button) => button.dataset.flight === action);
@@ -722,7 +844,13 @@
         const planetMeshesForClick = [];
         const planetRaySphere = new THREE.Sphere(new THREE.Vector3(), 0);
         const planetRayHit = new THREE.Vector3();
+        const labelProjection = new THREE.Vector3();
+        const labelSphere = new THREE.Sphere(new THREE.Vector3(), 0);
+        const labelFrustum = new THREE.Frustum();
+        const labelCameraMatrix = new THREE.Matrix4();
         let lastHudUpdate = 0;
+        let lastLabelObstacleUpdate = 0;
+        let labelObstacles = [];
         let lastProximityCheck = 0;
         let lastSpeedText = '';
         let lastProximityPlanetId = null;
@@ -734,6 +862,327 @@
         let highestUnitVisited = 1;
         let recentJunkQuizIds = [];
         let lastJunkQuizCategory = null;
+        let trackedPlanetId = null;
+        let autopilotActive = false;
+        let autopilotArrived = false;
+        const planetScanRange = 15;
+        let lastGuideUpdate = 0;
+        const autopilotVelocity = new THREE.Vector3();
+
+        function destinationGroup(data) {
+            if (data.unitLabel && data.unitLabel.startsWith('Semester 1')) return 'Semester 1';
+            if (data.unitLabel && data.unitLabel.startsWith('Semester 2')) return 'Semester 2';
+            return 'Special destinations';
+        }
+
+        function normalizeDestinationText(text, stem = true) {
+            const words = text.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '')
+                .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+            return (stem ? words.map((word) => {
+                    if (word.length > 4 && word.endsWith('ies')) return `${word.slice(0, -3)}y`;
+                    if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
+                    return word;
+                }) : words).join(' ');
+        }
+
+        function parseDestinationQuery(query) {
+            const groups = [[]];
+            const stopWords = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'on', 'the', 'to']);
+            const parts = query.match(/-?"[^"]*"|[^\s]+/g) || [];
+            for (const part of parts) {
+                if (part.toLowerCase() === 'or') {
+                    if (!groups[groups.length - 1].length) return { groups, error: 'Add search words on both sides of OR.' };
+                    groups.push([]);
+                    continue;
+                }
+                const excluded = part.startsWith('-') && part.length > 1;
+                const raw = excluded ? part.slice(1) : part;
+                const quoted = raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2;
+                if (raw.includes('"') && !quoted) return { groups, error: 'Close the quotation marks to search for a phrase.' };
+                const text = normalizeDestinationText(quoted ? raw.slice(1, -1) : raw, !quoted);
+                if (!text || (!quoted && !excluded && stopWords.has(text))) continue;
+                groups[groups.length - 1].push({ text, excluded, quoted });
+            }
+            if (groups.length > 1 && !groups[groups.length - 1].length) {
+                return { groups, error: 'Add search words on both sides of OR.' };
+            }
+            return { groups, error: '' };
+        }
+
+        function destinationMatches(data, parsedQuery) {
+            const source = `${data.name} ${data.unitLabel || ''} ${data.description} ${destinationGroup(data)}`;
+            const haystack = normalizeDestinationText(source);
+            const exactHaystack = ` ${normalizeDestinationText(source, false)} `;
+            return !parsedQuery.error && parsedQuery.groups.some((group) => group.every((term) => {
+                const found = term.quoted ? exactHaystack.includes(` ${term.text} `) : haystack.includes(term.text);
+                return term.excluded ? !found : found;
+            }));
+        }
+
+        function flightBearing(shipPosition, yaw, destinationPosition) {
+            const dx = destinationPosition.x - shipPosition.x;
+            const dz = destinationPosition.z - shipPosition.z;
+            const angle = Math.atan2(-dx, -dz) - yaw;
+            return Math.atan2(Math.sin(angle), Math.cos(angle));
+        }
+
+        function flightGuidance(shipPosition, yaw, destinationPosition, landingRange) {
+            const dx = destinationPosition.x - shipPosition.x;
+            const dy = destinationPosition.y - shipPosition.y;
+            const dz = destinationPosition.z - shipPosition.z;
+            const distance = Math.hypot(dx, dy, dz);
+            if (distance < landingRange) return 'In range. Check the landing prompt.';
+            const horizontal = Math.hypot(dx, dz);
+            let direction = '';
+            if (horizontal > 0.5) {
+                const difference = flightBearing(shipPosition, yaw, destinationPosition);
+                direction = Math.abs(difference) < 0.25 ? 'Fly straight ahead (W / Fly)' : difference > 0 ? 'Turn left (A / Left)' : 'Turn right (D / Right)';
+            }
+            const altitude = dy > 2 ? 'Rise (Space / Rise)' : dy < -2 ? 'Descend (Shift / Down)' : '';
+            return `${[direction, altitude].filter(Boolean).join(' and ') || 'Fly closer'} · ${Math.round(distance)} space units away`;
+        }
+
+        function scanNearbyPlanets(shipPosition, planets, range) {
+            return planets.map((planet) => ({
+                data: planet.data,
+                distance: Math.hypot(
+                    planet.position.x - shipPosition.x,
+                    planet.position.y - shipPosition.y,
+                    planet.position.z - shipPosition.z
+                )
+            })).filter((result) => result.distance <= range)
+                .sort((a, b) => a.distance - b.distance);
+        }
+
+        function autopilotCommand(shipPosition, yaw, destinationPosition, landingRange, speedLimit) {
+            const dx = destinationPosition.x - shipPosition.x;
+            const dy = destinationPosition.y - shipPosition.y;
+            const dz = destinationPosition.z - shipPosition.z;
+            const distance = Math.hypot(dx, dy, dz);
+            const remaining = distance - Math.max(0, landingRange - 1);
+            if (remaining <= 0) return { arrived: true, x: 0, y: 0, z: 0, turn: 0 };
+            const speed = Math.min(speedLimit, Math.max(0.05, remaining * 0.12));
+            return {
+                arrived: false,
+                x: dx / distance * speed, y: dy / distance * speed, z: dz / distance * speed,
+                turn: Math.hypot(dx, dz) > 0.5 ? flightBearing(shipPosition, yaw, destinationPosition) : 0
+            };
+        }
+
+        function updateAutopilotStatus() {
+            const status = document.getElementById('flight-guide-status');
+            const tip = document.getElementById('flight-guide-tip');
+            status.textContent = autopilotActive ? (autopilotArrived ? 'Destination reached' : 'Autopilot active') : 'Manual flight';
+            tip.textContent = autopilotActive
+                ? (autopilotArrived
+                    ? 'Autopilot is staying nearby. Use the landing prompt to enter, or use flight controls to take over.'
+                    : 'Autopilot follows the moving destination. Use the flight controls to take over.')
+                : 'You are flying manually. Follow the arrow, or choose Track again to restart autopilot.';
+        }
+
+        function updateFlightGuide() {
+            if (trackedPlanetId === null || !ship) return;
+            const planet = planets.find((item) => item.data.id === trackedPlanetId);
+            if (!planet) return;
+            document.getElementById('flight-guide-direction').textContent =
+                flightGuidance(ship.position, shipRotationY, planet.position, planet.data.size + 2.5);
+            document.getElementById('flight-guide-arrow').style.transform =
+                `rotate(${-flightBearing(ship.position, shipRotationY, planet.position)}rad)`;
+        }
+
+        function measurePlanetLabels() {
+            planets.forEach((planet) => {
+                planet.label.hidden = false;
+                planet.label.style.visibility = 'hidden';
+            });
+            planets.forEach((planet) => {
+                planet.labelWidth = planet.label.offsetWidth;
+                planet.labelHeight = planet.label.offsetHeight;
+                planet.label.hidden = true;
+                planet.label.style.visibility = '';
+            });
+        }
+
+        function positionPlanetLabel(x, y, width, height, obstacles, viewportWidth, viewportHeight) {
+            const left = Math.max(0, Math.min(viewportWidth - width, x - width / 2));
+            const top = Math.max(0, Math.min(viewportHeight - height, y - height));
+            const overlaps = (box, other) => box.left < other.right && box.right > other.left &&
+                box.top < other.bottom && box.bottom > other.top;
+            const base = { left, top, right: left + width, bottom: top + height };
+            const candidates = [base];
+            obstacles.filter((obstacle) => overlaps(base, obstacle)).forEach((obstacle) => {
+                for (const [candidateLeft, candidateTop] of [
+                    [obstacle.left - width - 6, top], [obstacle.right + 6, top],
+                    [left, obstacle.top - height - 6], [left, obstacle.bottom + 6]
+                ]) {
+                    candidates.push({ left: candidateLeft, top: candidateTop,
+                        right: candidateLeft + width, bottom: candidateTop + height });
+                }
+            });
+            return candidates.filter((box) => box.left >= 0 && box.top >= 0 &&
+                box.right <= viewportWidth && box.bottom <= viewportHeight &&
+                !obstacles.some((obstacle) => overlaps(box, obstacle)))
+                .sort((a, b) => Math.hypot(a.left - left, a.top - top) - Math.hypot(b.left - left, b.top - top))[0];
+        }
+
+        function updatePlanetLabels() {
+            const placed = [];
+            const ordered = planets.slice().sort((a, b) => {
+                if (a.data.id === trackedPlanetId) return -1;
+                if (b.data.id === trackedPlanetId) return 1;
+                return a.data.id - b.data.id;
+            });
+            ordered.forEach((planet) => {
+                planet.label.hidden = true;
+                if (ship.position.distanceToSquared(planet.position) > planetScanRange ** 2) return;
+                labelSphere.center.copy(planet.position);
+                labelSphere.radius = planet.data.size;
+                if (!labelFrustum.intersectsSphere(labelSphere)) return;
+                labelProjection.copy(planet.position);
+                labelProjection.y += planet.data.size + 1;
+                labelProjection.project(camera);
+                if (labelProjection.z < -1 || labelProjection.z > 1) return;
+                const x = Math.max(planet.labelWidth / 2, Math.min(window.innerWidth - planet.labelWidth / 2,
+                    (labelProjection.x + 1) * window.innerWidth / 2));
+                const y = Math.max(planet.labelHeight, Math.min(window.innerHeight,
+                    (1 - labelProjection.y) * window.innerHeight / 2));
+                const box = positionPlanetLabel(x, y, planet.labelWidth, planet.labelHeight,
+                    labelObstacles.concat(placed), window.innerWidth, window.innerHeight);
+                if (!box) return;
+                planet.label.style.left = `${box.left + planet.labelWidth / 2}px`;
+                planet.label.style.top = `${box.bottom}px`;
+                planet.label.hidden = false;
+                placed.push(box);
+            });
+        }
+
+        function setupPlanetDirectory() {
+            const dialog = document.getElementById('planet-directory');
+            const search = document.getElementById('planet-search');
+            const list = document.getElementById('planet-directory-list');
+            const guide = document.getElementById('flight-guide');
+            const groups = ['Semester 1', 'Semester 2', 'Special destinations'];
+            const rescan = document.getElementById('rescan-nearby-planets');
+            const scanFeedback = document.getElementById('scan-feedback');
+            let scanResults = null;
+
+            function renderDestinations() {
+                list.replaceChildren();
+                let count = 0;
+                const query = parseDestinationQuery(search.value);
+                const sections = scanResults === null
+                    ? groups.map((group) => ({
+                        heading: group,
+                        destinations: planetsData.filter((data) => destinationGroup(data) === group)
+                            .sort((a, b) => a.radius - b.radius).map((data) => ({ data }))
+                    }))
+                    : [{ heading: 'Closest first', destinations: scanResults }];
+                sections.forEach(({ heading: sectionHeading, destinations: candidates }) => {
+                    const destinations = candidates.filter(({ data }) => destinationMatches(data, query));
+                    if (!destinations.length) return;
+                    const section = document.createElement('section');
+                    const heading = document.createElement('h3');
+                    heading.textContent = sectionHeading;
+                    section.appendChild(heading);
+                    destinations.forEach(({ data, distance }) => {
+                        count++;
+                        const row = document.createElement('div');
+                        row.className = 'planet-directory-row';
+                        const info = document.createElement('div');
+                        info.className = 'planet-directory-info';
+                        const name = document.createElement('strong');
+                        name.textContent = `${data.icon} ${data.name}`;
+                        const label = document.createElement('small');
+                        label.textContent = data.unitLabel || 'Special destination';
+                        if (data.id === 11 || data.id === 22) {
+                            label.textContent += data.id === 11 ? ' · inner orbit' : ' · outer orbit';
+                        }
+                        if (distance !== undefined) label.textContent += ` · ${Math.round(distance)} space units away`;
+                        const description = document.createElement('p');
+                        description.className = 'planet-description';
+                        description.textContent = data.description;
+                        info.append(name, label, description);
+                        const track = document.createElement('button');
+                        track.type = 'button';
+                        track.textContent = 'Track (autopilot)';
+                        track.setAttribute('aria-label', `Track ${data.name}, ${label.textContent}`);
+                        track.addEventListener('click', () => {
+                            trackedPlanetId = data.id;
+                            autopilotActive = true;
+                            autopilotArrived = false;
+                            document.getElementById('flight-guide-title').textContent = `${data.icon} ${data.name}`;
+                            updateAutopilotStatus();
+                            guide.hidden = false;
+                            updateFlightGuide();
+                            dialog.close();
+                            renderer.domElement.focus();
+                        });
+                        const visit = document.createElement('a');
+                        visit.href = getPlanetRoute(data.id);
+                        visit.textContent = 'Visit';
+                        visit.setAttribute('aria-label', `Visit ${data.name}, ${label.textContent}`);
+                        row.append(info, track, visit);
+                        section.appendChild(row);
+                    });
+                    list.appendChild(section);
+                });
+                document.getElementById('planet-search-count').textContent = query.error || (count
+                    ? `${count} destination${count === 1 ? '' : 's'} found.`
+                    : scanResults !== null && !scanResults.length
+                        ? `No destinations within ${planetScanRange} space units. Fly closer or use Find a planet.`
+                        : 'No destinations found. Try another name or subject.');
+            }
+
+            function scanNearby() {
+                scanResults = scanNearbyPlanets(ship.position, planets, planetScanRange);
+                scanFeedback.hidden = false;
+                scanFeedback.classList.remove('scanning');
+                void scanFeedback.offsetWidth;
+                scanFeedback.classList.add('scanning');
+                renderDestinations();
+            }
+
+            function openDirectory(scanning) {
+                keys = {};
+                clearTouchFlight();
+                shipVelocity.set(0, 0, 0);
+                document.getElementById('planet-directory-title').textContent = scanning ? 'Nearby destinations' : 'Find a planet';
+                document.getElementById('planet-directory-intro').textContent = scanning
+                    ? `Scan results show destinations within ${planetScanRange} space units when scanned, closest first. Your ship stops while you choose. Planets move, so scan again for updated distances. Track flies there, or Visit goes directly.`
+                    : 'Your ship stops while you choose. Track flies your ship to the destination. Visit takes you there directly.';
+                rescan.hidden = !scanning;
+                scanFeedback.hidden = !scanning;
+                if (scanning) {
+                    search.value = '';
+                    scanNearby();
+                } else {
+                    scanResults = null;
+                    renderDestinations();
+                }
+                dialog.showModal();
+                dialog.scrollTop = 0;
+                search.focus({ preventScroll: true });
+            }
+
+            document.getElementById('open-planet-directory').addEventListener('click', () => openDirectory(false));
+            document.getElementById('scan-nearby-planets').addEventListener('click', () => openDirectory(true));
+            rescan.addEventListener('click', scanNearby);
+            search.addEventListener('input', renderDestinations);
+            dialog.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    dialog.close();
+                }
+            });
+            document.getElementById('clear-flight-guide').addEventListener('click', () => {
+                if (autopilotActive) shipVelocity.set(0, 0, 0);
+                autopilotActive = false;
+                autopilotArrived = false;
+                trackedPlanetId = null;
+                guide.hidden = true;
+                renderer.domElement.focus();
+            });
+        }
 
         function enterApproachedPlanet() {
             if (activeApproachedPlanetId === null) return;
@@ -742,6 +1191,11 @@
 
         function resetShipFlightState() {
             if (!ship) return;
+            if (autopilotActive) {
+                autopilotActive = false;
+                autopilotArrived = false;
+                updateAutopilotStatus();
+            }
             ship.position.set(0, 0, 14);
             ship.rotation.set(0, 0, 0);
             shipVelocity.set(0, 0, 0);
@@ -802,6 +1256,30 @@
             if (collisionNormal.lengthSq() < 0.000001) collisionNormal.copy(velocity);
             collisionNormal.normalize();
             asteroid.velocity.addScaledVector(velocity, 1.5).addScaledVector(collisionNormal, 0.08);
+        }
+
+        function updatePlanetAsteroids(planet, planetX, planetZ, frameScale) {
+            if (!planet.asteroidField) return;
+            planet.asteroidMeshes.forEach((asteroid, index) => {
+                asteroid.angle += (0.02 + index * 0.0007) * frameScale;
+                if (asteroid.displaced) {
+                    advanceDisplacedAsteroid(asteroid, frameScale);
+                } else {
+                    asteroid.position.set(
+                        planetX + Math.cos(asteroid.angle) * asteroid.orbitRadius,
+                        asteroid.yOffset,
+                        planetZ + Math.sin(asteroid.angle) * asteroid.orbitRadius
+                    );
+                }
+                asteroidTransform.position.copy(asteroid.position);
+                asteroid.rotationX += asteroid.spinX * frameScale;
+                asteroid.rotationY += asteroid.spinY * frameScale;
+                asteroidTransform.rotation.set(asteroid.rotationX, asteroid.rotationY, 0);
+                asteroidTransform.scale.setScalar(asteroid.scale);
+                asteroidTransform.updateMatrix();
+                planet.asteroidField.setMatrixAt(index, asteroidTransform.matrix);
+            });
+            planet.asteroidField.instanceMatrix.needsUpdate = true;
         }
 
         // Initialize points tally from localStorage
@@ -897,6 +1375,8 @@
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+            renderer.domElement.tabIndex = 0;
+            renderer.domElement.setAttribute('aria-label', 'Space flight. Use W A S D to fly and Enter to land.');
             container.appendChild(renderer.domElement);
 
             raycaster = new THREE.Raycaster();
@@ -1160,9 +1640,15 @@
                     });
                 }
                 
+                const label = document.createElement('div');
+                label.className = 'planet-map-label';
+                label.textContent = `${data.icon} ${data.name}`;
+                label.dataset.planetId = data.id;
+                document.getElementById('planet-labels').appendChild(label);
                 planets.push({
                     mesh: planetMesh,
                     position: planetPosition,
+                    label: label,
                     spin: planetSpin,
                     instanceIndex: instanceIndex,
                     angle: startingAngle,
@@ -1173,6 +1659,7 @@
                     planetRing: planetRing
                 });
             });
+            measurePlanetLabels();
             planetField.instanceMatrix.needsUpdate = true;
             if (planetField.instanceColor) planetField.instanceColor.needsUpdate = true;
 
@@ -1216,8 +1703,12 @@
             camera.position.set(0, 3, 20);
 
             // Event Listeners
+            window.addEventListener('keydown', handleFlightArrowKey, true);
             window.addEventListener('keydown', (e) => {
-                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                if (flightArrowKeys.has(e.key)) return;
+                if (document.getElementById('planet-directory').open ||
+                    (e.target instanceof Element && e.target.closest('input, textarea, select, button, a, [contenteditable="true"]'))) return;
+                if (e.key === ' ') {
                     e.preventDefault();
                 }
                 keys[e.key.toLowerCase()] = true;
@@ -1235,6 +1726,7 @@
             window.addEventListener('resize', onWindowResize);
             window.addEventListener('click', onDocumentClick);
             setupTouchFlight();
+            setupPlanetDirectory();
 
             document.getElementById('descend-planet-btn').addEventListener('click', () => {
                 enterApproachedPlanet();
@@ -1288,8 +1780,7 @@
 
         // Steer clicks raycast to planets
         function onDocumentClick(event) {
-            // Only capture if clicking inside Three.js container
-            if (event.target.tagName === 'BUTTON' || event.target.tagName === 'A' || event.target.tagName === 'INPUT') return;
+            if (event.target !== renderer.domElement) return;
 
             mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
             mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
@@ -1342,6 +1833,7 @@
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
+            measurePlanetLabels();
             if (getComputedStyle(document.querySelector('.touch-flight-controls')).display === 'none') {
                 clearTouchFlight();
             }
@@ -1390,28 +1882,7 @@
                     planetField.setMatrixAt(p.instanceIndex, planetTransform.matrix);
                 }
 
-                if (p.asteroidField && p.asteroidMeshes.length > 0) {
-                    p.asteroidMeshes.forEach((asteroid, index) => {
-                        asteroid.angle += (0.02 + (index * 0.0007)) * frameScale;
-                        if (asteroid.displaced) {
-                            advanceDisplacedAsteroid(asteroid, frameScale);
-                        } else {
-                            asteroid.position.set(
-                                planetX + Math.cos(asteroid.angle) * asteroid.orbitRadius,
-                                asteroid.yOffset,
-                                planetZ + Math.sin(asteroid.angle) * asteroid.orbitRadius
-                            );
-                        }
-                        asteroidTransform.position.copy(asteroid.position);
-                        asteroid.rotationX += asteroid.spinX * frameScale;
-                        asteroid.rotationY += asteroid.spinY * frameScale;
-                        asteroidTransform.rotation.set(asteroid.rotationX, asteroid.rotationY, 0);
-                        asteroidTransform.scale.setScalar(asteroid.scale);
-                        asteroidTransform.updateMatrix();
-                        p.asteroidField.setMatrixAt(index, asteroidTransform.matrix);
-                    });
-                    p.asteroidField.instanceMatrix.needsUpdate = true;
-                }
+                updatePlanetAsteroids(p, planetX, planetZ, frameScale);
 
                 if (p.symbolOrbiters && p.symbolOrbiters.length > 0) {
                     p.symbolOrbiters.forEach((orbiter, index) => {
@@ -1439,37 +1910,58 @@
             });
 
             // 2. Spaceship Movement Control
-            let steerLeft = Boolean(keys['a'] || keys['arrowleft'] || touchFlightActive('left'));
-            let steerRight = Boolean(keys['d'] || keys['arrowright'] || touchFlightActive('right'));
-            let goForward = Boolean(keys['w'] || keys['arrowup'] || touchFlightActive('forward'));
-            let goBackward = Boolean(keys['s'] || keys['arrowdown'] || touchFlightActive('back'));
-            let goUp = Boolean(keys[' '] || touchFlightActive('rise'));
-            let goDown = Boolean(keys.shift || touchFlightActive('descend'));
-            updateShipExhaust(shipExhaust, shipModel.scale.x, goForward, now, reducedMotionQuery.matches);
-
-            // Turn the ship and gently guide its momentum in the same direction.
-            const turnDirection = Number(steerLeft) - Number(steerRight);
-            const rotationDelta = turnDirection * rotationSpeed * frameScale;
-            shipRotationY += rotationDelta;
-            if (rotationDelta !== 0) shipVelocity.applyAxisAngle(upAxis, rotationDelta * 0.75);
-            ship.rotation.y = shipRotationY;
-
-            // Calculating acceleration vector
-            if (goForward) {
-                const forwardVec = forwardAxis.clone().applyAxisAngle(upAxis, shipRotationY);
-                shipVelocity.addScaledVector(forwardVec, acceleration * frameScale);
-            } else if (goBackward) {
-                const backwardVec = backwardAxis.clone().applyAxisAngle(upAxis, shipRotationY);
-                shipVelocity.addScaledVector(backwardVec, acceleration * 0.5 * frameScale);
+            const steerLeft = Boolean(keys['a'] || keys['arrowleft'] || touchFlightActive('left'));
+            const steerRight = Boolean(keys['d'] || keys['arrowright'] || touchFlightActive('right'));
+            const goForward = Boolean(keys['w'] || keys['arrowup'] || touchFlightActive('forward'));
+            const goBackward = Boolean(keys['s'] || keys['arrowdown'] || touchFlightActive('back'));
+            const goUp = Boolean(keys[' '] || touchFlightActive('rise'));
+            const goDown = Boolean(keys.shift || touchFlightActive('descend'));
+            const paused = document.getElementById('planet-directory').open || activeJunkQuiz !== null;
+            const manualInput = steerLeft || steerRight || goForward || goBackward || goUp || goDown;
+            if (autopilotActive && manualInput && !paused) {
+                autopilotActive = false;
+                autopilotArrived = false;
+                updateAutopilotStatus();
             }
-
-            // Vertical thrust to mirror Solar Flight controls.
-            if (goUp) shipVelocity.y += acceleration * frameScale;
-            if (goDown) shipVelocity.y -= acceleration * frameScale;
-
-            // Stronger drag without thrust makes it easier to stop and line up with a planet.
-            const isThrusting = goForward || goBackward || goUp || goDown;
-            shipVelocity.multiplyScalar(Math.pow(isThrusting ? drag : coastDrag, frameScale));
+            const target = autopilotActive && planets.find((planet) => planet.data.id === trackedPlanetId);
+            let autopilotThrust = false;
+            if (autopilotActive && paused) {
+                shipVelocity.set(0, 0, 0);
+            } else if (target) {
+                const command = autopilotCommand(ship.position, shipRotationY, target.position, target.data.size + 2.5, maxSpeed);
+                if (command.arrived && !autopilotArrived) {
+                    autopilotArrived = true;
+                    updateAutopilotStatus();
+                }
+                const turn = THREE.MathUtils.clamp(command.turn, -rotationSpeed * frameScale, rotationSpeed * frameScale);
+                shipRotationY += turn;
+                autopilotVelocity.set(command.x, command.y, command.z);
+                shipVelocity.lerp(autopilotVelocity, 1 - Math.pow(0.8, frameScale));
+                autopilotThrust = !command.arrived;
+            } else {
+                if (autopilotActive) {
+                    autopilotActive = false;
+                    console.error('Autopilot destination is unavailable.');
+                    updateAutopilotStatus();
+                }
+                const turnDirection = Number(steerLeft) - Number(steerRight);
+                const rotationDelta = turnDirection * rotationSpeed * frameScale;
+                shipRotationY += rotationDelta;
+                if (rotationDelta !== 0) shipVelocity.applyAxisAngle(upAxis, rotationDelta * 0.75);
+                if (goForward) {
+                    const forwardVec = forwardAxis.clone().applyAxisAngle(upAxis, shipRotationY);
+                    shipVelocity.addScaledVector(forwardVec, acceleration * frameScale);
+                } else if (goBackward) {
+                    const backwardVec = backwardAxis.clone().applyAxisAngle(upAxis, shipRotationY);
+                    shipVelocity.addScaledVector(backwardVec, acceleration * 0.5 * frameScale);
+                }
+                if (goUp) shipVelocity.y += acceleration * frameScale;
+                if (goDown) shipVelocity.y -= acceleration * frameScale;
+                const isThrusting = goForward || goBackward || goUp || goDown;
+                shipVelocity.multiplyScalar(Math.pow(isThrusting ? drag : coastDrag, frameScale));
+            }
+            ship.rotation.y = shipRotationY;
+            updateShipExhaust(shipExhaust, shipModel.scale.x, autopilotThrust || (!autopilotActive && goForward), now, reducedMotionQuery.matches);
 
             // Velocity clamping
             if (shipVelocity.length() > maxSpeed) {
@@ -1494,18 +1986,34 @@
                 }
                 lastHudUpdate = now;
             }
+            if (trackedPlanetId !== null && now - lastGuideUpdate >= 200) {
+                updateFlightGuide();
+                lastGuideUpdate = now;
+            }
 
             // 3. Dynamic Camera Tracking (Behind & Above the Ship)
             cameraOffset.set(0, 3, 6).applyAxisAngle(cameraUpAxis, shipRotationY);
             targetCameraPosition.copy(ship.position).add(cameraOffset);
             camera.position.lerp(targetCameraPosition, 1 - Math.pow(1 - 0.06, frameScale));
             camera.lookAt(ship.position);
+            camera.updateMatrixWorld();
+            labelFrustum.setFromProjectionMatrix(labelCameraMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+            if (now - lastLabelObstacleUpdate >= 250) {
+                labelObstacles = Array.from(document.querySelectorAll(
+                    '#account-navigation, #ship-custom, .space-hud .hud-element, .flight-guide:not([hidden]), .touch-flight-controls button, .proximity-banner'
+                ), (element) => element.getBoundingClientRect()).filter((box) => box.width && box.height);
+                lastLabelObstacleUpdate = now;
+            }
+            updatePlanetLabels();
 
             // 4. Proximity Checks (Are we landing on a planet?)
             if (now - lastProximityCheck >= 75) {
-                let approachedPlanet = null;
+                let approachedPlanet = autopilotActive
+                    ? planets.find((p) => p.data.id === trackedPlanetId &&
+                        ship.position.distanceToSquared(p.position) < (p.data.size + 2.5) ** 2)
+                    : null;
                 lastProximityCheck = now;
-                for (const p of planets) {
+                for (const p of approachedPlanet ? [approachedPlanet] : planets) {
                 const distPlanet = ship.position.distanceToSquared(p.position);
                 const thresholdPlanet = p.data.size + 2.5;
 
@@ -1523,7 +2031,7 @@
                 if (activeApproachedPlanetId !== lastProximityPlanetId) {
                     const alert = document.getElementById('proximity-alert');
                     if (approachedPlanet) {
-                        const unitLabel = approachedPlanet.data.unitLabel || `UNIT ${approachedPlanet.data.id}`;
+                        const unitLabel = approachedPlanet.data.unitLabel || 'SPECIAL DESTINATION';
                         document.getElementById('proximity-title').textContent = `APPROACHING PLANET: ${unitLabel}`;
                         document.getElementById('proximity-desc').textContent = `${approachedPlanet.data.icon} ${approachedPlanet.data.name} is in range. Press Enter or choose the landing button to enter.`;
                         alert.style.display = 'block';
