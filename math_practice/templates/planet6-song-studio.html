@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planet 6: Equations &amp; Inequalities Song Studio</title>
+  <!-- Load Lexend font for dyslexia-friendly readability -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Dyslexia-Friendly Typography & Base Styling */
+    :root {
+      --bg-space: #0b1026;
+      --card-cream: #fdfbf7;
+      --card-tint-teal: #eef6f7;
+      --card-tint-amber: #fef6e8;
+      --card-tint-rose: #fdf0ef;
+      --card-tint-indigo: #f0f2fc;
+      --text-ink: #1e293b;
+      --accent-teal: #1f5a64;
+      --accent-orange: #c9681e;
+      --accent-red: #a6382e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-space);
+      color: var(--text-ink);
+      font-family: 'Lexend', 'Century Gothic', 'Trebuchet MS', sans-serif;
+      font-size: 17px;
+      line-height: 1.75;
+      letter-spacing: 0.04em;
+      word-spacing: 0.1em;
+      text-align: left;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Subtle starry space backdrop without visual clutter */
+    .space-stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(2px 2px at 12% 18%, rgba(255, 255, 255, 0.75) 50%, transparent 100%),
+        radial-gradient(2px 2px at 28% 72%, rgba(253, 224, 71, 0.7) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 46% 32%, rgba(255, 255, 255, 0.6) 50%, transparent 100%),
+        radial-gradient(2.5px 2.5px at 68% 15%, rgba(147, 197, 253, 0.75) 50%, transparent 100%),
+        radial-gradient(2px 2px at 84% 58%, rgba(255, 255, 255, 0.7) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 91% 85%, rgba(253, 186, 116, 0.75) 50%, transparent 100%),
+        radial-gradient(2px 2px at 19% 88%, rgba(255, 255, 255, 0.6) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 57% 81%, rgba(255, 255, 255, 0.65) 50%, transparent 100%);
+    }
+
+    /* High-contrast cream cards to prevent glare */
+    .cream-card {
+      background-color: var(--card-cream);
+      color: var(--text-ink);
+      border-radius: 18px;
+      border: 3px solid #334155;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Focus rings for keyboard & low-vision accessibility */
+    input:focus,
+    select:focus,
+    button:focus {
+      outline: 3px solid #0284c7;
+      outline-offset: 2px;
+    }
+
+    /* Input fields tailored for comfortable reading & typing */
+    .lyric-input {
+      width: 100%;
+      background-color: #ffffff;
+      color: #0f172a;
+      border: 2px solid #94a3b8;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: 'Lexend', 'Century Gothic', 'Trebuchet MS', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      letter-spacing: 0.04em;
+      word-spacing: 0.08em;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .lyric-input:hover {
+      border-color: #475569;
+    }
+
+    .lyric-input:focus {
+      border-color: #1f5a64;
+      box-shadow: 0 0 0 4px rgba(31, 90, 100, 0.18);
+    }
+
+    /* Topic button active state */
+    .topic-btn {
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .topic-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .topic-btn.active {
+      background-color: #1f5a64;
+      color: #ffffff;
+      border-color: #0f363d;
+      box-shadow: 0 4px 12px rgba(31, 90, 100, 0.35);
+    }
+
+    /* Planet 6 Ring Graphic Animation */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .planet-float {
+      animation: gentleFloat 4.5s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .planet-float { animation: none; }
+      .topic-btn:hover { transform: none; }
+    }
+
+    /* Toast Notification */
+    #toast-banner {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
+  <!-- Subtle Starfield Background -->
+  <div class="space-stars" aria-hidden="true"></div>
+
+  <!-- Toast Message Box (Replaces alert()) -->
+  <div
+    id="toast-banner"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-6 right-6 z-50 hidden max-w-md rounded-2xl border-2 border-emerald-700 bg-emerald-50 px-5 py-4 text-emerald-950 shadow-2xl"
+  >
+    <div class="flex items-center gap-3">
+      <span class="text-2xl" aria-hidden="true">ℹ️</span>
+      <p id="toast-text" class="m-0 font-semibold text-base"></p>
+    </div>
+  </div>
+
+  <!-- Main Wrapper -->
+  <div class="relative z-10 mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- Top Navigation / Planet Hub Bar -->
+    <nav aria-label="Planet Hub Navigation" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-600 bg-slate-900/90 px-5 py-3 text-slate-100 shadow-lg">
+      <a
+        href="{{ url_for('semester_one_planet_six') }}"
+        class="inline-flex items-center gap-2 rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-amber-300 border border-slate-600 hover:bg-slate-700 transition"
+      >
+        <span aria-hidden="true">🚀</span> Back to Planet Hub
+      </a>
+    </nav>
+
+    <!-- HEADER CARD -->
+    <header id="section-header" class="cream-card mb-8 p-6 sm:p-8 border-t-8 border-t-amber-500">
+      <div class="flex flex-col md:flex-row items-start md:items-center gap-6">
+        <!-- Custom SVG Planet 6 Emblem with Musical Rings -->
+        <div class="planet-float shrink-0 mx-auto md:mx-0" aria-hidden="true">
+          <svg width="108" height="108" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="36" fill="#1f5a64" stroke="#0f172a" stroke-width="4" />
+            <path d="M28 52 C45 44, 75 44, 92 52" stroke="#5eead4" stroke-width="4" stroke-linecap="round" />
+            <path d="M26 68 C48 76, 72 76, 94 68" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" />
+            <!-- Planetary Ring -->
+            <ellipse cx="60" cy="60" rx="54" ry="16" transform="rotate(-18 60 60)" stroke="#d97a2e" stroke-width="5" />
+            <!-- Music Note Badge -->
+            <circle cx="92" cy="28" r="16" fill="#fef3c7" stroke="#d97a2e" stroke-width="3" />
+            <text x="84" y="34" font-size="18" font-weight="bold" fill="#1e293b">🎵</text>
+          </svg>
+        </div>
+
+        <div class="flex-1">
+          <div class="inline-block rounded-full bg-teal-900 px-4 py-1 text-sm font-semibold text-amber-200 mb-3">
+            🪐 Unit 6: Semester 1 Math Remix Station
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 m-0 leading-snug">
+            Planet 6: Equations &amp; Inequalities Song Studio
+          </h1>
+          <p class="mt-3 mb-0 text-slate-800 text-base sm:text-lg">
+            Turn a 6th-grade math skill into a catchy song, rap, or chant! Follow the 3 steps below to teach the math rules line by line, review your lyrics, and copy your song into Canvas.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- STEP 1: TOPIC SELECTOR -->
+    <section id="section-step1" class="cream-card mb-8 p-6 sm:p-8" aria-labelledby="step1-heading">
+      <div class="flex items-center gap-3 border-b-2 border-slate-300 pb-3 mb-5">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-800 text-lg font-bold text-white">1</span>
+        <h2 id="step1-heading" class="text-xl sm:text-2xl font-bold text-slate-900 m-0">
+          Step 1: Pick Your Math Topic
+        </h2>
+      </div>
+
+      <p class="mb-4 text-slate-800">
+        Choose the math topic your song will teach. When you click a topic, your <strong>Math Step Bank &amp; Vocab Helper</strong> below will update automatically!
+      </p>
+
+      <!-- Topic Selector Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6" role="group" aria-label="Choose a math topic">
+        <button
+          type="button"
+          data-topic="equations"
+          onclick="selectTopic('equations')"
+          class="topic-btn active rounded-xl border-2 border-slate-400 bg-white p-4 text-left font-semibold cursor-pointer"
+        >
+          <span class="block text-lg">⚖️ One-Step Equations</span>
+          <span class="block text-sm font-normal opacity-90 mt-1">Inverse operations &amp; keeping both sides balanced</span>
+        </button>
+
+        <button
+          type="button"
+          data-topic="inequalities"
+          onclick="selectTopic('inequalities')"
+          class="topic-btn rounded-xl border-2 border-slate-400 bg-white p-4 text-left font-semibold cursor-pointer"
+        >
+          <span class="block text-lg">📏 Graphing Inequalities</span>
+          <span class="block text-sm font-normal opacity-90 mt-1">Symbols (&lt;, &gt;, &le;, &ge;), open vs. closed circles</span>
+        </button>
+
+        <button
+          type="button"
+          data-topic="twovariable"
+          onclick="selectTopic('twovariable')"
+          class="topic-btn rounded-xl border-2 border-slate-400 bg-white p-4 text-left font-semibold cursor-pointer"
+        >
+          <span class="block text-lg">📈 Two-Variable Equations</span>
+          <span class="block text-sm font-normal opacity-90 mt-1">Independent (x), dependent (y), tables &amp; graphs</span>
+        </button>
+
+        <button
+          type="button"
+          data-topic="semester1"
+          onclick="selectTopic('semester1')"
+          class="topic-btn rounded-xl border-2 border-slate-400 bg-white p-4 text-left font-semibold cursor-pointer"
+        >
+          <span class="block text-lg">🌟 Any Semester 1 Skill</span>
+          <span class="block text-sm font-normal opacity-90 mt-1">Dividing fractions (KCF), ratios, decimals, or PEMDAS</span>
+        </button>
+      </div>
+
+      <!-- Dynamic Math Step Bank & Vocab Helper -->
+      <div id="helper-box" class="rounded-2xl border-2 border-teal-700 bg-teal-50/90 p-5 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 id="helper-title" class="text-lg font-bold text-teal-950 m-0">
+            🧭 Math Step Bank: One-Step Equations
+          </h3>
+        </div>
+
+        <p class="text-sm font-semibold text-slate-800 mb-2">
+          Include these math steps in your lyrics:
+        </p>
+        <ul id="helper-steps" class="list-disc pl-6 space-y-1.5 text-slate-900 mb-4">
+          <!-- Populated by JS -->
+        </ul>
+
+        <p class="text-sm font-semibold text-slate-800 mb-2">
+          Target Math Vocabulary Words (try to use at least 3!):
+        </p>
+        <div id="helper-vocab" class="flex flex-wrap gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- STEP 2: GUIDED SONG BUILDER -->
+    <section id="section-step2" class="cream-card mb-8 p-6 sm:p-8" aria-labelledby="step2-heading">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-slate-300 pb-3 mb-5">
+        <div class="flex items-center gap-3">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-600 text-lg font-bold text-white">2</span>
+          <h2 id="step2-heading" class="text-xl sm:text-2xl font-bold text-slate-900 m-0">
+            Step 2: Build Your Song Line by Line
+          </h2>
+        </div>
+
+        <!-- Helper Action Buttons -->
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onclick="loadExampleSong()"
+            class="rounded-xl border-2 border-teal-800 bg-teal-50 px-4 py-2 text-sm font-bold text-teal-950 hover:bg-teal-100 transition cursor-pointer"
+          >
+            ✨ Load Example Song
+          </button>
+          <button
+            type="button"
+            onclick="clearAllFields()"
+            class="rounded-xl border-2 border-rose-700 bg-rose-50 px-4 py-2 text-sm font-bold text-rose-950 hover:bg-rose-100 transition cursor-pointer"
+          >
+            🗑️ Clear All
+          </button>
+        </div>
+      </div>
+
+      <p class="mb-6 text-slate-800">
+        Fill in the boxes below to build an <strong>8 to 10 line song</strong>. Use the starter hints if you get stuck!
+      </p>
+
+      <!-- Song Title -->
+      <div class="mb-6 rounded-2xl border-2 border-slate-400 bg-slate-100 p-5">
+        <label for="song-title" class="block font-bold text-lg text-slate-900 mb-1">
+          🎤 Song Title
+        </label>
+        <p class="text-sm text-slate-700 mb-2">Give your math hit a catchy name!</p>
+        <input
+          type="text"
+          id="song-title"
+          oninput="updatePreview()"
+          placeholder="Example: Balance Both Sides (The Equation Anthem)"
+          class="lyric-input"
+        />
+      </div>
+
+      <!-- Verse 1: The Hook (Intro) -->
+      <div class="mb-6 rounded-2xl border-2 border-teal-700 bg-[#eef6f7] p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-lg font-bold text-teal-950 m-0">
+            🎵 Verse 1: The Hook (Introduce Your Math Topic)
+          </h3>
+          <span class="rounded-full bg-teal-800 px-3 py-0.5 text-xs font-semibold text-white">Lines 1 &amp; 2</span>
+        </div>
+        <p class="text-sm text-slate-800 mb-3">
+          <strong>Starter Hint:</strong> Name your topic and tell the listener why it matters (e.g., <em>"When you see a variable hiding in plain sight..."</em>).
+        </p>
+        <div class="space-y-3">
+          <div>
+            <label for="line1" class="block text-sm font-bold text-slate-900 mb-1">Line 1:</label>
+            <input type="text" id="line1" oninput="updatePreview()" placeholder="Write Line 1 here..." class="lyric-input" />
+          </div>
+          <div>
+            <label for="line2" class="block text-sm font-bold text-slate-900 mb-1">Line 2:</label>
+            <input type="text" id="line2" oninput="updatePreview()" placeholder="Write Line 2 (try to rhyme with Line 1!)..." class="lyric-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Verse 2: Step 1 of the Math Problem -->
+      <div class="mb-6 rounded-2xl border-2 border-amber-600 bg-[#fef6e8] p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-lg font-bold text-amber-950 m-0">
+            1️⃣ Verse 2: Step 1 of the Math Problem
+          </h3>
+          <span class="rounded-full bg-amber-700 px-3 py-0.5 text-xs font-semibold text-white">Lines 3 &amp; 4</span>
+        </div>
+        <p id="hint-step1" class="text-sm text-slate-800 mb-3">
+          <strong>Starter Hint:</strong> Explain what you look for FIRST when solving the problem.
+        </p>
+        <div class="space-y-3">
+          <div>
+            <label for="line3" class="block text-sm font-bold text-slate-900 mb-1">Line 3 (Step 1):</label>
+            <input type="text" id="line3" oninput="updatePreview()" placeholder="First, look at the operation next to x..." class="lyric-input" />
+          </div>
+          <div>
+            <label for="line4" class="block text-sm font-bold text-slate-900 mb-1">Line 4 (Step 1):</label>
+            <input type="text" id="line4" oninput="updatePreview()" placeholder="Write Line 4..." class="lyric-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Verse 3: Step 2 of the Math Problem -->
+      <div class="mb-6 rounded-2xl border-2 border-indigo-700 bg-[#f0f2fc] p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-lg font-bold text-indigo-950 m-0">
+            2️⃣ Verse 3: Step 2 of the Math Problem
+          </h3>
+          <span class="rounded-full bg-indigo-800 px-3 py-0.5 text-xs font-semibold text-white">Lines 5 &amp; 6</span>
+        </div>
+        <p id="hint-step2" class="text-sm text-slate-800 mb-3">
+          <strong>Starter Hint:</strong> Explain the main rule or action you take to solve it.
+        </p>
+        <div class="space-y-3">
+          <div>
+            <label for="line5" class="block text-sm font-bold text-slate-900 mb-1">Line 5 (Step 2):</label>
+            <input type="text" id="line5" oninput="updatePreview()" placeholder="Use the inverse operation to undo..." class="lyric-input" />
+          </div>
+          <div>
+            <label for="line6" class="block text-sm font-bold text-slate-900 mb-1">Line 6 (Step 2):</label>
+            <input type="text" id="line6" oninput="updatePreview()" placeholder="Write Line 6..." class="lyric-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Verse 4: Step 3 & Check Your Answer -->
+      <div class="mb-6 rounded-2xl border-2 border-rose-700 bg-[#fdf0ef] p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-lg font-bold text-rose-950 m-0">
+            3️⃣ Verse 4: Step 3 &amp; Check Your Answer
+          </h3>
+          <span class="rounded-full bg-rose-800 px-3 py-0.5 text-xs font-semibold text-white">Lines 7 &amp; 8</span>
+        </div>
+        <p id="hint-step3" class="text-sm text-slate-800 mb-3">
+          <strong>Starter Hint:</strong> Tell how to finish solving and double-check your work so you never miss a point!
+        </p>
+        <div class="space-y-3">
+          <div>
+            <label for="line7" class="block text-sm font-bold text-slate-900 mb-1">Line 7 (Step 3 / Check):</label>
+            <input type="text" id="line7" oninput="updatePreview()" placeholder="Substitute your answer back in to test..." class="lyric-input" />
+          </div>
+          <div>
+            <label for="line8" class="block text-sm font-bold text-slate-900 mb-1">Line 8 (Step 3 / Check):</label>
+            <input type="text" id="line8" oninput="updatePreview()" placeholder="Write Line 8..." class="lyric-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Bonus Chorus / Outro -->
+      <div class="rounded-2xl border-2 border-slate-500 bg-slate-100 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-lg font-bold text-slate-900 m-0">
+            🌟 Bonus Outro / Chorus (Optional Lines 9 &amp; 10)
+          </h3>
+          <span class="rounded-full bg-slate-700 px-3 py-0.5 text-xs font-semibold text-white">Lines 9 &amp; 10</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">
+          Want to hit all 10 lines? Drop the mic with a catchy closing rhyme!
+        </p>
+        <div class="space-y-3">
+          <div>
+            <label for="line9" class="block text-sm font-bold text-slate-900 mb-1">Line 9:</label>
+            <input type="text" id="line9" oninput="updatePreview()" placeholder="Write optional Line 9..." class="lyric-input" />
+          </div>
+          <div>
+            <label for="line10" class="block text-sm font-bold text-slate-900 mb-1">Line 10:</label>
+            <input type="text" id="line10" oninput="updatePreview()" placeholder="Write optional Line 10..." class="lyric-input" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: LIVE PREVIEW, VOCAB CHECKER & EXPORT -->
+    <section id="section-step3" class="cream-card mb-10 p-6 sm:p-8 border-b-8 border-b-teal-800" aria-labelledby="step3-heading">
+      <div class="flex items-center gap-3 border-b-2 border-slate-300 pb-3 mb-5">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-lg font-bold text-white">3</span>
+        <h2 id="step3-heading" class="text-xl sm:text-2xl font-bold text-slate-900 m-0">
+          Step 3: Check Your Lyrics &amp; Copy for Canvas
+        </h2>
+      </div>
+
+      <!-- Progress & Math Vocabulary Tracker -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="rounded-xl border-2 border-slate-300 bg-white p-4">
+          <p class="text-sm font-bold text-slate-700 m-0">📝 Line Counter (Goal: 8 to 10 Lines)</p>
+          <p id="line-counter-status" class="text-xl font-bold text-teal-900 mt-1 mb-0">
+            0 of 8 required lines written
+          </p>
+        </div>
+
+        <div class="rounded-xl border-2 border-slate-300 bg-white p-4">
+          <p class="text-sm font-bold text-slate-700 m-0">🧠 Math Vocab Detector (Goal: 3+ Words)</p>
+          <p id="vocab-counter-status" class="text-base font-semibold text-slate-900 mt-1 mb-0">
+            Start typing to spot math vocabulary!
+          </p>
+        </div>
+      </div>
+
+      <!-- Live Lyric Sheet Preview -->
+      <div class="rounded-2xl border-2 border-slate-400 bg-white p-6 mb-6 shadow-inner">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 mb-4">
+          <div>
+            <h3 id="preview-title" class="text-xl font-bold text-slate-900 m-0">
+              Untitled Math Song
+            </h3>
+            <p id="preview-meta" class="text-sm text-slate-600 m-0 mt-1">
+              Topic: One-Step Equations
+            </p>
+          </div>
+        </div>
+
+        <div id="preview-lyrics" class="space-y-4 text-slate-900 text-base sm:text-lg">
+          <p class="italic text-slate-500">Your lyrics will appear here as you type in Step 2...</p>
+        </div>
+      </div>
+
+      <!-- Export / Copy Actions -->
+      <div class="flex flex-wrap items-center gap-4">
+        <button
+          type="button"
+          onclick="copySongForCanvas()"
+          class="inline-flex items-center gap-2 rounded-xl bg-teal-800 px-6 py-3.5 text-base font-bold text-white border-2 border-teal-950 hover:bg-teal-700 shadow-md transition cursor-pointer"
+        >
+          <span aria-hidden="true">📋</span> Copy Lyrics for Canvas
+        </button>
+
+        <button
+          type="button"
+          onclick="downloadSongTxt()"
+          class="inline-flex items-center gap-2 rounded-xl bg-slate-800 px-5 py-3.5 text-base font-bold text-white border-2 border-slate-950 hover:bg-slate-700 shadow-md transition cursor-pointer"
+        >
+          <span aria-hidden="true">💾</span> Download as .txt File
+        </button>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-sm text-slate-300 pb-6">
+      Planet 6 Song Studio | Mrs. McAllister's 6th Grade Math Solar System
+    </footer>
+  </div>
+
+  <!-- Hidden textarea fallback for reliable clipboard copy inside iframes -->
+  <textarea id="clipboard-helper" class="sr-only" aria-hidden="true" tabindex="-1"></textarea>
+
+  <script>
+    // Topic Data Bank: Guides students through exact math steps and target vocabulary
+    const TOPIC_DATA = {
+      equations: {
+        name: "One-Step Equations",
+        steps: [
+          "Step 1: Find the variable (like x) and see what operation is attached to it.",
+          "Step 2: Use the INVERSE (opposite) operation on BOTH sides to keep the equation balanced.",
+          "Step 3: Solve for the variable and substitute your answer back in to check!"
+        ],
+        vocab: ["variable", "equation", "inverse", "balance", "addition", "subtraction", "multiplication", "division", "substitute", "solution"],
+        hints: {
+          step1: "Starter Hint: Tell the listener to find the variable (x) and spot the operation next to it.",
+          step2: "Starter Hint: Explain using inverse operations (opposite operations) on BOTH sides!",
+          step3: "Starter Hint: Show how to get x alone and substitute your answer back in to check."
+        },
+        example: {
+          title: "Keep It Balanced (One-Step Equation Anthem)",
+          lines: [
+            "Got a mystery variable hiding in the crowd,",
+            "Solve that one-step equation and say it proud!",
+            "Step one: find the x and look at what is near,",
+            "Is it adding or subtracting? Make the operation clear.",
+            "Step two: use the inverse to undo what you see,",
+            "Do the exact same thing to both sides equally!",
+            "Step three: x is solo, now substitute it back,",
+            "Both sides match up equal, right on the math track!",
+            "Addition undoes minus, multiply undoes divide,",
+            "Keep your equation balanced on every single side!"
+          ]
+        }
+      },
+      inequalities: {
+        name: "Graphing Inequalities",
+        steps: [
+          "Step 1: Read the inequality symbol (< less than, > greater than, <= at most, >= at least).",
+          "Step 2: Draw an OPEN circle for < or >, and a CLOSED (shaded) circle for <= or >=.",
+          "Step 3: Shade the number line arrow in the direction of all true solutions and test a number!"
+        ],
+        vocab: ["inequality", "greater than", "less than", "at least", "at most", "open circle", "closed circle", "boundary", "number line", "solution"],
+        hints: {
+          step1: "Starter Hint: Explain how to read the inequality symbol (<, >, <=, >=) and boundary number.",
+          step2: "Starter Hint: Teach the rule for OPEN circles vs. CLOSED shaded circles!",
+          step3: "Starter Hint: Explain which way to shade the arrow on the number line and test a point."
+        },
+        example: {
+          title: "Open or Closed? (The Inequality Flow)",
+          lines: [
+            "More than just one answer can make a statement true,",
+            "Graphing inequalities is easy when you know what to do!",
+            "Step one: read the symbol and find the boundary spot,",
+            "Check if it says equal to, or maybe it does not.",
+            "Step two: less than or greater gets an open circle ring,",
+            "Add that line underneath and shade the whole thing!",
+            "Step three: shade the arrow where the true numbers lie,",
+            "Test a point by substitution to verify!",
+            "At least means greater or equal, at most means less,",
+            "Graph it on the number line and pass that Unit Test!"
+          ]
+        }
+      },
+      twovariable: {
+        name: "Two-Variable Equations",
+        steps: [
+          "Step 1: Identify the independent variable (x, the input) and the dependent variable (y, the output).",
+          "Step 2: Plug x-values into the equation to build an input/output table of (x, y) pairs.",
+          "Step 3: Plot the ordered pairs on the coordinate plane (run across x, then rise up y)!"
+        ],
+        vocab: ["independent", "dependent", "variable", "input", "output", "table", "graph", "ordered pair", "coordinate", "equation"],
+        hints: {
+          step1: "Starter Hint: Explain the difference between the independent variable (x) and dependent variable (y).",
+          step2: "Starter Hint: Describe plugging in x-values to fill out an input/output table.",
+          step3: "Starter Hint: Explain plotting (x, y) ordered pairs on a graph to see the pattern."
+        },
+        example: {
+          title: "Input x, Output y (Two-Variable Jam)",
+          lines: [
+            "Two variables working together side by side,",
+            "Pick your input x and watch the output y glide!",
+            "Step one: x is independent, you choose what goes in,",
+            "y is the dependent variable where the changes begin.",
+            "Step two: build a table and plug each x inside,",
+            "Follow the equation rule to find what y supplied.",
+            "Step three: take those ordered pairs and plot them on the grid,",
+            "Run across x, rise up y, just like we always did!",
+            "Tables, graphs, and equations tell the very same tale,",
+            "Master two variables and you will never fail!"
+          ]
+        }
+      },
+      semester1: {
+        name: "Any Semester 1 Skill (Dividing Fractions)",
+        steps: [
+          "Step 1: Turn any whole numbers or mixed numbers into improper fractions.",
+          "Step 2: Use Keep, Change, Flip (keep the first fraction, change divide to multiply, and flip the second fraction to its reciprocal).",
+          "Step 3: Multiply numerators, multiply denominators, and simplify your answer!"
+        ],
+        vocab: ["fraction", "reciprocal", "numerator", "denominator", "multiply", "divide", "simplify", "ratio", "decimal", "pemdas"],
+        hints: {
+          step1: "Starter Hint: Explain how to set up the numbers before calculating (like improper fractions or lining up decimals).",
+          step2: "Starter Hint: Teach the main rule (like Keep, Change, Flip or PEMDAS order).",
+          step3: "Starter Hint: Explain how to simplify and check that your answer makes sense!"
+        },
+        example: {
+          title: "Keep, Change, Flip! (Fraction Division Remix)",
+          lines: [
+            "When you see two fractions and a division sign,",
+            "Do not panic now, just follow this rhyme!",
+            "Step one: check for mixed numbers and make them improper first,",
+            "Numerator over denominator so you are well-versed.",
+            "Step two: Keep the first fraction, Change divide to times,",
+            "Flip the second fraction to its reciprocal in your rhymes!",
+            "Step three: multiply straight across, top and bottom too,",
+            "Simplify your fraction down until you are all through!",
+            "Keep, Change, Flip is the rule you need to know,",
+            "Divide any fractions like a Semester 1 pro!"
+          ]
+        }
+      }
+    };
+
+    let currentTopicKey = "equations";
+
+    // Initialize page on load
+    window.addEventListener("DOMContentLoaded", () => {
+      selectTopic("equations");
+      updatePreview();
+    });
+
+    // Switch active topic and update Math Step Bank & Vocab Helper
+    function selectTopic(topicKey) {
+      currentTopicKey = topicKey;
+      const data = TOPIC_DATA[topicKey];
+
+      // Update active button state
+      document.querySelectorAll(".topic-btn").forEach((btn) => {
+        if (btn.getAttribute("data-topic") === topicKey) {
+          btn.classList.add("active");
+          btn.setAttribute("aria-pressed", "true");
+        } else {
+          btn.classList.remove("active");
+          btn.setAttribute("aria-pressed", "false");
+        }
+      });
+
+      // Update Helper Box
+      document.getElementById("helper-title").textContent = `🧭 Math Step Bank: ${data.name}`;
+
+      const stepsList = document.getElementById("helper-steps");
+      stepsList.innerHTML = "";
+      data.steps.forEach((stepText) => {
+        const li = document.createElement("li");
+        li.textContent = stepText;
+        stepsList.appendChild(li);
+      });
+
+      const vocabContainer = document.getElementById("helper-vocab");
+      vocabContainer.innerHTML = "";
+      data.vocab.forEach((word) => {
+        const badge = document.createElement("span");
+        badge.className = "rounded-lg border border-teal-700 bg-white px-3 py-1 text-sm font-semibold text-teal-950";
+        badge.textContent = word;
+        vocabContainer.appendChild(badge);
+      });
+
+      // Update Verse Hints
+      document.getElementById("hint-step1").innerHTML = `<strong>${data.hints.step1.split(":")[0]}:</strong>${data.hints.step1.slice(data.hints.step1.indexOf(":") + 1)}`;
+      document.getElementById("hint-step2").innerHTML = `<strong>${data.hints.step2.split(":")[0]}:</strong>${data.hints.step2.slice(data.hints.step2.indexOf(":") + 1)}`;
+      document.getElementById("hint-step3").innerHTML = `<strong>${data.hints.step3.split(":")[0]}:</strong>${data.hints.step3.slice(data.hints.step3.indexOf(":") + 1)}`;
+
+      updatePreview();
+    }
+
+    // Load Example Song into inputs for modeling
+    function loadExampleSong() {
+      if ((document.getElementById("song-title").value.trim() || getFilledLines().some((line) => line.text)) &&
+          !window.confirm("Replace your current lyrics with this example?")) return;
+      const example = TOPIC_DATA[currentTopicKey].example;
+      document.getElementById("song-title").value = example.title;
+
+      for (let i = 1; i <= 10; i++) {
+        const input = document.getElementById(`line${i}`);
+        input.value = example.lines[i - 1] || "";
+      }
+
+      updatePreview();
+      showToast("Example song loaded! Try changing words to make it your own.");
+    }
+
+    // Clear all text inputs
+    function clearAllFields() {
+      if ((document.getElementById("song-title").value.trim() || getFilledLines().some((line) => line.text)) &&
+          !window.confirm("Clear your title and lyrics?")) return;
+      document.getElementById("song-title").value = "";
+      for (let i = 1; i <= 10; i++) {
+        document.getElementById(`line${i}`).value = "";
+      }
+      updatePreview();
+      showToast("All lyric boxes cleared.");
+    }
+
+    // Collect current lines from inputs
+    function getFilledLines() {
+      const lines = [];
+      for (let i = 1; i <= 10; i++) {
+        const val = document.getElementById(`line${i}`).value.trim();
+        lines.push({ number: i, text: val });
+      }
+      return lines;
+    }
+
+    // Update Live Preview, Line Counter, and Math Vocab Highlighter
+    function updatePreview() {
+      const titleVal = document.getElementById("song-title").value.trim() || "Untitled Math Song";
+      const topicData = TOPIC_DATA[currentTopicKey];
+      const allLines = getFilledLines();
+      const nonEmptyLines = allLines.filter((l) => l.text.length > 0);
+
+      // Update Preview Header
+      document.getElementById("preview-title").textContent = titleVal;
+      document.getElementById("preview-meta").textContent = `Topic: ${topicData.name}`;
+
+      // Update Line Counter
+      const lineStatus = document.getElementById("line-counter-status");
+      const count = nonEmptyLines.length;
+      const requiredCount = allLines.slice(0, 8).filter((line) => line.text).length;
+      if (requiredCount === 8) {
+        lineStatus.textContent = `🎉 ${count} of 10 lines written (Goal reached!)`;
+        lineStatus.className = "text-xl font-bold text-emerald-800 mt-1 mb-0";
+      } else {
+        lineStatus.textContent = `${requiredCount} of 8 required lines written (${count} total)`;
+        lineStatus.className = "text-xl font-bold text-teal-900 mt-1 mb-0";
+      }
+
+      // Detect Math Vocabulary across all written lines + title
+      const fullTextLower = (titleVal + " " + nonEmptyLines.map((l) => l.text).join(" ")).toLowerCase();
+      // Combine current topic vocab with general Semester 1 math words
+      const masterVocab = Array.from(
+        new Set([
+          ...topicData.vocab,
+          "variable", "inverse", "ratio", "denominator", "numerator",
+          "inequality", "equation", "coefficient", "fraction", "decimal",
+          "pemdas", "exponent", "reciprocal", "solution", "balance"
+        ])
+      );
+
+      const matchedVocab = masterVocab.filter((word) => {
+        const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`\\b${escaped}s?\\b`, "i");
+        return regex.test(fullTextLower);
+      });
+
+      const vocabStatus = document.getElementById("vocab-counter-status");
+      if (matchedVocab.length === 0) {
+        vocabStatus.textContent = "0 math vocab words spotted yet (Goal: 3+ words)";
+        vocabStatus.className = "text-base font-semibold text-slate-800 mt-1 mb-0";
+      } else if (matchedVocab.length >= 3) {
+        vocabStatus.textContent = `🌟 ${matchedVocab.length} vocab words used: ${matchedVocab.join(", ")}`;
+        vocabStatus.className = "text-base font-bold text-emerald-800 mt-1 mb-0";
+      } else {
+        vocabStatus.textContent = `${matchedVocab.length} of 3 vocab words used: ${matchedVocab.join(", ")}`;
+        vocabStatus.className = "text-base font-semibold text-amber-800 mt-1 mb-0";
+      }
+
+      // Render Formatted Lyrics grouped by Verse
+      const previewContainer = document.getElementById("preview-lyrics");
+      if (nonEmptyLines.length === 0) {
+        previewContainer.innerHTML = '<p class="italic text-slate-500">Your lyrics will appear here as you type in Step 2...</p>';
+        return;
+      }
+
+      const verses = [
+        { label: "Verse 1: The Hook", lines: [allLines[0], allLines[1]] },
+        { label: "Verse 2: Step 1", lines: [allLines[2], allLines[3]] },
+        { label: "Verse 3: Step 2", lines: [allLines[4], allLines[5]] },
+        { label: "Verse 4: Step 3 & Check", lines: [allLines[6], allLines[7]] },
+        { label: "Bonus Outro / Chorus", lines: [allLines[8], allLines[9]] }
+      ];
+
+      previewContainer.innerHTML = "";
+      verses.forEach((verse) => {
+        const activeInVerse = verse.lines.filter((l) => l.text.length > 0);
+        if (activeInVerse.length > 0) {
+          const block = document.createElement("div");
+          block.className = "border-l-4 border-teal-700 pl-4 py-1";
+
+          const tag = document.createElement("p");
+          tag.className = "text-xs font-bold uppercase tracking-wider text-teal-800 m-0 mb-1";
+          tag.textContent = verse.label;
+          block.appendChild(tag);
+
+          activeInVerse.forEach((lineObj) => {
+            const p = document.createElement("p");
+            p.className = "m-0 text-slate-900 font-medium";
+            p.textContent = lineObj.text;
+            block.appendChild(p);
+          });
+
+          previewContainer.appendChild(block);
+        }
+      });
+    }
+
+    // Build clean plain-text version of song for Canvas paste or .txt download
+    function buildFormattedSongText() {
+      const titleVal = document.getElementById("song-title").value.trim() || "Untitled Math Song";
+      const topicName = TOPIC_DATA[currentTopicKey].name;
+      const allLines = getFilledLines();
+
+      let output = `Song Title: ${titleVal}\n`;
+      output += `Math Topic: ${topicName}\n`;
+      output += `----------------------------------------\n\n`;
+
+      const sections = [
+        { label: "[Verse 1: The Hook]", items: [allLines[0], allLines[1]] },
+        { label: "[Verse 2: Step 1]", items: [allLines[2], allLines[3]] },
+        { label: "[Verse 3: Step 2]", items: [allLines[4], allLines[5]] },
+        { label: "[Verse 4: Step 3 & Check]", items: [allLines[6], allLines[7]] },
+        { label: "[Bonus Outro / Chorus]", items: [allLines[8], allLines[9]] }
+      ];
+
+      sections.forEach((sec) => {
+        const filled = sec.items.filter((i) => i.text.length > 0);
+        if (filled.length > 0) {
+          output += `${sec.label}\n`;
+          filled.forEach((item) => {
+            output += `${item.text}\n`;
+          });
+          output += `\n`;
+        }
+      });
+
+      return output.trim();
+    }
+
+    async function copySongForCanvas() {
+      const nonEmpty = getFilledLines().filter((l) => l.text.length > 0);
+      if (nonEmpty.length === 0) {
+        showToast("Type at least one line of your song before copying!");
+        return;
+      }
+
+      const formatted = buildFormattedSongText();
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(formatted);
+        } else {
+          const helper = document.getElementById("clipboard-helper");
+          helper.value = formatted;
+          helper.classList.remove("sr-only");
+          try {
+            helper.select();
+            if (!document.execCommand("copy")) throw new Error("Copy command failed");
+          } finally {
+            helper.classList.add("sr-only");
+          }
+        }
+        showToast("Lyrics copied! Ready to paste into your Canvas assignment.");
+      } catch (err) {
+        showToast("Could not auto-copy. Please select and copy your lyrics from Step 3.");
+      }
+    }
+
+    // Download song as a .txt file
+    function downloadSongTxt() {
+      const nonEmpty = getFilledLines().filter((l) => l.text.length > 0);
+      if (nonEmpty.length === 0) {
+        showToast("Type at least one line of your song before downloading!");
+        return;
+      }
+
+      const formatted = buildFormattedSongText();
+      const titleSlug = (document.getElementById("song-title").value.trim() || "my-math-song")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "my-math-song";
+
+      const blob = new Blob([formatted], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${titleSlug}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Song downloaded as a .txt file!");
+    }
+
+    // Non-blocking Toast Banner
+    let toastTimer = null;
+    function showToast(message) {
+      const banner = document.getElementById("toast-banner");
+      const textEl = document.getElementById("toast-text");
+      textEl.textContent = message;
+      banner.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add("hidden"), 5000);
+    }
+  </script>
+</body>
+</html>

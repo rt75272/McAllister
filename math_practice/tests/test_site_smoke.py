@@ -1,4 +1,6 @@
 from html.parser import HTMLParser
+from pathlib import Path
+import re
 from urllib.parse import urlsplit
 
 import pytest
@@ -26,7 +28,8 @@ class LocalAssets(HTMLParser):
 @pytest.mark.parametrize('path', [
     '/quest-map', '/math-games', '/math-practice', '/math_adventure', '/galactic-animal-rescue',
     '/expression-comparison', '/earth-science-planet', '/ela-games',
-    '/game-planet', '/pet-planet', '/about',
+    '/game-planet', '/pet-planet', '/about', '/semester-1/planet-6',
+    '/planet6-song-studio.html', '/planet-polus-studio.html', '/planet-polus',
     *[f'/quest-map/planet/{planet}' for planet in range(1, 11)],
 ])
 def test_public_pages_render_and_load_local_scripts_and_styles(path):
@@ -47,4 +50,47 @@ def test_unknown_planets_return_to_quest_map(planet):
     response = app.test_client().get(f'/quest-map/planet/{planet}')
     assert response.status_code == 302
     assert response.headers['Location'] == '/quest-map'
+
+
+def test_song_studio_station_navigation():
+    client = app.test_client()
+    station = client.get('/semester-1/planet-6').get_data(as_text=True)
+    studio = client.get('/planet6-song-studio.html').get_data(as_text=True)
+
+    assert 'href="/planet6-song-studio.html"' in station
+    assert 'href="/semester-1/planet-6"' in studio
+    assert 'id="line10"' in studio
+    assert '</script>' in studio and '</html>' in studio
+    assert 'Read Page Aloud' not in studio
+    assert 'Listen to Steps' not in studio
+    assert 'Listen to My Song' not in studio
+    assert 'id="beat-select"' not in studio
+
+
+def test_polus_paint_studio_navigation():
+    client = app.test_client()
+    hub = client.get('/planet-polus').get_data(as_text=True)
+    studio = client.get('/planet-polus-studio.html').get_data(as_text=True)
+
+    assert 'href="/planet-polus-studio.html"' in hub
+    assert 'href="/planet-polus"' in studio
+    assert 'paint-canvas' in studio
+    assert 'not password-protected' in studio
+
+
+def test_site_sources_do_not_offer_audio_playback():
+    root = Path(__file__).resolve().parents[1]
+    sources = list((root / 'templates').rglob('*.html')) + list((root / 'static').rglob('*.js'))
+    playback = re.compile(
+        r'<audio\b|new\s+Audio\s*\(|\b(?:webkitAudioContext|AudioContext|'
+        r'speechSynthesis|SpeechSynthesisUtterance|createOscillator|createBufferSource)\b',
+        re.IGNORECASE,
+    )
+    for source in sources:
+        assert not playback.search(source.read_text(encoding='utf-8')), str(source)
+
+    client = app.test_client()
+    for path in ['/math_adventure', '/planet-polus-studio.html', '/quest-map/planet/4']:
+        page = client.get(path).get_data(as_text=True)
+        assert not re.search(r'<audio\b|read[-_ ]aloud|mute-toggle', page, re.IGNORECASE), path
 

@@ -1224,9 +1224,8 @@
                         game_url: "{{ url_for('galactic_animal_rescue') }}",
                         game_topic: "comparing_expressions",
                         question_topic: "comparing_expressions",
-                        read_aloud: true,
                         game_icon: "🐆",
-                        description: "Compare real-life cost expressions at the checkpoint, then launch the galactic animal rescue, a read-aloud expression comparison adventure with a D20 dice roll.",
+                        description: "Compare real-life cost expressions at the checkpoint, then launch the galactic animal rescue, an expression comparison adventure with a D20 dice roll.",
                         points_reward: 120,
                         min_questions: 1,
                         max_questions: 1
@@ -1529,8 +1528,10 @@
             const connectorLine = document.getElementById('connector-line');
             const completedLine = document.getElementById('completed-line');
 
-            document.getElementById('planet-title-short').textContent = `Unit ${planetId} Hub`;
-            document.getElementById('planet-title-full').textContent = `Unit ${planetId}: ${planetName}`;
+            const semester = planetId <= 5 ? 1 : 2;
+            const unitNumber = planetId <= 5 ? planetId : planetId - 5;
+            document.getElementById('planet-title-short').textContent = `Semester ${semester} - Unit ${unitNumber} Hub`;
+            document.getElementById('planet-title-full').textContent = `Semester ${semester} - Planet ${unitNumber}: Unit ${unitNumber} - ${planetName}`;
             document.getElementById('planet-emoji').textContent = profile.icon;
             document.getElementById('planet-description').textContent = profile.desc;
             mapSurface.dataset.theme = 'stars';
@@ -3806,7 +3807,6 @@
                                 <span>${activity.game_name}</span>
                             </div>
                             <div class="rounded-xl border border-slate-700 bg-slate-900/70 p-4 text-center text-sm font-mono text-slate-100">${promptText}</div>
-                            ${activity.read_aloud ? '<button id="portal-read-aloud" class="btn-accessible px-4" type="button" aria-pressed="false">🔊 Read checkpoint aloud</button><p id="portal-read-status" class="text-xs text-center" aria-live="polite"></p>' : ''}
                             <div class="flex gap-2">
                                 <input id="portal-answer" type="text" autocomplete="off" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-center text-white" placeholder="Type your answer">
                                 <button id="portal-submit" class="btn-accessible px-4">Check</button>
@@ -3822,58 +3822,7 @@
                 <p id="portal-feedback" class="text-xs font-bold text-center h-4"></p>
             `;
 
-            let stopCheckpointReading = () => {};
-            if (activity.read_aloud) {
-                const readButton = document.getElementById('portal-read-aloud');
-                const readStatus = document.getElementById('portal-read-status');
-                const speechAvailable = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-                let isReading = false;
-
-                stopCheckpointReading = () => {
-                    if (speechAvailable) window.speechSynthesis.cancel();
-                    isReading = false;
-                    readButton.textContent = '🔊 Read checkpoint aloud';
-                    readButton.setAttribute('aria-pressed', 'false');
-                };
-
-                if (!speechAvailable) {
-                    readButton.disabled = true;
-                    readStatus.textContent = 'Read aloud is not supported by this browser.';
-                } else {
-                    readButton.addEventListener('click', () => {
-                        if (isReading) {
-                            stopCheckpointReading();
-                            return;
-                        }
-
-                        const utterance = new SpeechSynthesisUtterance(promptText);
-                        utterance.lang = 'en-US';
-                        utterance.rate = 0.9;
-                        isReading = true;
-                        readButton.textContent = '⏹ Stop reading';
-                        readButton.setAttribute('aria-pressed', 'true');
-                        readStatus.textContent = '';
-                        utterance.onend = () => {
-                            if (!isReading) return;
-                            isReading = false;
-                            readButton.textContent = '🔊 Read checkpoint aloud';
-                            readButton.setAttribute('aria-pressed', 'false');
-                        };
-                        utterance.onerror = () => {
-                            if (!isReading) return;
-                            isReading = false;
-                            readButton.textContent = '🔊 Read checkpoint aloud';
-                            readButton.setAttribute('aria-pressed', 'false');
-                            readStatus.textContent = 'Reading aloud could not start. Check your browser audio settings.';
-                        };
-                        window.speechSynthesis.speak(utterance);
-                    });
-                }
-                activeModalCleanup = stopCheckpointReading;
-            }
-
             const submit = () => {
-                stopCheckpointReading();
                 const answer = document.getElementById('portal-answer').value;
                 const feedback = document.getElementById('portal-feedback');
                 if (normalizeChallengeAnswer(answer) === normalizeChallengeAnswer(challenge.answer)) {
@@ -3988,25 +3937,6 @@
                 });
             }
 
-            function playFireSound() {
-                try {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioCtx) return;
-                    const actx = new AudioCtx();
-                    const osc = actx.createOscillator();
-                    const gain = actx.createGain();
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(state.boosted ? 1100 : 700, actx.currentTime);
-                    osc.frequency.exponentialRampToValueAtTime(150, actx.currentTime + 0.12);
-                    gain.gain.setValueAtTime(0.05, actx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.12);
-                    osc.connect(gain);
-                    gain.connect(actx.destination);
-                    osc.start();
-                    osc.stop(actx.currentTime + 0.12);
-                } catch (e) { /* audio unavailable */ }
-            }
-
             function fireLaser() {
                 if (!state.running || state.awaitingMath) return;
                 state.lasers.push({ x: ship.x, y: canvas.height - 34, width: state.boosted ? 6 : 3 });
@@ -4014,7 +3944,6 @@
                     state.lasers.push({ x: ship.x - 12, y: canvas.height - 34, width: 4 });
                     state.lasers.push({ x: ship.x + 12, y: canvas.height - 34, width: 4 });
                 }
-                playFireSound();
             }
 
             function collides(rock, laser) {

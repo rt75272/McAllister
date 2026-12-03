@@ -372,54 +372,6 @@
 
 {% block extra_scripts %}
 <script>
-    // Audio synthesizer helper matching website style
-    function playSound(type) {
-        try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            const ctx = new AudioCtx();
-            const now = ctx.currentTime;
-
-            if (type === 'success') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(523.25, now);
-                osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.15);
-                gain.gain.setValueAtTime(0.1, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.3);
-            } else if (type === 'coin') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(987.77, now);
-                osc.frequency.setValueAtTime(1318.51, now + 0.08);
-                gain.gain.setValueAtTime(0.12, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.25);
-            } else if (type === 'fail') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(220.00, now);
-                osc.frequency.linearRampToValueAtTime(110.00, now + 0.3);
-                gain.gain.setValueAtTime(0.15, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.3);
-            }
-        } catch (e) {}
-    }
-
     document.addEventListener('DOMContentLoaded', () => {
         const canvas = document.getElementById("gameCanvas");
         const ctx = canvas.getContext("2d");
@@ -585,7 +537,7 @@
 
         function unlockThrustersSuccess() {
             thustersLocked = false;
-            playSound('success');
+
             document.getElementById('hud-status').textContent = "THRUSTERS ONLINE";
             document.getElementById('hud-status').className = "hud-val text-emerald-400 font-bold";
             document.getElementById('lockout-panel').classList.remove('lockout-active');
@@ -628,7 +580,7 @@
             if (isNaN(xVal) || isNaN(yVal)) {
                 document.getElementById('lockout-feedback').textContent = "Please enter valid integers.";
                 document.getElementById('lockout-feedback').className = "feedback-text text-red-400";
-                playSound('fail');
+
                 return;
             }
 
@@ -637,7 +589,7 @@
             } else {
                 document.getElementById('lockout-feedback').textContent = "Calibration error! Coordinates are incorrect.";
                 document.getElementById('lockout-feedback').className = "feedback-text text-red-400 animate-bounce";
-                playSound('fail');
+
             }
         }
 
@@ -663,7 +615,7 @@
                 } else {
                     document.getElementById('lockout-feedback').innerHTML = `You clicked <span class="math-term">(${clamped.x}, ${clamped.y})</span>. Target was (${currentChallenge.targetX}, ${currentChallenge.targetY}). Try again!`;
                     document.getElementById('lockout-feedback').className = "feedback-text text-red-400";
-                    playSound('fail');
+
                 }
             } else if (currentChallenge && currentChallenge.type === 'identify') {
                 submitCoordinateUnlock();
@@ -736,7 +688,7 @@
                 if (distToTarget < 0.25) {
                     score += 1;
                     addCoins(10); // Reward 10 coins per coordinate secured!
-                    playSound('coin');
+
                     document.getElementById('hud-score').textContent = score;
 
                     generateNewTarget();

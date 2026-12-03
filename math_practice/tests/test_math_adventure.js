@@ -35,7 +35,7 @@ class Element {
     }
 }
 
-function createGame(randomValue, speechEnabled = true) {
+function createGame(randomValue) {
     const elements = new Map();
     const get = id => {
         if (!elements.has(id)) elements.set(id, new Element(id));
@@ -47,29 +47,19 @@ function createGame(randomValue, speechEnabled = true) {
         createElement: tag => new Element(tag),
         addEventListener(event, callback) { if (event === 'DOMContentLoaded') ready = callback; },
     };
-    const speech = {
-        last: null,
-        speak(utterance) { this.last = utterance; },
-        cancel() {},
-    };
-    class Utterance { constructor(text) { this.text = text; } }
     const window = { addEventListener() {} };
-    if (speechEnabled) {
-        window.speechSynthesis = speech;
-        window.SpeechSynthesisUtterance = Utterance;
-    }
     const math = Object.create(Math);
     math.random = () => randomValue;
     const source = fs.readFileSync(path.join(__dirname, '../static/js/math_adventure.js'), 'utf8');
     vm.runInNewContext(source, {
-        document, window, SpeechSynthesisUtterance: Utterance, Math: math,
+        document, window, Math: math,
         setTimeout: callback => callback(),
     });
     ready();
     get('difficulty-start').value = 'easy';
     get('character-start').value = 'knight';
     get('start-game-btn').click();
-    return { get, speech };
+    return { get };
 }
 
 function solve(prompt) {
@@ -110,28 +100,16 @@ test('all route templates and both choices reach the final budget challenge', ()
     }
 });
 
-test('incorrect answers do not advance and read-aloud is optional', () => {
-    const { get, speech } = createGame(0);
-    get('read-story-btn').click();
-    assert.match(speech.last.text, /Neighborhood Center/);
-    assert.equal(get('read-story-btn').attributes['aria-pressed'], 'true');
-    get('read-story-btn').click();
-    assert.equal(get('read-story-btn').attributes['aria-pressed'], 'false');
-
+test('incorrect answers do not advance', () => {
+    const { get } = createGame(0);
     get('start-challenge-btn').click();
-    get('read-problem-btn').click();
-    assert.equal(speech.last.text, get('problem-text').textContent);
     get('answer-input').value = '-100';
     get('submit-answer-btn').click();
     assert.match(get('feedback').textContent, /try again/i);
     assert.equal(get('location-name').textContent, 'Neighborhood Center');
     assert.equal(get('problem-modal').classList.contains('hidden'), false);
 
-    const unsupported = createGame(0, false);
-    assert.equal(unsupported.get('read-story-btn').disabled, true);
-    assert.match(unsupported.get('reading-status').textContent, /not supported/i);
-    unsupported.get('start-challenge-btn').click();
-    unsupported.get('answer-input').value = String(solve(unsupported.get('problem-text').textContent));
-    unsupported.get('submit-answer-btn').click();
-    assert.equal(unsupported.get('path-modal').classList.contains('hidden'), false);
+    get('answer-input').value = String(solve(get('problem-text').textContent));
+    get('submit-answer-btn').click();
+    assert.equal(get('path-modal').classList.contains('hidden'), false);
 });

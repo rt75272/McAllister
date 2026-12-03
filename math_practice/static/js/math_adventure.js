@@ -30,9 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const startChallengeBtn = document.getElementById('start-challenge-btn');
     const pathModal = document.getElementById('path-modal');
     const pathOptions = document.getElementById('path-options');
-    const readStoryBtn = document.getElementById('read-story-btn');
-    const readProblemBtn = document.getElementById('read-problem-btn');
-    const readingStatus = document.getElementById('reading-status');
 
     const gameData = {
         locations: [
@@ -52,56 +49,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     let isAnswerLocked = false;
-    let activeSpeechButton = null;
-    const speechAvailable = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-
-    function resetSpeechButton(button) {
-        if (!button) return;
-        button.textContent = button === readStoryBtn ? '🔊 Read story aloud' : '🔊 Read problem aloud';
-        button.setAttribute('aria-pressed', 'false');
-    }
-
-    function stopReading() {
-        if (speechAvailable) window.speechSynthesis.cancel();
-        resetSpeechButton(activeSpeechButton);
-        activeSpeechButton = null;
-    }
-
-    function readAloud(button, text) {
-        if (!speechAvailable) {
-            readingStatus.textContent = 'Read aloud is not supported by this browser.';
-            return;
-        }
-        if (activeSpeechButton === button) {
-            stopReading();
-            return;
-        }
-
-        stopReading();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.9;
-        activeSpeechButton = button;
-        button.textContent = '⏹ Stop reading';
-        button.setAttribute('aria-pressed', 'true');
-        readingStatus.textContent = '';
-
-        utterance.onend = () => {
-            if (activeSpeechButton === button) {
-                resetSpeechButton(button);
-                activeSpeechButton = null;
-            }
-        };
-        utterance.onerror = () => {
-            if (activeSpeechButton === button) {
-                resetSpeechButton(button);
-                activeSpeechButton = null;
-                readingStatus.textContent = 'Reading aloud could not start. Check your browser audio settings.';
-            }
-        };
-        window.speechSynthesis.speak(utterance);
-    }
-
     function applyCharacter() {
         const choice = gameData.character;
 
@@ -144,7 +91,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function initGame() {
-        stopReading();
         gameData.currentLocationIndex = 0;
         gameData.edges = generatePaths();
         gameContainer.classList.remove('hidden');
@@ -238,7 +184,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function startChallenge() {
         if (gameData.currentLocationIndex < gameData.locations.length) {
-            stopReading();
             isAnswerLocked = false;
             submitAnswerBtn.disabled = false;
             answerInput.disabled = false;
@@ -313,7 +258,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function moveToLocation(nextIndex) {
-        stopReading();
         gameData.currentLocationIndex = nextIndex;
         updateGameInfo();
         updatePlayerPosition();
@@ -354,7 +298,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function checkAnswer() {
         if (isAnswerLocked) return;
-        stopReading();
 
         const raw = answerInput.value.trim();
         if (raw === '') return;
@@ -405,7 +348,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function resetGame() {
-        stopReading();
         gameData.currentLocationIndex = 0;
         victoryModal.classList.add('hidden');
         pathModal.classList.add('hidden');
@@ -436,16 +378,5 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     startChallengeBtn.addEventListener('click', startChallenge);
-    readStoryBtn.addEventListener('click', () => {
-        const currentLocation = gameData.locations[gameData.currentLocationIndex];
-        readAloud(readStoryBtn, `${currentLocation.name}. ${currentLocation.description}`);
-    });
-    readProblemBtn.addEventListener('click', () => readAloud(readProblemBtn, problemText.textContent));
-    if (!speechAvailable) {
-        readStoryBtn.disabled = true;
-        readProblemBtn.disabled = true;
-        readingStatus.textContent = 'Read aloud is not supported by this browser.';
-    }
-
     // Initial setup is now triggered by the start button, so no calls here.
 });

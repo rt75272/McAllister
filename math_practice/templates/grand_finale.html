@@ -936,42 +936,6 @@
 
         const daySlideIndices = { 1: 0, 2: 6, 3: 11 };
 
-        function playChime(type) {
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                const ctx = new AudioCtx();
-                const now = ctx.currentTime;
-                if (type === 'success') {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(523.25, now);
-                    osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.3);
-                    gain.gain.setValueAtTime(0.15, now);
-                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start();
-                    osc.stop(now + 0.4);
-                } else if (type === 'fanfare') {
-                    [261.63, 329.63, 392.00, 523.25].forEach((freq, idx) => {
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        osc.type = 'sawtooth';
-                        osc.frequency.setValueAtTime(freq, now + (idx * 0.08));
-                        osc.frequency.setValueAtTime(freq * 2, now + 0.4);
-                        gain.gain.setValueAtTime(0.08, now + (idx * 0.08));
-                        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.8);
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-                        osc.start();
-                        osc.stop(now + 0.9);
-                    });
-                }
-            } catch (e) { console.warn(e); }
-        }
-
         // Confetti
         const canvas = document.getElementById('confetti-canvas');
         const confCtx = canvas.getContext('2d');
@@ -986,7 +950,7 @@
         resizeCanvas();
 
         function triggerConfetti() {
-            playChime('success');
+
             isConfettiActive = true;
             for (let i = 0; i < 150; i++) {
                 confettiParticles.push({
@@ -1107,7 +1071,7 @@
                 } else {
                     clearInterval(timerInterval);
                     isTimerRunning = false;
-                    playChime('success');
+
                     timerPlayBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
                     timerPlayBtn.classList.replace('text-amber-400', 'text-emerald-400');
                     triggerConfetti();
@@ -1161,7 +1125,7 @@
                 const result = Function('"use strict"; return (' + equation + ');')();
                 if (Math.abs(result - 24) < 1e-9) {
                     showResultBox(resultBox, 'Perfect! Equals 24! 🎉', 'bg-emerald-900 border border-emerald-700 text-emerald-100');
-                    playChime('success');
+
                 } else {
                     showResultBox(resultBox, 'Equals ' + result + ', try again!', 'bg-amber-900 border border-amber-700 text-amber-100');
                 }
@@ -1222,7 +1186,7 @@
 
         function revealModalAnswer() {
             document.getElementById('modal-answer-box').classList.remove('hidden');
-            playChime('success');
+
         }
 
         function claimCoordinateForTable(tableId) {
@@ -1272,7 +1236,7 @@
         }
 
         function announceBingo(winningTableId) {
-            playChime('fanfare');
+
             const overlay = document.getElementById('bingo-overlay-announcement');
             document.getElementById('bingo-winner-name-display').textContent = 'Table ' + winningTableId + ' achieved BINGO! 🏆';
             overlay.style.borderColor = claimColors[winningTableId];
@@ -1289,7 +1253,6 @@
         function revealTriviaAnswer() {
             const box = document.getElementById('trivia-answer-output');
             box.classList.toggle('hidden');
-            if (!box.classList.contains('hidden')) playChime('success');
         }
 
         const gratitudeDrafts = {
@@ -1299,7 +1262,7 @@
 
         function loadDraft(type) {
             const box = document.getElementById('gratitude-draft-box');
-            if (gratitudeDrafts[type]) { box.value = gratitudeDrafts[type]; playChime('success'); }
+            if (gratitudeDrafts[type]) { box.value = gratitudeDrafts[type]; }
         }
 
         function copyGratitudeDraft() {

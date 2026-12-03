@@ -978,6 +978,16 @@ def quest_map():
     """The Quest Map - comprehensive 6th grade math curriculum adventure."""
     return render_template('quest_map.html')
 
+@app.route('/semester-1/planet-6')
+def semester_one_planet_six():
+    """Semester 1 equations and inequalities station menu."""
+    return render_template('semester_one_planet_six.html')
+
+@app.route('/planet6-song-studio.html')
+def planet6_song_studio():
+    """Song-writing station for equations and inequalities."""
+    return render_template('planet6-song-studio.html')
+
 @app.route('/quest-map/planet/<int:planet_id>')
 def planet_hub(planet_id):
     """A dedicated page for the active planet's curriculum stations."""
@@ -999,6 +1009,11 @@ def pet_planet():
 def planet_polus():
     """Local classroom crew creator and reward station."""
     return render_template('planet_polus.html')
+
+@app.route('/planet-polus-studio.html')
+def planet_polus_studio():
+    """Local classroom paint studio and section spinner."""
+    return render_template('planet-polus-studio.html')
 
 @app.route('/golden-algebra')
 def golden_algebra():

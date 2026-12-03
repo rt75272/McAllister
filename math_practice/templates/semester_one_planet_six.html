@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Semester 1 Planet 6 - Equations &amp; Inequalities{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .song-planet-menu { max-width: 760px; margin: 100px auto 40px; padding: 28px; background: #fdfbf7; color: #1e293b; border: 3px solid #1f5a64; border-radius: 18px; font: 17px/1.75 'Lexend', sans-serif; letter-spacing: .04em; }
+    .song-planet-menu a { display: inline-block; padding: 10px 16px; border-radius: 10px; background: #1f5a64; color: #fff; font-weight: 700; }
+    .song-planet-menu a:focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    .song-planet-menu section { margin-top: 24px; padding: 20px; border: 2px solid #c9681e; border-radius: 14px; background: #eef6f7; }
+    @media (max-width: 600px) { .song-planet-menu { margin: 90px 12px 24px; padding: 20px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="song-planet-menu">
+    <a href="{{ url_for('quest_map') }}">Back to Quest Map</a>
+    <h1>Semester 1 - Planet 6: Unit 6</h1>
+    <p>Equations &amp; Inequalities</p>
+    <section aria-labelledby="song-station-title">
+        <h2 id="song-station-title">Station 1: Song Studio</h2>
+        <p>Write a song, rap, or chant to teach a math skill, then review and export your lyrics.</p>
+        <a href="{{ url_for('planet6_song_studio') }}">Open Song Studio</a>
+    </section>
+</main>
+{% endblock %}

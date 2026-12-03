@@ -81,23 +81,6 @@
             margin-top: 2px;
         }
 
-        .audio-widget {
-            position: absolute;
-            top: 64px;
-            right: 18px;
-            background: var(--panel);
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            padding: 8px 10px;
-            box-shadow: 0 12px 30px rgba(0,0,0,.4);
-        }
-
-        .audio-widget audio {
-            display: block;
-            width: 200px;
-            height: 32px;
-        }
-
         .controls-guide {
             position: absolute;
             left: 18px;
@@ -219,7 +202,7 @@
             color: var(--cyan) !important;
         }
 
-        .top-bar, .audio-widget, .controls-guide, .quick-jump, .landing-banner {
+        .top-bar, .controls-guide, .quick-jump, .landing-banner {
             border-radius: 18px;
             box-shadow: 0 16px 38px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.1);
         }
@@ -247,11 +230,6 @@
                 bottom: 98px;
             }
 
-            .audio-widget {
-                top: auto;
-                bottom: 18px;
-                right: 18px;
-            }
         }
     </style>
 {% endblock %}
@@ -263,13 +241,6 @@
             <div class="eyebrow">Mission Control</div>
             <h1>🚀 Learning Center</h1>
             <div class="hint">Fly your ship to a planet (or click it) to open that part of the site.</div>
-        </div>
-
-        <div class="audio-widget">
-            <audio controls>
-                <source src="{{ url_for('static', filename='audio/Parallel_Tracks.mp3') }}" type="audio/mpeg">
-                Your browser does not support the audio element.
-            </audio>
         </div>
 
         <section class="controls-guide">

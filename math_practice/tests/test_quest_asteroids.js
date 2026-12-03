@@ -1,0 +1,62 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+class Vector {
+    constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); }
+    copy(v) { return this.set(v.x, v.y, v.z); }
+    set(x, y, z) { Object.assign(this, { x, y, z }); return this; }
+    subVectors(a, b) { return this.set(a.x - b.x, a.y - b.y, a.z - b.z); }
+    addScaledVector(v, s) { return this.set(this.x + v.x * s, this.y + v.y * s, this.z + v.z * s); }
+    multiplyScalar(s) { return this.set(this.x * s, this.y * s, this.z * s); }
+    dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; }
+    lengthSq() { return this.dot(this); }
+    normalize() { return this.multiplyScalar(1 / Math.sqrt(this.lengthSq())); }
+}
+
+const source = fs.readFileSync(path.join(__dirname, '../templates/quest_map.html'), 'utf8');
+const start = source.indexOf('function advanceDisplacedAsteroid(');
+const end = source.indexOf('// Initialize points tally', start);
+assert.ok(start >= 0 && end > start);
+const { disruptAsteroid, advanceDisplacedAsteroid } = vm.runInNewContext(
+    `${source.slice(start, end)}; ({ disruptAsteroid, advanceDisplacedAsteroid })`,
+    {
+        THREE: { MathUtils: { clamp: (n, min, max) => Math.max(min, Math.min(max, n)) } },
+        collisionPath: new Vector(), collisionOffset: new Vector(), collisionNormal: new Vector()
+    }
+);
+
+function asteroid(x, y, z) {
+    return { position: new Vector(x, y, z), velocity: new Vector(), scale: 1, contact: false, displaced: false };
+}
+
+test('a moving ship sweeps into an asteroid and sends it forward only once per contact', () => {
+    const rock = asteroid(0, 0, 0);
+    const start = new Vector(-2, 0, 0);
+    const end = new Vector(2, 0, 0);
+    const velocity = new Vector(0.5, 0, 0);
+    disruptAsteroid(rock, start, end, velocity, 0.8);
+    assert.equal(rock.displaced, true);
+    assert.ok(rock.velocity.x > 0.5);
+    const initialSpeed = rock.velocity.x;
+    disruptAsteroid(rock, start, end, velocity, 0.8);
+    assert.equal(rock.velocity.x, initialSpeed);
+    advanceDisplacedAsteroid(rock, 1);
+    assert.ok(rock.position.x > 0);
+    assert.ok(rock.velocity.x < initialSpeed);
+    disruptAsteroid(rock, new Vector(5, 0, 0), new Vector(6, 0, 0), velocity, 0.8);
+    assert.equal(rock.contact, false);
+    disruptAsteroid(rock, start, end, velocity, 0.8);
+    assert.ok(rock.velocity.x > initialSpeed);
+});
+
+test('near misses and stationary ships do not displace asteroids', () => {
+    const rock = asteroid(0, 2, 0);
+    disruptAsteroid(rock, new Vector(-2, 0, 0), new Vector(2, 0, 0), new Vector(0.5, 0, 0), 0.8);
+    assert.equal(rock.displaced, false);
+    rock.position.set(0, 0, 0);
+    disruptAsteroid(rock, new Vector(), new Vector(), new Vector(), 0.8);
+    assert.equal(rock.displaced, false);
+});

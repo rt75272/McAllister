@@ -221,54 +221,6 @@
 
 {% block extra_scripts %}
 <script>
-    // Audio synthesizer helper matching website style
-    function playSound(type) {
-        try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            const ctx = new AudioCtx();
-            const now = ctx.currentTime;
-
-            if (type === 'success') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(523.25, now);
-                osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.15);
-                gain.gain.setValueAtTime(0.1, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.3);
-            } else if (type === 'coin') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(987.77, now);
-                osc.frequency.setValueAtTime(1318.51, now + 0.08);
-                gain.gain.setValueAtTime(0.12, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.25);
-            } else if (type === 'fail') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(220.00, now);
-                osc.frequency.linearRampToValueAtTime(110.00, now + 0.3);
-                gain.gain.setValueAtTime(0.15, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.3);
-            }
-        } catch (e) {}
-    }
-
     let coins = 15;
 
     function loadState() {
@@ -300,7 +252,7 @@
         if (name === "") {
             feedback.style.color = "#f43f5e";
             feedback.innerText = "Error: Please type your first name before transmitting!";
-            playSound('fail');
+
             return;
         }
         name = window.studentDisplayName(name);
@@ -313,7 +265,7 @@
         if (!optBoy || !optMoy || !optEoy) {
             feedback.style.color = "#f43f5e";
             feedback.innerText = "Please select Yes or No for all three testing windows.";
-            playSound('fail');
+
             return;
         }
 
@@ -346,9 +298,9 @@
             if (earnedPoints > 0) {
                 coins += earnedPoints;
                 saveState();
-                playSound('coin');
+
             } else {
-                playSound('success');
+
             }
 
             // Lock form and show success message with their name and points
@@ -363,7 +315,7 @@
         } catch (err) {
             feedback.style.color = "#f43f5e";
             feedback.innerText = "Error transmitting log. Please try again.";
-            playSound('fail');
+
         }
     }
 

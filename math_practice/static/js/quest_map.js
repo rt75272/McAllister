@@ -2,105 +2,10 @@
  * The Quest Map - Main Educational Game Engine (Astro Bot Space Style).
  *
  * Implements procedural WebGL 3D flight navigation across 10 curriculum planetary systems,
- * audio synthesized feedback effects, interactive minigames, and student coin telemetry.
+ * interactive minigames, and student coin telemetry.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // -------------------------------------------------------------
-    // AUDIO SYNTHESIZER
-    // -------------------------------------------------------------
-    function playSound(type) {
-        try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            const ctx = new AudioCtx();
-            const now = ctx.currentTime;
-
-            if (type === 'success') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(523.25, now); // C5.
-                osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.15); // C6.
-                gain.gain.setValueAtTime(0.1, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.3);
-            } else if (type === 'coin') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(987.77, now); // B5.
-                osc.frequency.setValueAtTime(1318.51, now + 0.08); // E6.
-                gain.gain.setValueAtTime(0.12, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.25);
-            } else if (type === 'unlock') {
-                const osc1 = ctx.createOscillator();
-                const osc2 = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc1.type = 'triangle';
-                osc2.type = 'triangle';
-                osc1.frequency.setValueAtTime(261.63, now); // C4.
-                osc1.frequency.linearRampToValueAtTime(523.25, now + 0.4);
-                osc2.frequency.setValueAtTime(329.63, now); // E4.
-                osc2.frequency.linearRampToValueAtTime(659.25, now + 0.4);
-                gain.gain.setValueAtTime(0.15, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
-                osc1.connect(gain);
-                osc2.connect(gain);
-                gain.connect(ctx.destination);
-                osc1.start();
-                osc2.start();
-                osc1.stop(now + 0.5);
-                osc2.stop(now + 0.5);
-            } else if (type === 'laser') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(800, now);
-                osc.frequency.exponentialRampToValueAtTime(150, now + 0.15);
-                gain.gain.setValueAtTime(0.06, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.15);
-            } else if (type === 'explosion') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(100, now);
-                osc.frequency.exponentialRampToValueAtTime(20, now + 0.25);
-                gain.gain.setValueAtTime(0.15, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.25);
-            } else if (type === 'fail') {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(220, now); // A3
-                osc.frequency.linearRampToValueAtTime(110, now + 0.4);
-                gain.gain.setValueAtTime(0.12, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(now + 0.4);
-            }
-        } catch (e) {
-            console.warn("Web Audio not allowed yet: ", e);
-        }
-    }
-
     // -------------------------------------------------------------
     // DATA CONFIGURATION
     // -------------------------------------------------------------
@@ -443,7 +348,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     }
                                     state.coins = result.coin_balance;
                                     state.unlockedUnits.push(unit.id);
-                                    playSound('unlock');
+
                                     saveState();
                                     renderMainMap();
                                 }).catch((error) => {
@@ -453,19 +358,18 @@ document.addEventListener('DOMContentLoaded', () => {
                             } else {
                                 state.coins -= 15;
                                 state.unlockedUnits.push(unit.id);
-                                playSound('unlock');
+
                                 saveState();
                                 renderMainMap();
                             }
                         }
                     } else {
                         alert(`This Unit is currently locked. Earn ${15 - state.coins} more coins or check with your teacher to unlock!`);
-                        playSound('fail');
+
                     }
                     return;
                 }
-                
-                playSound('coin');
+
                 renderZoomedMap(unit.id);
             });
             
@@ -511,7 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             
             div.addEventListener('click', () => {
-                playSound('coin');
+
                 launchGameModal(topic);
             });
             
@@ -737,11 +641,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!wasCompleted) {
             state.completedTopics.push(topicId);
             state.coins += coinsAward;
-            playSound('success');
+
         } else {
             // Replaying an already completed topic earns small 2 coin bonus and increments correctCount
             state.coins += coinsAward;
-            playSound('success');
+
         }
 
         if (window.accountCoinContext) {
@@ -885,7 +789,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     btn.classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-950');
                     btn.disabled = true;
                     currentSequenceIndex++;
-                    playSound('coin');
+
                     
                     // Stir bowl
                     bowl.style.transform = 'scale(1.1) rotate(15deg)';
@@ -903,7 +807,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     seqFeedback.textContent = "Oops! That's not the next ingredient in the instructions sequence. Try again!";
                     seqFeedback.className = "text-xs font-bold text-rose-700 animate-pulse";
-                    playSound('fail');
+
                     // Reset clicks
                     currentSequenceIndex = 0;
                     ingBtns.forEach(b => {
@@ -932,12 +836,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ans === correctAnswer) {
                 bakeFeedback.textContent = "Perfect ratio proportions! Deliciously baked! 🎂 +10 coins!";
                 bakeFeedback.className = "text-center font-bold text-xs mt-1 text-emerald-800";
-                playSound('coin');
+
                 completeTopic();
             } else {
                 bakeFeedback.textContent = "Oops, wrong recipe proportions! The dough collapses. Try again!";
                 bakeFeedback.className = "text-center font-bold text-xs mt-1 text-rose-800";
-                playSound('fail');
+
             }
         });
     }
@@ -1043,7 +947,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 laserState.push({ x: shipX, y: sCanv.height - 46, speed: 9.5 });
                 laserState.push({ x: shipX + 12, y: sCanv.height - 40, speed: 9 });
             }
-            playSound('laser');
+
         });
 
         // Mouse move tracking
@@ -1108,7 +1012,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         rockState.splice(i, 1);
                         lives--;
                         livesVal.textContent = lives;
-                        playSound('fail');
+
                         if (lives <= 0) {
                             alert("Spaceship critical hit! Systems resetting...");
                             lives = 3;
@@ -1197,7 +1101,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const uAns = parseFloat(rawAns);
                 
                 if (!isNaN(uAns) && correctVal !== null && Math.abs(uAns - correctVal) < 1e-9) {
-                    playSound('explosion');
+
                     score++;
                     scoreVal.textContent = `${score}/3`;
                     
@@ -1228,7 +1132,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     sFeedback.textContent = "Warning: Calculation failed. Lasers charging down! Try again.";
                     sFeedback.className = "text-xs font-bold text-center text-rose-500 animate-pulse";
-                    playSound('fail');
+
                 }
             };
         }
@@ -1302,7 +1206,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (val === absValCorrect) {
                 subFeedback.textContent = "Absolute depth calculated correctly! Calibrating buoyancy tanks...";
                 subFeedback.className = "text-[10px] font-bold text-center text-emerald-400";
-                playSound('coin');
+
 
                 // Animate submarine descent down to the crystal!
                 sub.style.top = `${val * 1.3 + 12}%`;
@@ -1315,7 +1219,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 subFeedback.textContent = "Error: Invalid depth distance calculation! Try again.";
                 subFeedback.className = "text-[10px] font-bold text-center text-rose-400 animate-bounce";
-                playSound('fail');
+
             }
         });
     }
@@ -1407,13 +1311,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ans === eq.targetX) {
                 scaleFeedback.textContent = "Equation solved! Left and right sides are equivalent. +10 coins!";
                 scaleFeedback.className = "text-[11px] font-bold text-center text-emerald-700";
-                playSound('coin');
+
                 scaleBeam.style.transform = 'rotate(0deg)'; // Perfect balance!
                 completeTopic();
             } else {
                 scaleFeedback.textContent = "Equation out of balance! Recalculate your coefficients.";
                 scaleFeedback.className = "text-[11px] font-bold text-center text-rose-700 animate-bounce";
-                playSound('fail');
+
             }
         });
     }
@@ -1445,12 +1349,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ans === correct) {
                 sFeedback.textContent = "Correct! Progress recorded. +10 coins!";
                 sFeedback.className = "text-xs font-bold text-emerald-400";
-                playSound('coin');
+
                 completeTopic();
             } else {
                 sFeedback.textContent = "Calculation error, try again!";
                 sFeedback.className = "text-xs font-bold text-rose-400";
-                playSound('fail');
+
             }
         });
     }

@@ -428,6 +428,8 @@
             </div>
             <div class="border-t border-slate-800/80 pt-1.5 console-note">
                 Turn with A/D, accelerate with W, then press Enter when near a planet to land.
+                Semester 1: Planets 1 to 6. Asteroid Belt. Semester 2: Planets 1 to 5.
+                Fly into asteroids to scatter them.
             </div>
         </div>
 
@@ -488,16 +490,16 @@
         // Data configuration: Curriculum planets orbiting in space.
         const allPlanetsData = [
             { id: 0, name: "Orientation Sun", unitLabel: "ORIENTATION", color: 0xffd700, size: 3.5, radius: 0, speed: 0, icon: "☀️", specialRoute: "/orientation", isSun: true },
-            { id: 1, name: "Sky Garden Planet (Number Properties)", color: 0xec4899, size: 1.2, radius: 10, speed: 0.15, icon: "🌸" },
-            { id: 2, name: "Gorilla Nebula (Fractions & Decimals)", color: 0xa855f7, size: 1.4, radius: 14, speed: 0.12, icon: "🦍" },
-            { id: 3, name: "Bathhouse Battle (Rational Numbers)", color: 0x3b82f6, size: 1.1, radius: 18, speed: 0.10, icon: "♨️" },
-            { id: 4, name: "Tenting Trouble (Expressions)", color: 0x06b6d4, size: 1.3, radius: 22, speed: 0.08, icon: "⛺" },
-            { id: 5, name: "Construction Canyon (Equations)", color: 0x14b8a6, size: 1.2, radius: 26, speed: 0.07, icon: "🏗️" },
-            { id: 6, name: "Slo-Mo Valley (Ratios & Rates)", color: 0x10b981, size: 1.2, radius: 30, speed: 0.06, icon: "⏳" },
-            { id: 7, name: "Dumbo Beat (Percents & Models)", color: 0x84cc16, size: 1.3, radius: 34, speed: 0.05, icon: "🐘" },
-            { id: 8, name: "Djinn's Revenge (Area)", color: 0xeab308, size: 1.4, radius: 38, speed: 0.04, icon: "🧞" },
-            { id: 9, name: "Safari Park (Surface Area & Volume)", color: 0xf97316, size: 1.1, radius: 42, speed: 0.035, icon: "🦁" },
-            { id: 10, name: "The Mothership (Statistical Graphs)", color: 0xef4444, size: 1.5, radius: 46, speed: 0.03, icon: "🛸" },
+            { id: 1, name: "Sky Garden Planet (Number Properties)", unitLabel: "Semester 1 - Planet 1: Unit 1", color: 0xec4899, size: 1.2, radius: 8, speed: 0.15, icon: "🌸" },
+            { id: 2, name: "Gorilla Nebula (Fractions & Decimals)", unitLabel: "Semester 1 - Planet 2: Unit 2", color: 0xa855f7, size: 1.4, radius: 11.5, speed: 0.12, icon: "🦍" },
+            { id: 3, name: "Bathhouse Battle (Rational Numbers)", unitLabel: "Semester 1 - Planet 3: Unit 3", color: 0x3b82f6, size: 1.1, radius: 15, speed: 0.10, icon: "♨️" },
+            { id: 4, name: "Tenting Trouble (Expressions)", unitLabel: "Semester 1 - Planet 4: Unit 4", color: 0x06b6d4, size: 1.3, radius: 18.5, speed: 0.08, icon: "⛺" },
+            { id: 5, name: "Construction Canyon (Equations)", unitLabel: "Semester 1 - Planet 5: Unit 5", color: 0x14b8a6, size: 1.2, radius: 22, speed: 0.07, icon: "🏗️" },
+            { id: 6, name: "Slo-Mo Valley (Ratios & Rates)", unitLabel: "Semester 2 - Planet 1: Unit 1", color: 0x10b981, size: 1.2, radius: 31.5, speed: 0.06, icon: "⏳" },
+            { id: 7, name: "Dumbo Beat (Percents & Models)", unitLabel: "Semester 2 - Planet 2: Unit 2", color: 0x84cc16, size: 1.3, radius: 35, speed: 0.05, icon: "🐘" },
+            { id: 8, name: "Djinn's Revenge (Area)", unitLabel: "Semester 2 - Planet 3: Unit 3", color: 0xeab308, size: 1.4, radius: 38.5, speed: 0.04, icon: "🧞" },
+            { id: 9, name: "Safari Park (Surface Area & Volume)", unitLabel: "Semester 2 - Planet 4: Unit 4", color: 0xf97316, size: 1.1, radius: 42, speed: 0.035, icon: "🦁" },
+            { id: 10, name: "The Mothership (Statistical Graphs)", unitLabel: "Semester 2 - Planet 5: Unit 5", color: 0xef4444, size: 1.5, radius: 46, speed: 0.03, icon: "🛸" },
             { id: 11, name: "Pet Land & Character Port", color: 0x22c55e, size: 1.9, radius: 53, speed: 0.024, icon: "🐾", specialRoute: "/pet-land", asteroidRing: true },
             {
                 id: 12,
@@ -550,7 +552,8 @@
             { id: 23, name: "Planet Polus", unitLabel: "CREW HEADQUARTERS", color: 0x9b87f5, size: 1.6, radius: 202, speed: 0.0055, icon: "❄️", specialRoute: "/planet-polus", orbitingSymbols: [{ text: "🛰️", count: 1, orbitRadius: 2.5, orbitSpeed: 0.04, yOffset: 0.5, scale: 0.9 }] },
             { id: 24, name: "Golden Algebra Planet", unitLabel: "ESCAPE ROOM", color: 0xfbbf24, size: 1.65, radius: 214, speed: 0.005, icon: "🔐", specialRoute: "/golden-algebra", orbitingSymbols: [{ text: "🔑", count: 1, orbitRadius: 2.5, orbitSpeed: 0.03, yOffset: 0.5, scale: 0.9 }] },
             { id: 25, name: "Fable Quest Planet", unitLabel: "FANTASY ADVENTURE", color: 0x8b5cf6, size: 1.7, radius: 226, speed: 0.0045, icon: "🏰", specialRoute: "/fable-quest", orbitingSymbols: [{ text: "✨", count: 2, orbitRadius: 2.6, orbitSpeed: 0.025, yOffset: 0.5, scale: 0.9 }] },
-            { id: 20, name: "Math Games Planet", unitLabel: "MATH", color: 0xf59e0b, size: 1.55, radius: 151, speed: 0.0085, icon: "➗", specialRoute: "/math-games", asteroidRing: true }
+            { id: 20, name: "Math Games Planet", unitLabel: "MATH", color: 0xf59e0b, size: 1.55, radius: 151, speed: 0.0085, icon: "➗", specialRoute: "/math-games", asteroidRing: true },
+            { id: 26, name: "Equations & Inequalities", unitLabel: "Semester 1 - Planet 6: Unit 6 (Equations & Inequalities)", color: 0x1f9a9a, size: 0.8, radius: 25.2, speed: 0.065, icon: "🎵", specialRoute: "{{ url_for('semester_one_planet_six') }}", planetRing: true }
         ];
 
         const planetsData = allPlanetsData;
@@ -640,7 +643,7 @@
 
         // Three.js and Flight Engine
         let scene, camera, renderer, raycaster, mouse, planetField, asteroidBelt;
-        let ship;
+        let ship, shipModel, shipExhaust;
         let planets = [];
         let spaceJunk = [];
         let stars = [];
@@ -702,12 +705,18 @@
         const drag = 0.98;
         const coastDrag = 0.94;
         const rotationSpeed = 0.05;
+        const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
         const minimumFrameInterval = 1000 / 60;
         let lastFrameTime = 0;
         const cameraOffset = new THREE.Vector3();
         const targetCameraPosition = new THREE.Vector3();
         const cameraUpAxis = new THREE.Vector3(0, 1, 0);
         const asteroidTransform = new THREE.Object3D();
+        const beltAsteroids = [];
+        const shipPreviousPosition = new THREE.Vector3();
+        const collisionPath = new THREE.Vector3();
+        const collisionOffset = new THREE.Vector3();
+        const collisionNormal = new THREE.Vector3();
         const planetTransform = new THREE.Object3D();
         const orbitPositions = [];
         const planetMeshesForClick = [];
@@ -737,6 +746,62 @@
             ship.rotation.set(0, 0, 0);
             shipVelocity.set(0, 0, 0);
             shipRotationY = 0;
+            shipExhaust.visible = false;
+        }
+
+        function createShipExhaust() {
+            const exhaust = new THREE.Group();
+            const outer = new THREE.Mesh(
+                new THREE.ConeGeometry(0.3, 1.25, 12),
+                new THREE.MeshBasicMaterial({ color: 0xff6b1a })
+            );
+            outer.rotation.x = Math.PI / 2;
+            outer.position.z = 0.625;
+            const core = new THREE.Mesh(
+                new THREE.ConeGeometry(0.16, 0.9, 12),
+                new THREE.MeshBasicMaterial({ color: 0xffe26b })
+            );
+            core.rotation.x = Math.PI / 2;
+            core.position.z = 0.45;
+            exhaust.add(outer, core);
+            exhaust.visible = false;
+            return exhaust;
+        }
+
+        function updateShipExhaust(exhaust, modelScale, accelerating, now, reducedMotion) {
+            exhaust.visible = accelerating;
+            if (!accelerating) return;
+            const flicker = reducedMotion ? 1 : 0.9 + 0.1 * Math.sin(now * 0.025);
+            exhaust.position.z = 0.8 * modelScale;
+            exhaust.scale.set(modelScale, modelScale, modelScale * flicker);
+        }
+
+        function advanceDisplacedAsteroid(asteroid, frameScale) {
+            asteroid.position.addScaledVector(asteroid.velocity, frameScale);
+            asteroid.velocity.multiplyScalar(Math.pow(0.985, frameScale));
+        }
+
+        function disruptAsteroid(asteroid, start, end, velocity, shipRadius) {
+            if (velocity.lengthSq() < 0.0004) {
+                asteroid.contact = false;
+                return;
+            }
+            collisionPath.subVectors(end, start);
+            collisionOffset.subVectors(asteroid.position, start);
+            const pathLengthSq = collisionPath.lengthSq();
+            const fraction = pathLengthSq ? THREE.MathUtils.clamp(collisionOffset.dot(collisionPath) / pathLengthSq, 0, 1) : 0;
+            collisionNormal.copy(collisionOffset).addScaledVector(collisionPath, -fraction);
+            const radius = shipRadius + 0.24 * asteroid.scale;
+            if (collisionNormal.lengthSq() > radius * radius) {
+                asteroid.contact = false;
+                return;
+            }
+            if (asteroid.contact) return;
+            asteroid.contact = true;
+            asteroid.displaced = true;
+            if (collisionNormal.lengthSq() < 0.000001) collisionNormal.copy(velocity);
+            collisionNormal.normalize();
+            asteroid.velocity.addScaledVector(velocity, 1.5).addScaledVector(collisionNormal, 0.08);
         }
 
         // Initialize points tally from localStorage
@@ -925,17 +990,25 @@
             planetField.frustumCulled = false;
             scene.add(planetField);
 
-            // The belt occupies the gap between the fifth and sixth curriculum orbits.
-            const fifthOrbit = planetsData.find((data) => data.id === 5).radius;
-            const sixthOrbit = planetsData.find((data) => data.id === 6).radius;
+            // Keep the original belt at radius 28, between the two semesters.
             asteroidBelt = new THREE.InstancedMesh(asteroidGeometry, asteroidMaterial, 420);
-            const beltRadius = (fifthOrbit + sixthOrbit) / 2;
+            asteroidBelt.frustumCulled = false;
+            const beltRadius = 28;
             for (let i = 0; i < asteroidBelt.count; i += 1) {
                 const angle = (i / asteroidBelt.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.08;
                 const radius = beltRadius + (Math.random() - 0.5) * 1.6;
-                asteroidTransform.position.set(Math.cos(angle) * radius, (Math.random() - 0.5) * 1.2, Math.sin(angle) * radius);
-                asteroidTransform.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
-                asteroidTransform.scale.setScalar(0.45 + Math.random() * 1.1);
+                const asteroid = {
+                    angle, orbitRadius: radius, yOffset: (Math.random() - 0.5) * 1.2,
+                    scale: 0.45 + Math.random() * 1.1,
+                    rotationX: Math.random() * Math.PI, rotationY: Math.random() * Math.PI, rotationZ: Math.random() * Math.PI,
+                    position: new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius),
+                    velocity: new THREE.Vector3(), displaced: false, contact: false
+                };
+                asteroid.position.y = asteroid.yOffset;
+                beltAsteroids.push(asteroid);
+                asteroidTransform.position.copy(asteroid.position);
+                asteroidTransform.rotation.set(asteroid.rotationX, asteroid.rotationY, asteroid.rotationZ);
+                asteroidTransform.scale.setScalar(asteroid.scale);
                 asteroidTransform.updateMatrix();
                 asteroidBelt.setMatrixAt(i, asteroidTransform.matrix);
             }
@@ -1014,7 +1087,7 @@
                 }
                 
                 // Starting angles distributed
-                const startingAngle = (index * Math.PI * 2) / planetsData.length;
+                const startingAngle = (index * Math.PI * 2) / (planetsData.length - 1);
                 planetPosition.set(
                     Math.cos(startingAngle) * data.radius,
                     0,
@@ -1034,6 +1107,17 @@
                 const asteroidMeshes = [];
                 const symbolOrbiters = [];
                 let asteroidField = null;
+                let planetRing = null;
+
+                if (data.planetRing) {
+                    planetRing = new THREE.Mesh(
+                        new THREE.TorusGeometry(1.13, 0.08, 8, 48),
+                        new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.6 })
+                    );
+                    planetRing.rotation.set(Math.PI / 2.5, 0, 0.25);
+                    planetRing.position.copy(planetPosition);
+                    scene.add(planetRing);
+                }
 
                 if (data.asteroidRing) {
                     const asteroidCount = 9;
@@ -1051,6 +1135,10 @@
                             rotationY: 0,
                             spinX: 0.01 + Math.random() * 0.01,
                             spinY: 0.008 + Math.random() * 0.01,
+                            position: new THREE.Vector3(),
+                            velocity: new THREE.Vector3(),
+                            displaced: false,
+                            contact: false
                         });
                     }
                 }
@@ -1081,7 +1169,8 @@
                     data: data,
                     asteroidField: asteroidField,
                     asteroidMeshes: asteroidMeshes,
-                    symbolOrbiters: symbolOrbiters
+                    symbolOrbiters: symbolOrbiters,
+                    planetRing: planetRing
                 });
             });
             planetField.instanceMatrix.needsUpdate = true;
@@ -1114,8 +1203,11 @@
 
             // 7. Spaceship (Low-poly wedge model)
             ship = new THREE.Group();
-            
-            initShipCustomizer(ship, renderer.domElement);
+            shipModel = new THREE.Group();
+            ship.add(shipModel);
+            initShipCustomizer(shipModel, renderer.domElement);
+            shipExhaust = createShipExhaust();
+            ship.add(shipExhaust);
 
             ship.position.set(0, 0, 14); // Start just outside the Sun's landing range
             scene.add(ship);
@@ -1263,13 +1355,29 @@
             lastFrameTime = now;
             const frameScale = deltaSeconds * 60;
 
-            asteroidBelt.rotation.y += 0.00015 * frameScale;
+            beltAsteroids.forEach((asteroid, index) => {
+                if (asteroid.displaced) {
+                    advanceDisplacedAsteroid(asteroid, frameScale);
+                    asteroid.rotationX += 0.02 * frameScale;
+                    asteroid.rotationY += 0.015 * frameScale;
+                } else {
+                    asteroid.angle -= 0.00015 * frameScale;
+                    asteroid.position.set(Math.cos(asteroid.angle) * asteroid.orbitRadius, asteroid.yOffset, Math.sin(asteroid.angle) * asteroid.orbitRadius);
+                }
+                asteroidTransform.position.copy(asteroid.position);
+                asteroidTransform.rotation.set(asteroid.rotationX, asteroid.rotationY, asteroid.rotationZ);
+                asteroidTransform.scale.setScalar(asteroid.scale);
+                asteroidTransform.updateMatrix();
+                asteroidBelt.setMatrixAt(index, asteroidTransform.matrix);
+            });
+            asteroidBelt.instanceMatrix.needsUpdate = true;
             // 1. Rotate planets in orbit
             planets.forEach((p) => {
                 p.angle += p.data.speed * 0.01 * frameScale;
                 const planetX = Math.cos(p.angle) * p.data.radius;
                 const planetZ = Math.sin(p.angle) * p.data.radius;
                 p.position.set(planetX, 0, planetZ);
+                if (p.planetRing) p.planetRing.position.copy(p.position);
                 if (p.mesh) {
                     p.mesh.position.copy(p.position);
                     if (!p.data.isSun) p.mesh.rotation.y += 0.015 * frameScale;
@@ -1285,11 +1393,16 @@
                 if (p.asteroidField && p.asteroidMeshes.length > 0) {
                     p.asteroidMeshes.forEach((asteroid, index) => {
                         asteroid.angle += (0.02 + (index * 0.0007)) * frameScale;
-                        asteroidTransform.position.set(
-                            planetX + Math.cos(asteroid.angle) * asteroid.orbitRadius,
-                            asteroid.yOffset,
-                            planetZ + Math.sin(asteroid.angle) * asteroid.orbitRadius
-                        );
+                        if (asteroid.displaced) {
+                            advanceDisplacedAsteroid(asteroid, frameScale);
+                        } else {
+                            asteroid.position.set(
+                                planetX + Math.cos(asteroid.angle) * asteroid.orbitRadius,
+                                asteroid.yOffset,
+                                planetZ + Math.sin(asteroid.angle) * asteroid.orbitRadius
+                            );
+                        }
+                        asteroidTransform.position.copy(asteroid.position);
                         asteroid.rotationX += asteroid.spinX * frameScale;
                         asteroid.rotationY += asteroid.spinY * frameScale;
                         asteroidTransform.rotation.set(asteroid.rotationX, asteroid.rotationY, 0);
@@ -1332,6 +1445,7 @@
             let goBackward = Boolean(keys['s'] || keys['arrowdown'] || touchFlightActive('back'));
             let goUp = Boolean(keys[' '] || touchFlightActive('rise'));
             let goDown = Boolean(keys.shift || touchFlightActive('descend'));
+            updateShipExhaust(shipExhaust, shipModel.scale.x, goForward, now, reducedMotionQuery.matches);
 
             // Turn the ship and gently guide its momentum in the same direction.
             const turnDirection = Number(steerLeft) - Number(steerRight);
@@ -1363,8 +1477,13 @@
             }
 
             // Apply calculated vectors to player coordinates
+            shipPreviousPosition.copy(ship.position);
             ship.position.addScaledVector(shipVelocity, frameScale);
             ship.position.y = THREE.MathUtils.clamp(ship.position.y, -28, 35);
+            const shipRadius = 0.8 * shipModel.scale.x;
+            beltAsteroids.forEach((asteroid) => disruptAsteroid(asteroid, shipPreviousPosition, ship.position, shipVelocity, shipRadius));
+            planets.forEach((planet) => planet.asteroidMeshes.forEach((asteroid) =>
+                disruptAsteroid(asteroid, shipPreviousPosition, ship.position, shipVelocity, shipRadius)));
 
             // Speed HUD read-out
             if (now - lastHudUpdate >= 100) {
