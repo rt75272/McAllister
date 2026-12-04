@@ -8,7 +8,9 @@
 {% block content %}
 <div id="space" aria-label="Three-dimensional solar system flight scene"></div><main class="hud"><header class="top"><a class="back" href="{{ url_for('quest_map') }}">← Return to Quest Space</a><div class="title"><div class="eyebrow">Black Hole Portal Destination</div><h1>Solar System Flight Explorer</h1></div><div class="status">FLIGHT: <strong>FREE</strong><br><span id="picked">Earth selected</span></div></header><section class="guide"><div class="eyebrow">Flight Controls</div><h2>Explore at your own pace</h2><kbd>W</kbd>/<kbd>↑</kbd> forward &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> reverse<br><kbd>A</kbd>/<kbd>←</kbd> left &nbsp; <kbd>D</kbd>/<kbd>→</kbd> right<br><kbd>Space</kbd> rise &nbsp; <kbd>Shift</kbd> descend<br><br>Click a planet to open its facts.</section><nav id="nav" class="nav" aria-label="Choose a planet"></nav><aside class="card" aria-live="polite"><img id="image" alt=""><div class="copy"><div id="type" class="eyebrow"></div><h2 id="name"></h2><p id="lede" class="lede"></p><ul id="facts" class="facts"></ul><p id="credit" class="credit"></p><div class="actions"><button id="previous">← Previous</button><button id="next">Next →</button></div></div></aside></main>
 {% endblock %}
-{% block extra_scripts %}<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="{{ url_for('static', filename='js/ship_customizer.js') }}"></script><script>
+{% block extra_scripts %}<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="{{ url_for('static', filename='js/space/ship_customizer.js') }}"></script><script>
+// Body records contain name, type, image, description, facts, orbit radius,
+// display radius, color, and orbit speed, followed by any optional metadata.
 const bodies=[
 ['Sun','Star','https://images-assets.nasa.gov/image/PIA03149/PIA03149~orig.jpg','The Sun is the star at the center of our solar system. Its light and heat make life on Earth possible.',['It holds about 99.8% of the solar system’s mass.','It is mostly hydrogen and helium gas.','Sunlight reaches Earth in about 8 minutes.'],0,4.4,0xffb31a,0],
 ['Mercury','Rocky planet','https://images-assets.nasa.gov/image/PIA16853/PIA16853~orig.jpg','Mercury is the smallest planet and the closest planet to the Sun.',['Its year lasts only 88 Earth days.','Its cratered surface looks like our Moon.','It has almost no atmosphere to hold heat.'],8,.48,0x9d9088,.54],
@@ -19,9 +21,156 @@ const bodies=[
 ['Saturn','Gas giant','https://images-assets.nasa.gov/image/PIA11141/PIA11141~orig.jpg','Saturn is famous for its bright rings of ice and rock.',['Its rings are countless tiny orbiting pieces.','Saturn is less dense than water.','Titan is its largest moon and has a thick atmosphere.'],31,2.15,0xd9bd7d,.1,true],
 ['Uranus','Ice giant','https://images-assets.nasa.gov/image/PIA18182/PIA18182~orig.jpg','Uranus is an ice giant that spins on its side.',['It is tipped about 98 degrees.','Methane gas makes it blue-green.','Its seasons can last more than 20 Earth years.'],37,1.38,0x63c9db,.07],
 ['Neptune','Ice giant','https://images-assets.nasa.gov/image/PIA01492/PIA01492~orig.jpg','Neptune is the farthest major planet from the Sun.',['Its winds can exceed 1,200 miles per hour.','Methane makes it appear deep blue.','One Neptune year lasts about 165 Earth years.'],43,1.32,0x2658c8,.055]];
-const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,220),renderer=new THREE.WebGLRenderer({antialias:true}),rig=new THREE.Object3D(),ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),keys={},objects=[],clickables=[];renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.querySelector('#space').append(renderer.domElement);scene.background=new THREE.Color(0x020817);scene.fog=new THREE.FogExp2(0x020817,.009);rig.position.set(0,7,58);rig.add(camera);scene.add(rig,new THREE.AmbientLight(0x42567d,1.5));const light=new THREE.PointLight(0xffe4a3,2.6,115);scene.add(light);const stars=new Float32Array(6300);for(let i=0;i<stars.length;i++)stars[i]=(Math.random()-.5)*280;const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(stars,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xc7e6ff,size:.16})));
-function orbit(r){const p=[];for(let i=0;i<97;i++){const a=i/96*Math.PI*2;p.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r))}scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p),new THREE.LineBasicMaterial({color:0x1d4b72,transparent:true,opacity:.5})))}bodies.forEach((b,i)=>{if(b[5])orbit(b[5]);const h=new THREE.Object3D(),m=new THREE.Mesh(b[5]?new THREE.SphereGeometry(b[6],28,22):new THREE.SphereGeometry(b[6],28,22),i===0?new THREE.MeshBasicMaterial({color:b[7]}):new THREE.MeshStandardMaterial({color:b[7],roughness:.72}));h.userData={i,a:i*.77+.3};m.userData={i};h.add(m);if(b[8]===true){const ring=new THREE.Mesh(new THREE.RingGeometry(b[6]*1.35,b[6]*2.05,64),new THREE.MeshBasicMaterial({color:0xe7cf94,side:THREE.DoubleSide,transparent:true,opacity:.8}));ring.rotation.x=Math.PI*.43;h.add(ring)}scene.add(h);objects.push({h,m});clickables.push(m)});
-let active=3;const nav=document.querySelector('#nav');function select(i){active=(i+bodies.length)%bodies.length;const b=bodies[active];document.querySelectorAll('[data-i]').forEach(x=>x.setAttribute('aria-current',+x.dataset.i===active));image.src=b[2];image.alt=`NASA image of ${b[0]}`;type.textContent=b[1];name.textContent=b[0];lede.textContent=b[3];facts.innerHTML=b[4].map(x=>`<li>${x}</li>`).join('');credit.textContent='Image: NASA';picked.textContent=`${b[0]} selected`;objects.forEach((x,j)=>{if(x.m.material.emissive)x.m.material.emissive.setHex(j===active?0x164e63:0)})}bodies.forEach((b,i)=>{const q=document.createElement('button');q.textContent=b[0];q.dataset.i=i;q.onclick=()=>select(i);nav.append(q)});previous.onclick=()=>select(active-1);next.onclick=()=>select(active+1);addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);renderer.domElement.addEventListener('click',e=>{const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(clickables)[0];if(hit)select(hit.object.userData.i)});addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});const clock=new THREE.Clock(),shipVelocity=new THREE.Vector3(),forwardAxis=new THREE.Vector3(0,0,-1),backwardAxis=new THREE.Vector3(0,0,1),upAxis=new THREE.Vector3(0,1,0);let shipRotationY=0;const maxSpeed=.25,acceleration=.005,drag=.98,rotationSpeed=.04;function go(){requestAnimationFrame(go);const d=Math.min(clock.getDelta(),.05),steerLeft=keys.a||keys.arrowleft,steerRight=keys.d||keys.arrowright,goForward=keys.w||keys.arrowup,goBackward=keys.s||keys.arrowdown;if(steerLeft)shipRotationY+=rotationSpeed;if(steerRight)shipRotationY-=rotationSpeed;rig.rotation.y=shipRotationY;if(goForward)shipVelocity.addScaledVector(forwardAxis.clone().applyAxisAngle(upAxis,shipRotationY),acceleration);else if(goBackward)shipVelocity.addScaledVector(backwardAxis.clone().applyAxisAngle(upAxis,shipRotationY),acceleration*.5);if(keys[' '])shipVelocity.y+=acceleration;if(keys.shift)shipVelocity.y-=acceleration;shipVelocity.multiplyScalar(drag);if(shipVelocity.length()>maxSpeed)shipVelocity.setLength(maxSpeed);rig.position.add(shipVelocity);rig.position.y=THREE.MathUtils.clamp(rig.position.y,-28,35);objects.forEach((o,i)=>{const b=bodies[i];if(b[5]){o.h.userData.a+=b[8]===true?.1*d:b[8]*d;o.h.position.set(Math.cos(o.h.userData.a)*b[5],0,Math.sin(o.h.userData.a)*b[5])}o.m.rotation.y+=d*(i?.4:.16)});renderer.render(scene,camera)}select(active);go();
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, .1, 220);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+const rig = new THREE.Object3D();
+const ray = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+const keys = {};
+const objects = [];
+const clickables = [];
+
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+document.querySelector('#space').append(renderer.domElement);
+scene.background = new THREE.Color(0x020817);
+scene.fog = new THREE.FogExp2(0x020817, .009);
+rig.position.set(0, 7, 58);
+rig.add(camera);
+scene.add(rig, new THREE.AmbientLight(0x42567d, 1.5));
+const light = new THREE.PointLight(0xffe4a3, 2.6, 115);
+scene.add(light);
+
+const stars = new Float32Array(6300);
+for (let i = 0; i < stars.length; i++) stars[i] = (Math.random() - .5) * 280;
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(stars, 3));
+scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xc7e6ff, size: .16 })));
+
+function orbit(radius) {
+    const points = [];
+    for (let i = 0; i < 97; i++) {
+        const angle = i / 96 * Math.PI * 2;
+        points.push(new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius));
+    }
+    scene.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(points),
+        new THREE.LineBasicMaterial({ color: 0x1d4b72, transparent: true, opacity: .5 })
+    ));
+}
+
+bodies.forEach((body, index) => {
+    const [, , , , , orbitRadius, radius, color, orbitSpeedOrRings] = body;
+    if (orbitRadius) orbit(orbitRadius);
+    const holder = new THREE.Object3D();
+    const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 28, 22),
+        index === 0
+            ? new THREE.MeshBasicMaterial({ color })
+            : new THREE.MeshStandardMaterial({ color, roughness: .72 })
+    );
+    holder.userData = { i: index, a: index * .77 + .3 };
+    mesh.userData = { i: index };
+    holder.add(mesh);
+    if (orbitSpeedOrRings === true) {
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(radius * 1.35, radius * 2.05, 64),
+            new THREE.MeshBasicMaterial({ color: 0xe7cf94, side: THREE.DoubleSide, transparent: true, opacity: .8 })
+        );
+        ring.rotation.x = Math.PI * .43;
+        holder.add(ring);
+    }
+    scene.add(holder);
+    objects.push({ h: holder, m: mesh });
+    clickables.push(mesh);
+});
+let active = 3;
+const nav = document.querySelector('#nav');
+
+function select(index) {
+    active = (index + bodies.length) % bodies.length;
+    const [bodyName, bodyType, imageUrl, description, bodyFacts] = bodies[active];
+    document.querySelectorAll('[data-i]').forEach(button =>
+        button.setAttribute('aria-current', +button.dataset.i === active)
+    );
+    image.src = imageUrl;
+    image.alt = `NASA image of ${bodyName}`;
+    type.textContent = bodyType;
+    name.textContent = bodyName;
+    lede.textContent = description;
+    facts.innerHTML = bodyFacts.map(fact => `<li>${fact}</li>`).join('');
+    credit.textContent = 'Image: NASA';
+    picked.textContent = `${bodyName} selected`;
+    objects.forEach((object, index) => {
+        if (object.m.material.emissive) object.m.material.emissive.setHex(index === active ? 0x164e63 : 0);
+    });
+}
+
+bodies.forEach((body, index) => {
+    const button = document.createElement('button');
+    button.textContent = body[0];
+    button.dataset.i = index;
+    button.onclick = () => select(index);
+    nav.append(button);
+});
+previous.onclick = () => select(active - 1);
+next.onclick = () => select(active + 1);
+
+addEventListener('keydown', event => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
+    keys[event.key.toLowerCase()] = true;
+});
+addEventListener('keyup', event => { keys[event.key.toLowerCase()] = false; });
+renderer.domElement.addEventListener('click', event => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    const hit = ray.intersectObjects(clickables)[0];
+    if (hit) select(hit.object.userData.i);
+});
+addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+const shipVelocity = new THREE.Vector3();
+const forwardAxis = new THREE.Vector3(0, 0, -1);
+const backwardAxis = new THREE.Vector3(0, 0, 1);
+const upAxis = new THREE.Vector3(0, 1, 0);
+let shipRotationY = 0;
+const maxSpeed = .25, acceleration = .005, drag = .98, rotationSpeed = .04;
+
+function go() {
+    requestAnimationFrame(go);
+    const delta = Math.min(clock.getDelta(), .05);
+    const steerLeft = keys.a || keys.arrowleft, steerRight = keys.d || keys.arrowright;
+    const goForward = keys.w || keys.arrowup, goBackward = keys.s || keys.arrowdown;
+    if (steerLeft) shipRotationY += rotationSpeed;
+    if (steerRight) shipRotationY -= rotationSpeed;
+    rig.rotation.y = shipRotationY;
+    if (goForward) shipVelocity.addScaledVector(forwardAxis.clone().applyAxisAngle(upAxis, shipRotationY), acceleration);
+    else if (goBackward) shipVelocity.addScaledVector(backwardAxis.clone().applyAxisAngle(upAxis, shipRotationY), acceleration * .5);
+    if (keys[' ']) shipVelocity.y += acceleration;
+    if (keys.shift) shipVelocity.y -= acceleration;
+    shipVelocity.multiplyScalar(drag);
+    if (shipVelocity.length() > maxSpeed) shipVelocity.setLength(maxSpeed);
+    rig.position.add(shipVelocity);
+    rig.position.y = THREE.MathUtils.clamp(rig.position.y, -28, 35);
+    objects.forEach((object, index) => {
+        const [, , , , , orbitRadius, , , orbitSpeedOrRings] = bodies[index];
+        if (orbitRadius) {
+            object.h.userData.a += orbitSpeedOrRings === true ? .1 * delta : orbitSpeedOrRings * delta;
+            object.h.position.set(Math.cos(object.h.userData.a) * orbitRadius, 0, Math.sin(object.h.userData.a) * orbitRadius);
+        }
+        object.m.rotation.y += delta * (index ? .4 : .16);
+    });
+    renderer.render(scene, camera);
+}
+select(active);
+go();
 </script><script>
 window.addEventListener('keydown', (event) => {
 	if (event.key.toLowerCase() === 'r') {

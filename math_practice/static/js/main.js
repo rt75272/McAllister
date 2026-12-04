@@ -89,6 +89,9 @@ document.addEventListener('DOMContentLoaded', function() {
             // Update previous question display
             if (data.previous_question) {
                 updatePreviousQuestion(data.previous_question);
+                if (data.previous_question.was_correct && window.submitLeaderboardScore) {
+                    window.submitLeaderboardScore(1, 'math-practice');
+                }
             }
             
             // Update progression map

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const maze = require('../static/js/starlight_maze_engine.js');
+const maze = require('../static/js/games/starlight_maze_engine.js');
 
 function path(start, target) {
     const queue = [{ x: start.x, y: start.y, moves: [] }];

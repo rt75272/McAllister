@@ -158,7 +158,10 @@
             feedback.textContent = 'Not quite. Try a hint and check your answer.';
             return;
         }
-        if (change(() => game.earn(), 10)) feedback.textContent = 'Correct! You earned 10 Hub coins and a relic piece. Place it on the board.';
+        if (change(() => game.earn(), 10)) {
+            feedback.textContent = 'Correct! You earned 10 Hub coins and a relic piece. Place it on the board.';
+            if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'star-bridge');
+        }
     });
     el('bridge-hint').addEventListener('click', () => {
         const question = game.snapshot().question;

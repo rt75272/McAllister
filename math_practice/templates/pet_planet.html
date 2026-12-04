@@ -50,6 +50,7 @@
             <li><strong>Explore:</strong> Walk in the meadow, collect gems, or play a mini-game.</li>
             <li><strong>Make friends:</strong> Get a free bot or choose to join live players.</li>
             <li><strong>Customize:</strong> Design a pet in the studio and use coins for gear in the shop.</li>
+            <li><strong>Train:</strong> Teach your companion a trick routine and earn a daily reward.</li>
         </ol>
         <button type="button" id="start-meadow">Play in the meadow</button>
     </details>
@@ -115,6 +116,17 @@
             <button type="button" id="studio-save" disabled>Save companion</button>
         </div>
         <p id="studio-status" role="status" aria-live="polite">Loading companion studio...</p>
+        <section class="meadow-settings" aria-labelledby="trick-training-title">
+            <h3 id="trick-training-title">Companion trick training</h3>
+            <p>Follow three cues with your customized companion. Complete a routine for 5 coins and 1 prize ticket once per UTC day.</p>
+            <button type="button" id="trick-start">Start trick routine</button>
+            <div class="studio-actions" aria-label="Companion tricks">
+                <button type="button" data-trick="dance" disabled>Dance</button>
+                <button type="button" data-trick="sleep" disabled>Sleep</button>
+                <button type="button" data-trick="idle" disabled>Wake up</button>
+            </div>
+            <p id="trick-status" role="status" aria-live="polite">Start a routine to play.</p>
+        </section>
     </section>
     </div>
     <div id="studio-view-meadow" class="studio-view" hidden>
@@ -198,7 +210,7 @@
         </div>
         <section class="meadow-settings" aria-labelledby="meadow-games-heading">
             <h3 id="meadow-games-heading">Meadow mini-games</h3>
-            <p>Walk into the glowing markers. Games are just for fun and do not change your coins or share scores.</p>
+            <p>Walk into the glowing markers. Finish Star Hunt for 7 coins or Meadow Dash for 8 coins, plus 1 prize ticket per game each UTC day. Scores are saved to the leaderboard.</p>
             <button type="button" id="meadow-game-stars">Star Hunt</button>
             <button type="button" id="meadow-game-dash">Meadow Dash</button>
             <button type="button" id="meadow-game-stop" disabled>Stop game</button>
@@ -243,7 +255,7 @@
     <section id="pet-playground" class="planet-panel playground-panel" aria-labelledby="playground-title">
         <p class="eyebrow">Meadow games · Free to play</p>
         <h2 id="playground-title" tabindex="-1">Pet playground</h2>
-        <p>Pick any pet above, then play together! These games are just for fun: they don't spend coins or change shared pet stats, and progress lasts only while this page is open.</p>
+        <p>Pick any pet above, then play together! Finish Toy Hunt for 5 coins or Follow the Paw for 6 coins, plus 1 prize ticket per game each UTC day. These games do not change shared pet stats.</p>
         <p id="playground-pet" class="playground-companion">Choose a meadow pet to unlock the playground.</p>
         <div class="game-choices" aria-label="Choose a playground game">
             <button type="button" id="start-hunt" disabled>🔎 Toy Hunt</button>
@@ -268,6 +280,17 @@
             <p>Try any item in the studio before buying it with your account coins. Unit milestones use progress saved in this browser.</p>
             <div id="companion-shop" class="studio-actions"></div>
             <p id="companion-shop-status" role="status" aria-live="polite"></p>
+            <section class="meadow-settings" aria-labelledby="prize-shop-heading">
+                <h3 id="prize-shop-heading">Prize ticket exchange</h3>
+                <p>Earn 1 ticket with each daily game reward. Exchange {{ prize_ticket_cost }} tickets for companion gear, then equip it in Customize My Animal.</p>
+                <p>Prize tickets: <strong id="prize-ticket-balance">Loading...</strong></p>
+                <div id="prize-shop" class="studio-actions">
+                    {% for key, name in prize_gear.items() %}
+                    <button type="button" data-prize-item="{{ key }}" disabled>{{ name }} · {{ prize_ticket_cost }} tickets</button>
+                    {% endfor %}
+                </div>
+                <p id="prize-shop-status" role="status" aria-live="polite">Loading prizes...</p>
+            </section>
             <h3>Earn math coins</h3>
             <p>Solve a question to earn 5 account coins.</p>
             <button type="button" id="studio-math-new">Get a question</button>
@@ -314,9 +337,10 @@
     })();
 </script>
 {% if current_account_name %}
-<script src="{{ url_for('static', filename='js/pet_studio_models.js') }}"></script>
-<script src="{{ url_for('static', filename='js/pet_studio.js') }}"></script>
-<script src="{{ url_for('static', filename='js/pet_playground.js') }}"></script>
-<script src="{{ url_for('static', filename='js/pet_planet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pet/pet_studio_models.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pet/pet_studio.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pet/pet_playground.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pet/pet_planet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pet/pet_rewards.js') }}"></script>
 {% endif %}
 {% endblock %}

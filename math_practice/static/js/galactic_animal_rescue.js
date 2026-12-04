@@ -454,6 +454,7 @@
     /* ---------- Flow ---------- */
     function goTo(id) {
         state.stage = id;
+        if (id === 'victory' && window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'galactic-animal-rescue');
         state.answered = false;
         state.problem = null;
         state.symbolDone = false;

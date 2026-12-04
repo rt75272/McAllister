@@ -529,6 +529,7 @@ document.querySelectorAll('.calculator-toggle, #calculatorPopup').forEach((calcu
         const feedback = document.getElementById('answerFeedback');
         const parsed = /^-?\d+(?:\.\d{1,2})?$/.test(normalized) ? Math.round(Number(normalized) * 100) : NaN;
         if (parsed === match.question.answer) {
+            if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'decimal-life');
             activePlayer().cents = match.question.answer;
             match.question.solved = true;
             feedback.textContent = `Correct. New balance: ${formatMoney(activePlayer().cents)}.`;

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '../static/js/pet_studio.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../static/js/pet/pet_studio.js'), 'utf8');
 
 test('Pet Planet opens the meadow for signed-in visitors and the welcome for guests', () => {
     const template = fs.readFileSync(path.join(__dirname, '../templates/pet_planet.html'), 'utf8');
@@ -220,6 +220,7 @@ test('in-game bot dialog shares settings and returns them when closed', () => {
 });
 
 test('meadow games require checkpoints in order and end when time runs out', () => {
+    const rewards = [];
     const nodes = {
         'meadow-game-clock': {}, 'meadow-game-status': {}, 'meadow-game-stop': {}, 'meadow-fullscreen-stop': {}
     };
@@ -227,6 +228,7 @@ test('meadow games require checkpoints in order and end when time runs out', () 
         constructor() { this.position = { set(x, y, z) { Object.assign(this, { x, y, z }); } }; this.rotation = {}; this.visible = true; }
     }
     const context = {
+        window: { submitLeaderboardScore(score, key) { rewards.push([score, key]); } },
         document: { getElementById: id => nodes[id] },
         meadowScene: { add() {}, remove() {} },
         explorer: { position: { x: 9, z: -7 } },
@@ -251,7 +253,9 @@ test('meadow games require checkpoints in order and end when time runs out', () 
     assert.equal(context.meadowGame, null);
     assert.equal(nodes['meadow-fullscreen-stop'].disabled, true);
     assert.match(nodes['meadow-game-status'].textContent, /finished/);
+    assert.deepEqual(rewards, [[1, 'pet-meadow-dash']]);
     vm.runInNewContext("startMeadowGame('stars'); updateMeadowGame(61000)", context);
     assert.equal(context.meadowGame, null);
     assert.match(nodes['meadow-game-status'].textContent, /Time is up/);
+    assert.equal(rewards.length, 1);
 });

@@ -57,6 +57,7 @@ class FakeCursor:
                     'favorite_planet': 'not_set',
                     'favorite_pet': 'not_set',
                     'coin_balance': coin_balance,
+                    'prize_tickets': 0,
                     'last_daily_bonus_date': now.date(),
                     'created_at': now,
                     'last_login_at': now,
@@ -82,6 +83,20 @@ class FakeCursor:
                         account['coin_balance'] += bonus
                     account['last_daily_bonus_date'] = today
                     account['last_login_at'] = datetime.now(timezone.utc)
+        elif normalized.startswith('SELECT COIN_BALANCE, PRIZE_TICKETS FROM LEARNING_ACCOUNTS'):
+            account = next(
+                (item for item in self.database.accounts.values() if item['id'] == params[0]),
+                None,
+            )
+            if account:
+                self.result = (account['coin_balance'], account['prize_tickets'])
+        elif normalized.startswith('SELECT PRIZE_TICKETS FROM LEARNING_ACCOUNTS'):
+            account = next(
+                (item for item in self.database.accounts.values() if item['id'] == params[0]),
+                None,
+            )
+            if account:
+                self.result = (account['prize_tickets'],)
         elif normalized.startswith('SELECT COIN_BALANCE FROM LEARNING_ACCOUNTS'):
             account = next(
                 (item for item in self.database.accounts.values() if item['id'] == params[0]),
@@ -105,6 +120,13 @@ class FakeCursor:
             for account in self.database.accounts.values():
                 if account['id'] == account_id:
                     account['coin_balance'] += amount
+                    if 'PRIZE_TICKETS = PRIZE_TICKETS + 1' in normalized:
+                        account['prize_tickets'] += 1
+        elif normalized.startswith('UPDATE LEARNING_ACCOUNTS SET PRIZE_TICKETS = PRIZE_TICKETS -'):
+            amount, account_id = params
+            for account in self.database.accounts.values():
+                if account['id'] == account_id:
+                    account['prize_tickets'] -= amount
         elif normalized.startswith('INSERT INTO ACCOUNT_CHARACTER_INVENTORY'):
             if len(params) == 3:
                 account_id, item_key, is_equipped = params
@@ -536,6 +558,8 @@ def test_account_lifecycle_and_math_progress_are_private_and_persisted():
         assert b'window.learningAccountContext' in game_page.data
         assert b'"gameKey": "math-blast"' in game_page.data
         assert b'leaderboard_tracking.js' in game_page.data
+        assert b'"gameKey": "math-adventure"' in client.get('/math_adventure').data
+        assert b'"gameKey": "grand-finale"' in client.get('/grand-finale-planet').data
 
         profile_update = client.post(
             '/account/profile',
@@ -765,6 +789,40 @@ def test_leaderboard_score_requires_login_csrf_and_valid_game():
         assert len(database.scores) == 1
         assert database.scores[0]['score'] == 10
         assert database.accounts['board tester']['coin_balance'] == 30
+
+
+def test_game_rewards_and_prize_redemption_are_account_bound():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        player = app_module.app.test_client()
+        other = app_module.app.test_client()
+        register_test_account(player, 'Prize Player')
+        register_test_account(other, 'Other Player')
+        token = csrf_token(player)
+        def score(game):
+            return player.post('/api/leaderboards/scores', data={
+                'csrf_token': token, 'game_key': game, 'score': 1,
+            })
+        first = score('pet-meadow-dash')
+        assert first.json['coins_awarded'] == 8
+        assert first.json['tickets_awarded'] == 1
+        duplicate = score('pet-meadow-dash')
+        assert duplicate.json['coins_awarded'] == 0
+        assert duplicate.json['tickets_awarded'] == 0
+        assert score('pet-toy-hunt').json['coins_awarded'] == 5
+        assert score('pet-follow-paw').json['coins_awarded'] == 6
+        payload = {'csrf_token': token, 'item_key': 'pet-star-visor'}
+        assert player.post('/api/account/character/prize', data={**payload, 'csrf_token': 'bad'}).status_code == 400
+        assert player.post('/api/account/character/prize', data={**payload, 'item_key': 'invalid'}).status_code == 400
+        assert other.post('/api/account/character/prize', data={
+            'csrf_token': csrf_token(other), 'item_key': 'pet-star-visor',
+        }).status_code == 400
+        redeemed = player.post('/api/account/character/prize', data=payload)
+        assert redeemed.status_code == 200
+        assert redeemed.json['prize_tickets'] == 0
+        assert 'pet-star-visor' in redeemed.json['owned']['gear']
+        assert player.post('/api/account/character/prize', data=payload).status_code == 409
+        assert player.get('/api/account/character').json['prize_tickets'] == 0
 
 
 def test_public_profiles_are_opt_in_and_require_login():
@@ -1192,7 +1250,18 @@ def test_pet_playground_is_available_to_signed_in_visitors():
     assert page.status_code == 200
     assert b'Toy Hunt' in page.data
     assert b'Follow the Paw' in page.data
-    assert b'pet_playground.js' in page.data
+    scripts = [
+        '/static/js/pet/pet_studio_models.js',
+        '/static/js/pet/pet_studio.js',
+        '/static/js/pet/pet_playground.js',
+        '/static/js/pet/pet_planet.js',
+        '/static/js/pet/pet_rewards.js',
+    ]
+    html = page.get_data(as_text=True)
+    positions = [html.index(script) for script in scripts]
+    assert positions == sorted(positions)
+    for script in scripts:
+        assert client.get(script).status_code == 200
 
 
 def test_signup_and_daily_login_coin_bonuses_are_once_per_day():

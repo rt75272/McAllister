@@ -614,7 +614,9 @@
             marker.model.visible = false;
             meadowGame.found++;
             if (meadowGame.found === meadowGame.markers.length) {
+                const gameKey = meadowGame.type === 'stars' ? 'pet-star-hunt' : 'pet-meadow-dash';
                 stopMeadowGame('You finished! Great exploring!');
+                if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, gameKey);
                 return;
             }
             if (meadowGame.type === 'dash') meadowGame.markers[meadowGame.found].model.visible = true;

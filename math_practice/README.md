@@ -37,7 +37,7 @@ A comprehensive web-based learning and practice platform featuring interactive m
 
 ### 👤 Learner Accounts
 - **Sign up, log in, and log out** - Create an account with a unique name and password (no email required); passwords are salted and hashed, and account sessions use HTTP-only cookies. Account controls are available throughout the Flask site, and signing in returns to the page where it was started. Sessions expire 14 days after their last update; HTTPS is required for secure cookies in the Render deployment.
-- **Account coin wallet** - New accounts receive 25 coins, and the first sign-in each UTC day earns 10 more. Quest Map topic completions, the first saved score for each tracked game per UTC day, meadow gems, and correctly answered companion-studio math questions also award coins.
+- **Account coin wallet and prizes** - New accounts receive 25 coins, and the first sign-in each UTC day earns 10 more. Participating games award their fixed coin bonus and one prize ticket on the first recorded result per game per UTC day; most award 5 coins, while Pet Planet and adventure games offer 5–10. Trade three tickets for companion gear in the Pet Planet shop, or spend coins there. Quest Map topic completions, meadow gems, and correctly answered companion-studio math questions also award coins. Game results are reported by the browser, not independently verified; Dino and Pinball are hosted elsewhere and use a self-reported claim button after play.
 - **Persistent companion customization** - Spend account coins in Pet Planet & Companion Studio on companion gear and pets. Purchases and saved companion choices follow the learner account across devices.
 - **My Account dashboard** - View profile details, recent sign-ins, and saved Math Practice answer counts, accuracy, difficulty, and recent results.
 - **Persistent progress** - Signed-in Math Practice ability and answer history are saved in PostgreSQL via `DATABASE_URL`.
@@ -62,8 +62,8 @@ A comprehensive web-based learning and practice platform featuring interactive m
 - **Pet Planet & Companion Studio** - One Quest Map destination includes adopted-pet activities, a 3D companion wardrobe, the companion gear shop, and a walkable section meadow. Signed-in visitors start in the meadow and can select **Customize My Animal** to open the wardrobe; guests can sign in or register and return directly to Pet Planet. Signed-in learners save a separate customized companion to their account and can preview and purchase its gear with the existing account wallet. Sections are self-selected and not private; shared companion designs are anonymous. The original adopted pets and their care statistics remain separate. Unit milestones use progress saved in the current browser, not verified account progress. A server-checked math question awards five account coins once per question; optional read-aloud is available for that question when supported by the browser. The former Pet Land link opens the companion shop.
   Customize a cat, dog, gecko, rabbit, or axolotl with colors, facial features, proportions, animations, and owned hats, eyewear, clothing, or mutations. Try gear before buying; save the companion to share its appearance in the meadow. The existing adopted-pet activities and Toy Hunt and Follow the Paw games remain available.
   Explore as a detailed astronaut with an articulated suit, helmet, visor, and backpack. Choose suit color, walking speed, camera distance and view, graphics quality, and reduced motion for the current page session. The meadow uses a large viewport and offers full-screen play where supported. Walk with WASD or the on-screen controls, drag to look around, and press E near a companion to wave. Six collectible gems each add one coin to the account wallet once per database server day; refresh the gem trail after a new day begins. The browser detects proximity, while the server enforces the daily reward limit. The low graphics setting lowers render resolution and disables shadows. WebGL may use the device's graphics hardware when available.
-  The Start Here guide links directly to the meadow, and the in-game **How to play** button explains movement, gems, mini-games, bots, and the shop. Star Hunt and Meadow Dash can be started or stopped from the game controls.
-  The opt-in live meadow shares only the first account-name component, chosen section, suit color, position, and wave gesture with other signed-in participants in that self-selected section. Sections are not private and a first name can still identify a student; this feature alone does not establish FERPA compliance. There is no chat. Sharing stops when leaving the view or hiding the page; inactive entries are hidden after 45 seconds and removed on the next presence request. Star Hunt and Meadow Dash are solo in-world mini-games; scores and progress are not saved or shared.
+  The Start Here guide links directly to the meadow, and the in-game **How to play** button explains movement, gems, mini-games, bots, and the shop. Complete Star Hunt, Meadow Dash, Toy Hunt, Follow the Paw, or the new companion trick routine for a daily game reward. In the shop, exchange earned prize tickets for gear and equip it on your companion in the studio.
+  The opt-in live meadow shares only the first account-name component, chosen section, suit color, position, and wave gesture with other signed-in participants in that self-selected section. Sections are not private and a first name can still identify a student; this feature alone does not establish FERPA compliance. There is no chat. Sharing stops when leaving the view or hiding the page; inactive entries are hidden after 45 seconds and removed on the next presence request. Star Hunt and Meadow Dash are solo in-world mini-games; completed games can save an account leaderboard result and daily reward.
   In Shared Meadow, choose **Create and customize a bot companion** or select **Get a bot** on the game screen, including full screen. Pick a preset name, species, color, and follow or explore behavior, then select **Create bot**. Use **Customize bot** on the game screen to make changes later. Click the bot or wave nearby to interact. It is simulated locally, is not shared with live players, and lasts only until the page is reloaded or the bot is removed.
 - **Planet Polus** - An original space-crew avatar creator and classroom reward picker. Customize body and face shapes, visor color, expressions, eyes, glasses, hats, clothing and colors, play with your explorer, and edit saved characters without losing passes. Roster entries and assignment passes are stored only in this browser on this device, not in learner accounts or a shared database. Use the same device/browser for student entry and the teacher picker; clearing browser data removes the roster. Teacher mode is a convenience toggle, not authentication, so anyone using the browser can change its records. Enter only a first name and last initial.
 - **Planet Polus Paint Studio** - One student workspace for customizing space explorers, painting them, and using the section spinner. Select a saved explorer from Planet Polus, customize a new design, or paint it directly on the canvas; saved customizations are shared with the first Planet Polus page. Studio PNG rosters and picked turns remain separate from Planet Polus rewards and stay in this browser on this device. Clearing browser data removes them. Teacher mode is not password-protected. Enter only a first name and last initial.
@@ -73,7 +73,7 @@ A comprehensive web-based learning and practice platform featuring interactive m
 - **Grand Finale** - 3-day end-of-year math celebration slideshow with interactive mini-games.
 
 ### 🕹️ Arcade Hub
-- **Starlight Maze** - Collect crystals in an original maze while avoiding drones. Use arrows/WASD, on-screen buttons, or swipe; shield crystals temporarily let you tag drones. Scores are for the current game only and do not award account coins.
+- **Starlight Maze** - Collect crystals in an original maze while avoiding drones. Use arrows/WASD, on-screen buttons, or swipe; shield crystals temporarily let you tag drones. A recorded score earns the daily game reward.
 - **Dino Arcade** - Astronaut space runner jumping over planetary debris.
 - **Snake Arcade** - Classic retro snake arcade game with arithmetic checkpoints.
 - **Pong Arcade** - Paddle reflex arcade challenge.
@@ -142,10 +142,31 @@ math_practice/
     │   ├── planet_backgrounds/         # Illustrated planet backdrop art.
     │   └── screenshots/                # UI screenshots and captures.
     ├── js/                             # Game logic scripts and interactive modules.
-    │   └── ship_customizer.js          # Shared ship builder + customization panel.
+    │   ├── games/                      # Fable Quest, Star-Bridge and Starlight Maze.
+    │   ├── pet/                        # Pet Planet, playground, studio and rewards.
+    │   └── space/                      # Shared ship customization and planet visuals.
     ├── models/                         # 3D WebGL asset models.
     └── pdfs/                           # Printable learning worksheets.
 ```
+
+### Contributor guide
+
+- Flask routes, account APIs, reward rules, and database setup live in `app.py`.
+  Templates are in `templates/`, and their browser code and styles are under
+  `static/`. Some older pages keep their JavaScript inside the template.
+- Pet Planet loads `static/js/pet/pet_studio_models.js` before the studio,
+  playground, adopted-pet, and reward scripts. Keep that order when changing the
+  page: the scripts share browser globals and account-update events.
+- The game engine scripts in `static/js/games/` load before their page
+  controllers. `static/js/space/` contains the shared flight visuals.
+- `leaderboard_tracking.js` reports supported game scores to the Flask API.
+  The account wallet and prize tickets are persisted in PostgreSQL; individual
+  games may also maintain separate browser-local progress and currencies.
+- `math_learning_platform/` is a separate React application, and
+  `quest_logs_backend/` is a separate telemetry service. Their dependencies and
+  deployment are independent of the Flask app.
+- Add tests in `tests/` alongside the relevant feature. Run the Python and Node
+  suites below; browser and PostgreSQL integration checks may also be needed.
 
 ## 🎯 How the Progressive System Works
 
@@ -230,12 +251,6 @@ node --test tests/*.js
 The application is configured for deployment with Gunicorn:
 ```bash
 gunicorn app:app
-```
-
-The app is configured for deployment with Gunicorn:
-
-```bash
-uv run gunicorn app:app
 ```
 
 For Render, configure `DATABASE_URL` to the PostgreSQL database connection string and set a strong, persistent `SECRET_KEY` environment variable. Other deployments must also use the same persistent `SECRET_KEY` across all workers and restarts; otherwise sessions will be lost. Account tables are created automatically when account features are used. Store the database in managed PostgreSQL rather than relying on an application disk for database persistence.

@@ -58,7 +58,7 @@ test('volcanic planet builds a fractured high-resolution crust over animated mag
         }; } };
     } };
     const context = { window: {}, THREE, document };
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../static/js/volcanic_planet.js'), 'utf8'), context);
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../static/js/space/volcanic_planet.js'), 'utf8'), context);
     const planet = context.window.VolcanicPlanet.create(2);
     const [core, , crust, ...rest] = planet.children;
     assert.equal(core.geometry.parameters.radius, 1.92);
@@ -81,7 +81,7 @@ test('volcanic planet builds a fractured high-resolution crust over animated mag
 });
 
 test('volcanic glow and rising particles respect reduced motion', () => {
-    const source = fs.readFileSync(path.join(__dirname, '../static/js/volcanic_planet.js'), 'utf8');
+    const source = fs.readFileSync(path.join(__dirname, '../static/js/space/volcanic_planet.js'), 'utf8');
     const context = { window: {} };
     vm.runInNewContext(source, context);
     function particles() {

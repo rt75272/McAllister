@@ -29,6 +29,7 @@ class LocalAssets(HTMLParser):
     '/quest-map', '/math-games', '/math-practice', '/math_adventure', '/galactic-animal-rescue',
     '/expression-comparison', '/earth-science-planet', '/ela-games',
     '/game-planet', '/pet-planet', '/about', '/semester-1/planet-6', '/dnd-planet',
+    '/solar-system', '/fable-quest', '/starlight-maze',
     '/planet6-song-studio.html', '/star-bridge-puzzle-quest.html', '/planet-polus-studio.html', '/planet-polus',
     *[f'/quest-map/planet/{planet}' for planet in range(1, 11)],
 ])
@@ -181,7 +182,7 @@ def test_site_sources_only_offer_requested_math_read_aloud():
     for source in sources:
         text = source.read_text(encoding='utf-8')
         assert not playback.search(text), str(source)
-        if source not in {root / 'static/js/pet_studio.js', root / 'templates/dnd_planet.html', root / 'static/js/star_bridge_page.js'}:
+        if source not in {root / 'static/js/pet/pet_studio.js', root / 'templates/dnd_planet.html', root / 'static/js/games/star_bridge_page.js'}:
             assert not re.search(r'\b(?:speechSynthesis|SpeechSynthesisUtterance)\b', text), str(source)
 
     client = app.test_client()

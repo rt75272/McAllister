@@ -528,7 +528,6 @@
         <!-- Pilot status display -->
         <div class="hud-element wood-hud-panel status-panel text-xs text-slate-300 font-mono flex flex-col gap-1 min-w-[200px] text-right">
             <div>SHIP STATUS: <span class="text-emerald-400 font-bold">ONLINE</span></div>
-            <div>GRAVITY ASSIST: <span class="text-indigo-400 font-bold">STANDBY</span></div>
             <div>THRUSTER SPEED: <span id="speed-meter" class="text-cyan-400 font-bold">0.0 km/s</span></div>
         </div>
     </div>
@@ -601,8 +600,8 @@
 {% block extra_scripts %}
     <!-- Include Three.js from CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="{{ url_for('static', filename='js/ship_customizer.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/volcanic_planet.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/space/ship_customizer.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/space/volcanic_planet.js') }}"></script>
     <script>
         // Data configuration: Curriculum planets orbiting in space.
         const allPlanetsData = [

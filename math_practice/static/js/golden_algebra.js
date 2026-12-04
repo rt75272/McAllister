@@ -163,6 +163,7 @@
                 const nextStage = Number(form.dataset.stage) + 1;
                 missionCompleted = stages[nextStage] === 'extraction';
                 showStage(nextStage);
+                if (missionCompleted && window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'golden-algebra');
             }
             updateLivePlayers();
         });

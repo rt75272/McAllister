@@ -68,6 +68,7 @@
             form.hidden = true;
             restart.hidden = false;
             feedback.textContent = 'Mission complete! Return to the stations or play again.';
+            if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'planet-six-mission');
             restart.focus();
         } else {
             feedback.textContent = 'Correct! Try the next challenge.';

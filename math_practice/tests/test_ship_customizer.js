@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const source = fs.readFileSync(path.join(__dirname, '../static/js/ship_customizer.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../static/js/space/ship_customizer.js'), 'utf8');
 
 function setup(saved) {
     let stored = saved ? JSON.stringify(saved) : null;

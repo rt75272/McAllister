@@ -146,6 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
             AdaptiveDifficulty.recordAnswer('percentage_quest', tier, isCorrect, responseSeconds);
         }
         if (isCorrect) {
+            if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'percentage-quest');
             // Correct
             handleHit();
         } else {

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const game = require('../static/js/fable_engine.js');
+const game = require('../static/js/games/fable_engine.js');
 
 function hero() {
     const state = game.initial();

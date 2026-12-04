@@ -2,34 +2,32 @@
     const context = window.learningAccountContext;
     if (!context || !context.gameKey || !document.body) return;
 
-    const supportedGameKeys = new Set([
-        'math-blast', 'math-race', 'math-memory', 'word-match',
-        'sentence-fixer', 'context-clues', 'verb-detective',
-        'fraction-master', 'decimal-master', 'exponent-power',
-        'exponent-world', 'exponent-rules', 'expression-comparison',
-        'area-explorer', 'coordinate-navigator', 'ratio-river',
-        'vault-solver', 'obstacle-course', 'snake-arcade', 'tetris',
-        'pong-arcade', 'pinball-arcade', 'dino-arcade',
-        'natural-selection-planet', 'moth-camouflage',
-        'earth-science-planet', 'orientation', 'percentage-quest',
-        'planet-hub',
-        'plot-points', 'd20', 'baking-club', 'grand-finale',
-        'pet-land', 'solar-system', 'decimal-life', 'math-adventure',
-        'ela-planet', 'baking-club-planet', 'grand-finale-planet',
-        'game-planet', 'chess-planet', 'solar-system-study',
-    ]);
-    if (!supportedGameKeys.has(context.gameKey)) return;
+    const supportedGameKeys = new Set(context.rewardGames);
 
     const selectors = [
         '#score', '#score-display', '#stat-score', '#hud-score',
         '#left-score', '#collectedCount', '#beetlesCollected',
         '#results-score', '#progress-label', '#snake-score',
-        '#shooter-score', '#ad-score', '#ttt-score', '#player-level',
+        '#shooter-score', '#ad-score', '#ttt-score', '#player-level', '#maze-score',
     ];
     const observed = new Set();
     let bestScore = 0;
     let lastSentScore = 0;
     let timer = null;
+
+    function notice(message, isError = false) {
+        const node = document.createElement('div');
+        node.setAttribute('role', 'status');
+        node.textContent = message;
+        Object.assign(node.style, {
+            position: 'fixed', right: '16px', bottom: '16px', zIndex: '10000',
+            padding: '10px 14px', borderRadius: '12px',
+            background: isError ? '#991b1b' : '#166534', color: '#fff',
+            font: '700 14px sans-serif', boxShadow: '0 4px 16px rgba(0,0,0,.3)',
+        });
+        document.body.appendChild(node);
+        window.setTimeout(() => node.remove(), 6000);
+    }
 
     window.submitLeaderboardScore = function (score, gameKey) {
         const selectedGame = gameKey || context.gameKey;
@@ -53,30 +51,39 @@
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
             keepalive: true,
         }).then(async (response) => {
-            if (!response.ok) return false;
+            if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+                throw new Error('Could not save your game reward. Check your connection and sign-in.');
+            }
             const result = await response.json();
             if (result.coins_awarded > 0) {
-                const notice = document.createElement('div');
-                notice.setAttribute('role', 'status');
-                notice.textContent = `🪙 +${result.coins_awarded} game coins earned!`;
-                Object.assign(notice.style, {
-                    position: 'fixed',
-                    right: '16px',
-                    bottom: '16px',
-                    zIndex: '10000',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    background: '#166534',
-                    color: '#fff',
-                    font: '700 14px sans-serif',
-                    boxShadow: '0 4px 16px rgba(0,0,0,.3)',
-                });
-                document.body.appendChild(notice);
-                window.setTimeout(() => notice.remove(), 3500);
+                notice(`🪙 +${result.coins_awarded} coins and ${result.tickets_awarded} prize ticket! Redeem in Pet Planet.`);
+                window.dispatchEvent(new CustomEvent('game-reward-earned', { detail: result }));
             }
             return true;
+        }).catch((error) => {
+            console.error('Game reward could not be saved:', error);
+            notice(error.message || 'Could not save your game reward. Please try again.', true);
+            return false;
         });
     };
+
+    if (['dino-arcade', 'pinball-arcade'].includes(context.gameKey)) {
+        const claim = document.createElement('button');
+        claim.type = 'button';
+        claim.textContent = 'I played the hosted game: claim daily reward';
+        claim.setAttribute('aria-label', 'Claim the daily reward after playing the hosted game');
+        Object.assign(claim.style, {
+            position: 'fixed', left: '12px', bottom: '12px', zIndex: '3000',
+            padding: '10px', borderRadius: '10px', background: '#166534', color: '#fff',
+        });
+        claim.addEventListener('click', async () => {
+            claim.disabled = true;
+            const saved = await window.submitLeaderboardScore(1);
+            if (saved) claim.textContent = 'Daily reward claimed or already collected';
+            else claim.disabled = false;
+        });
+        document.body.appendChild(claim);
+    }
 
     function readScore(element) {
         const match = element.textContent.match(/-?\d+/);

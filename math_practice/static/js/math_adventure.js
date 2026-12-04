@@ -306,6 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!Number.isFinite(userAnswer)) return;
 
         if (userAnswer === gameData.currentProblem.answer) {
+            if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'math-adventure');
             isAnswerLocked = true;
             submitAnswerBtn.disabled = true;
             answerInput.disabled = true;

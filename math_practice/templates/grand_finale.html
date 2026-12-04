@@ -1237,7 +1237,7 @@
         }
 
         function announceBingo(winningTableId) {
-
+            if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'grand-finale');
             const overlay = document.getElementById('bingo-overlay-announcement');
             document.getElementById('bingo-winner-name-display').textContent = 'Table ' + winningTableId + ' achieved BINGO! 🏆';
             overlay.style.borderColor = claimColors[winningTableId];

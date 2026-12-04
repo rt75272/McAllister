@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { levels, normalize, createGame } = require('../static/js/star_bridge.js');
+const { levels, normalize, createGame } = require('../static/js/games/star_bridge.js');
 
 test('checkpoints cover the three required levels and normalize plain-text inequalities', () => {
     assert.deepEqual(levels.map((level) => level.length), [4, 6, 9]);

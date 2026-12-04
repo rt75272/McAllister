@@ -88,7 +88,10 @@
                 if (game.toys.has(index)) game.found++;
                 announce(foundMessage(index));
                 render();
-                if (game.found === 3) focusGame();
+                if (game.found === 3) {
+                    if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'pet-toy-hunt');
+                    focusGame();
+                }
                 else gameArea.querySelector('.hunt-grid button:not(:disabled)')?.focus({ preventScroll: true });
             });
             patch.disabled = opened;
@@ -136,6 +139,7 @@
                         if (game.round === 3) {
                             game.phase = 'complete';
                             announce('All three rounds complete! Great teamwork.');
+                            if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'pet-follow-paw');
                         } else {
                             game.round++;
                             game.sequence.push(randomSymbol());

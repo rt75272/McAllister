@@ -72,6 +72,7 @@ PROFILE_PETS = {
 SIGNUP_COIN_BONUS = 25
 DAILY_LOGIN_COIN_BONUS = 10
 DAILY_GAME_COIN_BONUS = 5
+PRIZE_TICKET_COST = 3
 QUEST_UNIT_UNLOCK_COST = 15
 GOLDEN_ALGEBRA_PRESENCE_TTL_SECONDS = 60
 GOLDEN_ALGEBRA_AGENT_NAME_PATTERN = re.compile(
@@ -181,6 +182,30 @@ LEADERBOARD_GAMES = {
     'grand-finale-planet': 'Grand Finale',
     'game-planet': 'Game Planet',
     'chess-planet': 'Chess Planet',
+    'starlight-maze': 'Starlight Maze',
+    'golden-algebra': 'Golden Algebra',
+    'fable-quest': 'Fable Quest',
+    'galactic-animal-rescue': 'Galactic Animal Rescue',
+    'star-bridge': 'Star-Bridge Builder',
+    'planet-six-mission': 'Planet 6 Practice Missions',
+    'pet-star-hunt': 'Pet Planet Star Hunt',
+    'pet-meadow-dash': 'Pet Planet Meadow Dash',
+    'pet-toy-hunt': 'Pet Planet Toy Hunt',
+    'pet-follow-paw': 'Pet Planet Follow the Paw',
+    'pet-trick-training': 'Companion Trick Training',
+}
+GAME_COIN_REWARDS = {game: DAILY_GAME_COIN_BONUS for game in LEADERBOARD_GAMES}
+GAME_COIN_REWARDS.update({
+    'starlight-maze': 7, 'golden-algebra': 10, 'fable-quest': 10,
+    'galactic-animal-rescue': 10, 'star-bridge': 8, 'planet-six-mission': 6,
+    'pet-star-hunt': 7, 'pet-meadow-dash': 8, 'pet-toy-hunt': 5,
+    'pet-follow-paw': 6, 'pet-trick-training': 5,
+})
+PRIZE_GEAR = {
+    'pet-sprout-leaf': 'Sprout Leaf',
+    'pet-star-visor': 'Star Visor',
+    'pet-cozy-scarf': 'Cozy Scarf',
+    'pet-top-hat': 'Top Hat',
 }
 LEADERBOARD_TRACKED_GAMES = {
     'math-blast', 'math-race', 'word-match', 'sentence-fixer',
@@ -193,7 +218,9 @@ LEADERBOARD_TRACKED_GAMES = {
     'natural-selection-planet', 'moth-camouflage', 'earth-science-planet',
     'orientation', 'percentage-quest', 'planet-hub', 'plot-points',
     'baking-club', 'grand-finale', 'game-planet', 'decimal-life',
-    'math-adventure',
+    'math-adventure', 'math-practice', 'chess-planet', 'starlight-maze', 'golden-algebra',
+    'fable-quest', 'galactic-animal-rescue', 'star-bridge',
+    'planet-six-mission', 'pet-planet',
 }
 
 CHATBOT_FAQ = {
@@ -469,15 +496,24 @@ def inject_game_leaderboard_tracker(response):
     ):
         return response
     game_key = request.path.strip('/').replace('/', '-')
-    if game_key == 'percentage_quest':
-        game_key = 'percentage-quest'
+    if game_key in {'percentage_quest', 'math_adventure'}:
+        game_key = game_key.replace('_', '-')
+    elif game_key == 'grand-finale-planet':
+        game_key = 'grand-finale'
     elif game_key.startswith('quest-map-planet-'):
         game_key = 'planet-hub'
+    elif game_key.startswith('semester-1-planet-6-mission-'):
+        game_key = 'planet-six-mission'
+    elif game_key == 'semester-1-planet-6':
+        game_key = 'planet-hub'
+    elif game_key == 'star-bridge-puzzle-quest.html':
+        game_key = 'star-bridge'
     if game_key not in LEADERBOARD_TRACKED_GAMES:
         return response
 
     config = json.dumps(
-        {'gameKey': game_key, 'csrfToken': issue_csrf_token()}
+        {'gameKey': game_key, 'csrfToken': issue_csrf_token(),
+         'rewardGames': list(GAME_COIN_REWARDS)}
     ).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     tracking_script = (
         '<script>window.learningAccountContext = ' + config + ';</script>'
@@ -1053,7 +1089,7 @@ def pet_land():
 @app.route('/pet-planet')
 def pet_planet():
     """The companion studio, shop, and shared meadow."""
-    return render_template('pet_planet.html')
+    return render_template('pet_planet.html', prize_gear=PRIZE_GEAR, prize_ticket_cost=PRIZE_TICKET_COST)
 
 @app.route('/planet-polus')
 def planet_polus():
@@ -1347,6 +1383,9 @@ def ensure_account_tables():
             )
             cur.execute(
                 "ALTER TABLE learning_accounts ADD COLUMN IF NOT EXISTS coin_balance INTEGER NOT NULL DEFAULT 0"
+            )
+            cur.execute(
+                "ALTER TABLE learning_accounts ADD COLUMN IF NOT EXISTS prize_tickets INTEGER NOT NULL DEFAULT 0"
             )
             cur.execute(
                 "ALTER TABLE learning_accounts ADD COLUMN IF NOT EXISTS last_daily_bonus_date DATE"
@@ -2180,7 +2219,7 @@ def ensure_starter_character_inventory(cur, account_id):
 
 def fetch_account_character_state(cur, account_id):
     cur.execute(
-        "SELECT coin_balance FROM learning_accounts WHERE id = %s",
+        "SELECT coin_balance, prize_tickets FROM learning_accounts WHERE id = %s",
         (account_id,),
     )
     account = cur.fetchone()
@@ -2205,7 +2244,55 @@ def fetch_account_character_state(cur, account_id):
             equipped['gear'][slot] = item_key
         else:
             equipped[item_type] = item_key
-    return {'coins': account[0], 'owned': owned, 'equipped': equipped}
+    return {'coins': account[0], 'prize_tickets': account[1], 'owned': owned, 'equipped': equipped}
+
+
+@app.route('/api/account/character/prize', methods=['POST'])
+@login_required
+def redeem_character_prize():
+    """Exchange tickets for companion gear, without charging for owned gear."""
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    item_key = request.form.get('item_key', '')
+    if item_key not in PRIZE_GEAR:
+        return jsonify({'error': 'Choose a valid prize.'}), 400
+    try:
+        ensure_account_tables()
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT prize_tickets FROM learning_accounts WHERE id = %s FOR UPDATE",
+                    (session['account_id'],),
+                )
+                account = cur.fetchone()
+                if account is None:
+                    return jsonify({'error': 'Account not found.'}), 404
+                cur.execute(
+                    "SELECT 1 FROM account_character_inventory WHERE account_id = %s AND item_type = %s AND item_key = %s",
+                    (session['account_id'], 'gear', item_key),
+                )
+                if cur.fetchone():
+                    return jsonify({'error': 'You already own this prize.'}), 409
+                if account[0] < PRIZE_TICKET_COST:
+                    return jsonify({'error': 'You need more prize tickets.'}), 400
+                cur.execute(
+                    "UPDATE learning_accounts SET prize_tickets = prize_tickets - %s WHERE id = %s",
+                    (PRIZE_TICKET_COST, session['account_id']),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO account_character_inventory
+                        (account_id, item_type, item_key, slot, is_equipped)
+                    VALUES (%s, %s, %s, %s, FALSE)
+                    """,
+                    (session['account_id'], 'gear', item_key, GEAR_SHOP_ITEMS[item_key][0]),
+                )
+                state_data = fetch_account_character_state(cur, session['account_id'])
+                conn.commit()
+        return jsonify(state_data)
+    except Exception:
+        app.logger.exception('Failed redeeming companion prize.')
+        return jsonify({'error': 'Could not redeem your prize right now.'}), 503
 
 
 @app.route('/api/account/character', methods=['GET'])
@@ -2936,7 +3023,7 @@ def leaderboards():
 @app.route('/api/leaderboards/scores', methods=['POST'])
 @login_required
 def save_game_score():
-    """Save a best score and award one daily coin bonus for a played game."""
+    """Save a best score and award a daily game-specific coin and ticket prize."""
     if not valid_csrf_token(request.form.get('csrf_token', '')):
         abort(400, description='This form expired. Please refresh and try again.')
     game_key = request.form.get('game_key', '')
@@ -2944,8 +3031,9 @@ def save_game_score():
         score = int(request.form.get('score', ''))
     except (TypeError, ValueError):
         return jsonify({'error': 'Score must be a whole number.'}), 400
-    if game_key not in LEADERBOARD_GAMES or not 1 <= score <= 1_000_000:
+    if game_key not in GAME_COIN_REWARDS or not 1 <= score <= 1_000_000:
         return jsonify({'error': 'Invalid game or score.'}), 400
+    game_reward = GAME_COIN_REWARDS[game_key]
     try:
         ensure_account_tables()
         with closing(get_db_connection()) as conn:
@@ -2968,24 +3056,26 @@ def save_game_score():
                     ON CONFLICT (account_id, game_key, reward_date) DO NOTHING
                     RETURNING account_id
                     """,
-                    (session['account_id'], game_key, DAILY_GAME_COIN_BONUS),
+                    (session['account_id'], game_key, game_reward),
                 )
                 reward = cur.fetchone()
-                coins_awarded = DAILY_GAME_COIN_BONUS if reward else 0
+                coins_awarded = game_reward if reward else 0
+                tickets_awarded = 1 if reward else 0
                 if reward:
                     cur.execute(
                         """
                         UPDATE learning_accounts
-                        SET coin_balance = coin_balance + %s
+                        SET coin_balance = coin_balance + %s,
+                            prize_tickets = prize_tickets + 1
                         WHERE id = %s
                         """,
                         (coins_awarded, session['account_id']),
                     )
                 cur.execute(
-                    "SELECT coin_balance FROM learning_accounts WHERE id = %s",
+                    "SELECT coin_balance, prize_tickets FROM learning_accounts WHERE id = %s",
                     (session['account_id'],),
                 )
-                coin_balance = cur.fetchone()[0]
+                coin_balance, prize_tickets = cur.fetchone()
                 conn.commit()
     except Exception:
         app.logger.exception('Failed saving game score.')
@@ -2994,6 +3084,8 @@ def save_game_score():
         'ok': True,
         'coins_awarded': coins_awarded,
         'coin_balance': coin_balance,
+        'tickets_awarded': tickets_awarded,
+        'prize_tickets': prize_tickets,
     })
 
 
