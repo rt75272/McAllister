@@ -45,6 +45,30 @@ def test_public_pages_render_and_load_local_scripts_and_styles(path):
         assert asset_response.status_code == 200, f'{path} references missing asset {url}'
 
 
+@pytest.mark.parametrize('path', [
+    '/context-clues', '/dino-arcade', '/exponent-power', '/exponent-rules',
+    '/exponent-world', '/expression-comparison', '/fraction-master',
+    '/galactic-animal-rescue', '/grand-finale', '/math_adventure', '/math-blast',
+    '/math-memory', '/math-race', '/pinball-arcade', '/planet6-song-studio.html',
+    '/planet-polus-studio.html', '/pong-arcade', '/sentence-fixer',
+    '/snake-arcade', '/tetris', '/verb-detective', '/word-match',
+])
+def test_standalone_pages_show_shared_account_navigation(path):
+    client = app.test_client()
+    guest = client.get(path)
+    assert guest.status_code == 200
+    assert b'id="account-navigation"' in guest.data
+    assert b'>Log in</a>' in guest.data
+    with client.session_transaction() as state:
+        state['account_id'] = 1
+        state['account_name'] = 'Space L.'
+    signed_in = client.get(path)
+    assert signed_in.status_code == 200
+    assert b'id="account-navigation"' in signed_in.data
+    assert b'Space L.' in signed_in.data
+    assert b'>Log out</button>' in signed_in.data
+
+
 def test_dnd_planet_links_existing_games_and_rescue_return():
     client = app.test_client()
     hub = client.get('/dnd-planet').get_data(as_text=True)

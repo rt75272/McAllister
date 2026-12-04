@@ -36,7 +36,7 @@ A comprehensive web-based learning and practice platform featuring interactive m
 - **Moth Camouflage** - Collect moving moths in a timed hunt with natural selection running every five seconds; colors collected less often, or camouflaged against the habitat when collection rates are tied, become more common in the next generation.
 
 ### 👤 Learner Accounts
-- **Sign up, log in, and log out** - Create an account with a unique name and password (no email required); passwords are salted and hashed, and account sessions use secure, HTTP-only cookies.
+- **Sign up, log in, and log out** - Create an account with a unique name and password (no email required); passwords are salted and hashed, and account sessions use HTTP-only cookies. Account controls are available throughout the Flask site, and signing in returns to the page where it was started. Sessions expire 14 days after their last update; HTTPS is required for secure cookies in the Render deployment.
 - **Account coin wallet** - New accounts receive 25 coins, and the first sign-in each UTC day earns 10 more. Quest Map topic completions, the first saved score for each tracked game per UTC day, meadow gems, and correctly answered companion-studio math questions also award coins.
 - **Persistent companion customization** - Spend account coins in Pet Planet & Companion Studio on companion gear and pets. Purchases and saved companion choices follow the learner account across devices.
 - **My Account dashboard** - View profile details, recent sign-ins, and saved Math Practice answer counts, accuracy, difficulty, and recent results.
@@ -238,7 +238,7 @@ The app is configured for deployment with Gunicorn:
 uv run gunicorn app:app
 ```
 
-For Render, configure `DATABASE_URL` to the PostgreSQL database connection string and set a strong, persistent `SECRET_KEY` environment variable. Account tables are created automatically when account features are used. Store the database in managed PostgreSQL rather than relying on an application disk for database persistence.
+For Render, configure `DATABASE_URL` to the PostgreSQL database connection string and set a strong, persistent `SECRET_KEY` environment variable. Other deployments must also use the same persistent `SECRET_KEY` across all workers and restarts; otherwise sessions will be lost. Account tables are created automatically when account features are used. Store the database in managed PostgreSQL rather than relying on an application disk for database persistence.
 
 ### Set up the private teacher view
 

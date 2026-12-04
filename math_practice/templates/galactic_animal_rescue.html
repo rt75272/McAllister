@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/galactic_animal_rescue.css') }}?v=5">
 </head>
 <body>
+    {% include "_account_navigation.html" %}
 <div id="stage" class="stage" data-img-base="{{ url_for('static', filename='img/new_images/') }}" data-return="{{ request.args.get('return_to') or url_for('quest_map') }}">
     <a class="exit-link" id="exit-link" href="{{ request.args.get('return_to') or url_for('quest_map') }}">← Exit</a>
 

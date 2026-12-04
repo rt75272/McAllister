@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/chatbot.css') }}">
 </head>
 <body>
+    {% include "_account_navigation.html" %}
     <div class="nav-header">
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">🏠 Home</a>
         <h1 class="game-title">🧭 Choose Your Own Math Adventure</h1>

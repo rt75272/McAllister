@@ -1130,6 +1130,58 @@ def test_pet_planet_registration_keeps_return_destination():
         assert response.location == '/pet-planet'
 
 
+def test_account_navigation_returns_to_current_page_and_survives_navigation():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        page = client.get('/math-blast')
+        assert b'id="account-navigation"' in page.data
+        assert b'/account/register?next=/math-blast' in page.data
+        client.get('/account/register?next=/math-blast')
+        response = client.post('/account/register?next=/math-blast', data={
+            'csrf_token': csrf_token(client), 'display_name': 'Space Learner',
+            'password': 'a-long-example-password', 'password_confirm': 'a-long-example-password',
+        })
+        assert response.location == '/math-blast'
+        for path in ('/math-blast', '/quest-map', '/pet-planet', '/planet6-song-studio.html'):
+            page = client.get(path)
+            assert page.status_code == 200
+            assert b'id="account-navigation"' in page.data
+            assert b'Space L.' in page.data
+        assert client.get('/api/pet-planet').status_code == 200
+        client.post('/account/logout', data={'csrf_token': csrf_token(client)})
+        client.get('/account/login?next=/pet-planet')
+        login = client.post('/account/login?next=/pet-planet', data={
+            'csrf_token': csrf_token(client), 'login_name': 'Space Learner',
+            'password': 'a-long-example-password',
+        })
+        assert login.location == '/pet-planet'
+        assert b'3D Companion Meadow' in client.get(login.location).data
+
+
+def test_read_only_requests_do_not_reissue_authenticated_session_cookie():
+    client = app_module.app.test_client()
+    with client.session_transaction() as state:
+        state.permanent = True
+        state['account_id'] = 1
+        state['account_name'] = 'Space L.'
+        state['csrf_token'] = 'test-token'
+
+    for path in ('/quest-map', '/pet-planet', '/static/css/style.css'):
+        assert 'Set-Cookie' not in client.get(path).headers
+
+
+def test_account_return_destination_rejects_external_and_auth_urls():
+    client = app_module.app.test_client()
+    with client.session_transaction() as state:
+        state['account_id'] = 1
+        state['account_name'] = 'Learner'
+    for target in ('//example.com', '/\\example.com', '/%2fexample.com',
+                   'https://example.com', '/account/login', '/account/../account/login'):
+        assert client.get('/account/login', query_string={'next': target}).location == '/account'
+    assert client.get('/account/login', query_string={'next': '/pet-planet?view=shop'}).location == '/pet-planet?view=shop'
+
+
 def test_pet_playground_is_available_to_signed_in_visitors():
     client = app_module.app.test_client()
     with client.session_transaction() as state:

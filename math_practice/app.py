@@ -41,6 +41,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
     SESSION_COOKIE_SECURE=os.environ.get('RENDER', '').lower() == 'true',
+    SESSION_REFRESH_EACH_REQUEST=False,
     PERMANENT_SESSION_LIFETIME=timedelta(days=14),
 )
 
@@ -430,10 +431,18 @@ def inject_account_navigation():
     """Provide account links and the session-bound form token to templates."""
     account_name = session.get('account_name')
     if account_name:
-        account_name = student_display_name(account_name)
-        session['account_name'] = account_name
+        display_name = student_display_name(account_name)
+        if display_name != account_name:
+            session['account_name'] = display_name
+        account_name = display_name
+    return_to = (
+        safe_account_return_to(request.args.get('next'))
+        if request.endpoint in {'account_login', 'account_register'}
+        else safe_account_return_to(request.full_path.rstrip('?'))
+    )
     return {
         'current_account_name': account_name,
+        'account_return_to': return_to,
         'csrf_token': issue_csrf_token(),
         'teacher_access': is_teacher_account(),
     }
@@ -1711,9 +1720,29 @@ def get_latest_account_ability(account_id):
     return row[0] if row else None
 
 
+def safe_account_return_to(value):
+    """Accept only local page paths as post-authentication destinations."""
+    if not value or len(value) > 2048 or any(ord(char) < 32 or ord(char) == 127 for char in value):
+        return None
+    if value == 'pet-planet':
+        return value
+    path, _, query = value.partition('?')
+    if (
+        '#' in query
+        or not re.fullmatch(r'/(?!/)[A-Za-z0-9_./-]*', path)
+        or any(part in {'.', '..'} for part in path.split('/'))
+        or path in {'/account/login', '/account/register'}
+    ):
+        return None
+    return value
+
+
 def account_auth_destination():
-    """Return to Pet Planet only for its explicit, allowlisted sign-in link."""
-    return url_for('pet_planet' if request.args.get('next') == 'pet-planet' else 'account_dashboard')
+    """Return to the requested local page or the account dashboard."""
+    destination = safe_account_return_to(request.args.get('next'))
+    if destination == 'pet-planet':
+        return url_for('pet_planet')
+    return destination or url_for('account_dashboard')
 
 
 @app.route('/account/register', methods=['GET', 'POST'])
@@ -1794,7 +1823,7 @@ def account_register():
         mode='register',
         error_message=error_message,
         display_name=display_name,
-        return_to='pet-planet' if request.args.get('next') == 'pet-planet' else None,
+        return_to=safe_account_return_to(request.args.get('next')),
     ), response_status
 
 
@@ -1887,7 +1916,7 @@ def account_login():
         error_message=error_message,
         display_name='',
         login_name=login_name,
-        return_to='pet-planet' if request.args.get('next') == 'pet-planet' else None,
+        return_to=safe_account_return_to(request.args.get('next')),
     ), response_status
 
 
