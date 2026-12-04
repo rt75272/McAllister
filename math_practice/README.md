@@ -66,7 +66,7 @@ A comprehensive web-based learning and practice platform featuring interactive m
   The opt-in live meadow shares only the first account-name component, chosen section, suit color, position, and wave gesture with other signed-in participants in that self-selected section. Sections are not private and a first name can still identify a student; this feature alone does not establish FERPA compliance. There is no chat. Sharing stops when leaving the view or hiding the page; inactive entries are hidden after 45 seconds and removed on the next presence request. Star Hunt and Meadow Dash are solo in-world mini-games; scores and progress are not saved or shared.
   In Shared Meadow, choose **Create and customize a bot companion** or select **Get a bot** on the game screen, including full screen. Pick a preset name, species, color, and follow or explore behavior, then select **Create bot**. Use **Customize bot** on the game screen to make changes later. Click the bot or wave nearby to interact. It is simulated locally, is not shared with live players, and lasts only until the page is reloaded or the bot is removed.
 - **Planet Polus** - An original space-crew avatar creator and classroom reward picker. Customize body and face shapes, visor color, expressions, eyes, glasses, hats, clothing and colors, play with your explorer, and edit saved characters without losing passes. Roster entries and assignment passes are stored only in this browser on this device, not in learner accounts or a shared database. Use the same device/browser for student entry and the teacher picker; clearing browser data removes the roster. Teacher mode is a convenience toggle, not authentication, so anyone using the browser can change its records. Enter only a first name and last initial.
-- **Planet Polus Paint Studio** - Paint original space explorers and use a section spinner with fair-turn tracking. Its PNG rosters and picked turns are separate from Planet Polus rewards and remain only in this browser on this device. Use the same browser for entries and meetings; clearing browser data removes them. Teacher mode is not password-protected. Enter only a first name and last initial.
+- **Planet Polus Paint Studio** - One student workspace for customizing space explorers, painting them, and using the section spinner. Select a saved explorer from Planet Polus, customize a new design, or paint it directly on the canvas; saved customizations are shared with the first Planet Polus page. Studio PNG rosters and picked turns remain separate from Planet Polus rewards and stay in this browser on this device. Clearing browser data removes them. Teacher mode is not password-protected. Enter only a first name and last initial.
 - **Golden Algebra Planet** - A story-driven escape room with three algebra security stages, one checkpoint at a time, and hints. The configured teacher can view the live roster and download an active-player CSV spreadsheet with names, stage, checkpoint, attempt, accuracy, and completion stats; entries expire shortly after players leave. Submitting a completed mission saves the latest agent's first name, last initial, and completion time only in the current browser; it is not sent to a teacher or learner account. Clearing browser data removes the record.
 - **Fable Quest** - An original fantasy adventure available from D&D Planet, with customizable heroes, puzzles, turn-based encounters, and equipment upgrades. Its progress and in-game shards are saved only in the current browser, are shared by users of that browser, and are separate from account coins. Clearing browser data removes the save.
 - **D&D Planet** - A volcanic Quest Map destination with fractured basalt plates, glowing magma, and sculpted calderas. Its hub has portals to Galactic Animal Rescue, Ratio Guard and Dice, Fable Quest, and Percentage Quest, plus optional browser-supported read-aloud for the game descriptions.
@@ -240,7 +240,26 @@ uv run gunicorn app:app
 
 For Render, configure `DATABASE_URL` to the PostgreSQL database connection string and set a strong, persistent `SECRET_KEY` environment variable. Account tables are created automatically when account features are used. Store the database in managed PostgreSQL rather than relying on an application disk for database persistence.
 
-To enable the private teacher dashboard, first create and verify Mrs. McAllister's account through the normal account flow. Using trusted database administration access, find that verified account's numeric `learning_accounts.id` (for example, inspect `SELECT id, login_name FROM learning_accounts ORDER BY id;`), then set `TEACHER_ACCOUNT_ID` to that exact ID in the server's environment and restart the app. Confirm ownership independently; never authorize by a self-selected display name alone. Only that signed-in account can open `/teacher/students`; access is denied when the setting is absent or invalid. Protect the teacher account password, `SECRET_KEY`, database, and deployment settings. Changing the configured ID transfers access; no one can configure it from the website.
+### Set up the private teacher view
+
+The website's teacher dashboard is available at `/teacher/students`. It is separate from local game teacher controls such as Planet Polus, which are not password-protected.
+
+1. Configure the app to use its persistent PostgreSQL database with `DATABASE_URL`.
+2. Create and verify Mrs. McAllister's account through the website's normal account flow.
+3. Using trusted database administration access, find that account's numeric ID:
+   ```sql
+   SELECT id, login_name FROM learning_accounts ORDER BY id;
+   ```
+   Confirm the account belongs to the intended teacher. Never authorize access based on a self-selected display name.
+4. Set `TEACHER_ACCOUNT_ID` to the exact numeric `id` for that account in the app server's environment. For a local run:
+   ```bash
+   export TEACHER_ACCOUNT_ID="42"
+   uv run python app.py
+   ```
+   Replace `42` with the ID from the database. For Render, add `TEACHER_ACCOUNT_ID` with that value in the web service's environment variables, then restart or redeploy the service.
+5. Sign in as the configured teacher and open `/teacher/students` (or use **Teacher View** from the account dashboard).
+
+Only the signed-in account whose ID exactly matches `TEACHER_ACCOUNT_ID` can access the dashboard. Anonymous visitors are sent to sign in, other signed-in accounts are denied, and the dashboard stays unavailable if the setting is missing or invalid. Protect the teacher account password, `SECRET_KEY`, database, and deployment settings. Changing the configured ID transfers access; no one can configure it from the website.
 
 ## 🎮 Game Descriptions
 

@@ -139,6 +139,11 @@ def test_polus_paint_studio_navigation():
     assert 'href="/planet-polus"' in studio
     assert 'paint-canvas' in studio
     assert 'not password-protected' in studio
+    assert 'Paint This Character' in hub
+    assert 'planetPolusPaintCharacterV1' in studio
+    assert 'customizer-character-select' in studio
+    assert 'studio-customizer-color' in studio
+    assert 'Apply Design to Canvas' in studio
 
 
 def test_site_sources_only_offer_requested_math_read_aloud():

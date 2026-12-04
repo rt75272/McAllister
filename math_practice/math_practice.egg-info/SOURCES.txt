@@ -9,5 +9,6 @@ math_practice.egg-info/top_level.txt
 tests/test_account_auth.py
 tests/test_chatbot.py
 tests/test_home_redirect.py
+tests/test_pet_studio.py
 tests/test_science_planet.py
 tests/test_site_smoke.py

@@ -318,7 +318,7 @@
             Planet Polus: Crewmate Paint Studio &amp; Emergency Meeting
           </h1>
           <p class="mt-2 mb-0 text-slate-800 text-base">
-            Students: pick your class section, paint an original space explorer, and save it to the roster. Teacher: spin for the Imposter!
+            Students: customize an explorer, paint it, and save it to Planet Polus or the studio roster without switching pages. Teacher: spin for the Imposter!
           </p>
           <p class="mt-3 text-sm text-slate-800"><strong>Shared-device tool:</strong> Paint Studio rosters and picked turns stay in this browser on this device and are separate from Planet Polus rewards. Use the same browser for entries and the spinner. Clearing browser data deletes them. Teacher mode is not password-protected. Enter only a first name and last initial.</p>
         </div>
@@ -359,7 +359,7 @@
         <div class="lg:col-span-5 space-y-6">
           <section class="cream-card p-6" aria-labelledby="student-setup-heading">
             <h2 id="student-setup-heading" class="text-xl font-bold text-slate-900 border-b-2 border-slate-300 pb-3 mb-5 m-0">
-              1. Crewmate Info &amp; Outline
+              1. Character Customizer &amp; Canvas Setup
             </h2>
 
             <!-- Class Section -->
@@ -392,6 +392,98 @@
               />
               <p class="text-xs text-slate-600 mt-1 mb-0">
                 Only one first name and one last initial, please.
+              </p>
+            </div>
+
+            <details class="mb-4 rounded-xl border-2 border-indigo-300 bg-indigo-50 p-4" open>
+              <summary class="cursor-pointer font-bold text-slate-900">Customize Your Explorer</summary>
+              <p class="text-xs text-slate-600 mt-1">Design your character here, then apply it to the canvas below.</p>
+              <div id="studio-character-preview" class="my-3 flex justify-center rounded-xl bg-white p-2" aria-label="Customized explorer preview"></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="text-sm font-bold text-slate-800">Suit color
+                  <select id="studio-customizer-color" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Body shape
+                  <select id="studio-customizer-body" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Face shape
+                  <select id="studio-customizer-face" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Visor color
+                  <select id="studio-customizer-visor" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Accessory
+                  <select id="studio-customizer-hat" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Eyes
+                  <select id="studio-customizer-eyes" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Expression
+                  <select id="studio-customizer-mouth" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Glasses
+                  <select id="studio-customizer-glasses" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Shirt
+                  <select id="studio-customizer-shirt" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Shirt color
+                  <select id="studio-customizer-shirt-color" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Bottoms
+                  <select id="studio-customizer-bottoms" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Bottoms color
+                  <select id="studio-customizer-bottoms-color" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Shoes
+                  <select id="studio-customizer-shoes" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+                <label class="text-sm font-bold text-slate-800">Shoe color
+                  <select id="studio-customizer-shoes-color" class="w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1.5 font-normal"></select>
+                </label>
+              </div>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  id="paint-customizer-character"
+                  onclick="paintStudioCustomizer()"
+                  class="rounded-xl border-2 border-indigo-800 bg-indigo-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-indigo-600 transition cursor-pointer"
+                >
+                  🎨 Apply Design to Canvas
+                </button>
+                <button
+                  type="button"
+                  id="save-customizer-character"
+                  onclick="saveStudioCustomizerCharacter()"
+                  class="rounded-xl border-2 border-teal-700 bg-teal-50 px-3.5 py-2 text-sm font-bold text-teal-950 hover:bg-teal-100 transition cursor-pointer"
+                >
+                  💾 Save Character
+                </button>
+              </div>
+            </details>
+
+            <div class="mb-4 rounded-xl border-2 border-teal-300 bg-teal-50 p-4">
+              <label for="customizer-character-select" class="block font-bold text-sm text-slate-900 mb-1">
+                Load a saved Planet Polus character
+              </label>
+              <select
+                id="customizer-character-select"
+                class="w-full rounded-xl border-2 border-slate-400 bg-white px-3.5 py-2.5 text-base font-medium text-slate-900 cursor-pointer"
+              >
+                <option value="">Loading saved characters…</option>
+              </select>
+              <button
+                type="button"
+                id="load-customizer-character"
+                onclick="loadSavedPolusCharacter()"
+                class="mt-2 rounded-xl border-2 border-teal-700 bg-teal-50 px-3.5 py-2 text-sm font-bold text-teal-950 hover:bg-teal-100 transition cursor-pointer"
+                disabled
+              >
+                🧑‍🚀 Load into Customizer and Canvas
+              </button>
+              <p class="text-xs text-slate-600 mt-1 mb-0">
+                Characters saved here also appear on the first Planet Polus page.
               </p>
             </div>
 
@@ -784,13 +876,35 @@
     </footer>
   </div>
 
+  {% include "_planet_polus_avatar.html" %}
+  <script src="{{ url_for('static', filename='js/planet_polus_avatar.js') }}"></script>
   <script>
     // =========================================================================
     // STATE & STORAGE CONFIGURATION
     // =========================================================================
     const STORAGE_KEY_PREFIX = "planet_polus_paint_roster_";
     const PICKED_KEY_PREFIX = "planet_polus_paint_picked_";
+    const CHARACTER_IMPORT_KEY = "planetPolusPaintCharacterV1";
+    const CUSTOMIZER_ROSTER_KEY = "planetPolusCrewV1";
     const namePattern = /^(\p{L}+(?:['’-]\p{L}+)*)\s+(\p{L})\.?$/u;
+    const planetPolusAvatar = window.planetPolusAvatar;
+    const studioCustomizerFields = {
+      color: "studio-customizer-color",
+      body: "studio-customizer-body",
+      face: "studio-customizer-face",
+      visor: "studio-customizer-visor",
+      hat: "studio-customizer-hat",
+      eyes: "studio-customizer-eyes",
+      mouth: "studio-customizer-mouth",
+      glasses: "studio-customizer-glasses",
+      shirt: "studio-customizer-shirt",
+      shirtColor: "studio-customizer-shirt-color",
+      bottoms: "studio-customizer-bottoms",
+      bottomsColor: "studio-customizer-bottoms-color",
+      shoes: "studio-customizer-shoes",
+      shoesColor: "studio-customizer-shoes-color"
+    };
+    let selectedCustomizerCharacterId = null;
     let currentOutline = "classic";
     let currentSuitColor = "#ffffff";
 
@@ -821,6 +935,9 @@
     window.addEventListener("DOMContentLoaded", () => {
       buildColorSwatches();
       resetCanvasWithCurrentOutline();
+      initializeStudioCustomizer();
+      renderCustomizerCharacterChoices();
+      loadCharacterImport();
       renderMiniRoster();
       renderTeacherRoster();
     });
@@ -1081,6 +1198,277 @@
 
     function confirmResetCanvas() {
       if (window.confirm("Reset this drawing?")) resetCanvasWithCurrentOutline();
+    }
+
+    function isValidCustomizerCharacter(person) {
+      const appearance = { ...planetPolusAvatar.appearanceDefaults, ...person };
+      return person && typeof person.id === "string" && person.id.length > 0
+        && typeof person.name === "string" && person.name.length <= 34 && namePattern.test(person.name)
+        && ["Section 1", "Section 2", "Section 3"].includes(person.section)
+        && Object.hasOwn(planetPolusAvatar.colors, person.color)
+        && planetPolusAvatar.hats.includes(person.hat)
+        && Number.isSafeInteger(person.passes) && person.passes >= 0
+        && Object.entries(planetPolusAvatar.appearanceOptions).every(([key, options]) =>
+          person[key] === undefined || options.includes(appearance[key]));
+    }
+
+    function initializeStudioCustomizer() {
+      const optionSets = {
+        color: Object.keys(planetPolusAvatar.colors),
+        hat: planetPolusAvatar.hats,
+        ...planetPolusAvatar.appearanceOptions
+      };
+      Object.entries(studioCustomizerFields).forEach(([key, id]) => {
+        const select = document.getElementById(id);
+        select.replaceChildren(...optionSets[key].map(value =>
+          new Option(value.charAt(0).toUpperCase() + value.slice(1), value)));
+        select.value = key === "color" ? "Blue" : planetPolusAvatar.appearanceDefaults[key] || "none";
+        select.addEventListener("change", renderStudioCustomizerPreview);
+      });
+      document.getElementById("customizer-character-select").addEventListener("change", event => {
+        if (event.currentTarget.value !== selectedCustomizerCharacterId) selectedCustomizerCharacterId = null;
+      });
+      renderStudioCustomizerPreview();
+    }
+
+    function readStudioCustomizerDraft() {
+      return Object.fromEntries(Object.entries(studioCustomizerFields).map(([key, id]) =>
+        [key, document.getElementById(id).value]));
+    }
+
+    function isValidStudioCustomizerDraft(person) {
+      return Object.hasOwn(planetPolusAvatar.colors, person.color)
+        && planetPolusAvatar.hats.includes(person.hat)
+        && Object.entries(planetPolusAvatar.appearanceOptions).every(([key, options]) =>
+          options.includes(person[key]));
+    }
+
+    function renderStudioCustomizerPreview() {
+      const preview = document.getElementById("studio-character-preview");
+      const svg = planetPolusAvatar.create(
+        document.getElementById("explorer-template"),
+        readStudioCustomizerDraft()
+      );
+      svg.setAttribute("width", "150");
+      svg.setAttribute("height", "180");
+      preview.replaceChildren(svg);
+    }
+
+    function setStudioCustomizerValues(person) {
+      const appearance = { ...planetPolusAvatar.appearanceDefaults, ...person };
+      Object.entries(studioCustomizerFields).forEach(([key, id]) => {
+        document.getElementById(id).value = key === "color" ? person.color : appearance[key];
+      });
+      document.getElementById("student-name").value = person.name;
+      document.getElementById("student-section").value = person.section;
+      renderStudioCustomizerPreview();
+    }
+
+    function createStudioCustomizerImageUrl(person) {
+      const svg = planetPolusAvatar.create(document.getElementById("explorer-template"), person);
+      svg.setAttribute("width", "200");
+      svg.setAttribute("height", "240");
+      svg.querySelectorAll("[hidden]").forEach(element => element.setAttribute("display", "none"));
+      return URL.createObjectURL(new Blob(
+        [new XMLSerializer().serializeToString(svg)],
+        { type: "image/svg+xml;charset=utf-8" }
+      ));
+    }
+
+    function readCustomizerCharacters() {
+      try {
+        const raw = localStorage.getItem(CUSTOMIZER_ROSTER_KEY);
+        if (raw === null) return [];
+        const characters = JSON.parse(raw);
+        if (!Array.isArray(characters) || !characters.every(isValidCustomizerCharacter)
+          || new Set(characters.map(person => person.id)).size !== characters.length) {
+          throw new Error("Invalid Planet Polus character data.");
+        }
+        return characters;
+      } catch (err) {
+        console.error("Could not read Planet Polus characters:", err);
+        showToast("Could not read saved Planet Polus characters. No character data was changed.", "⚠️");
+        return null;
+      }
+    }
+
+    function renderCustomizerCharacterChoices() {
+      const select = document.getElementById("customizer-character-select");
+      const button = document.getElementById("load-customizer-character");
+      const characters = readCustomizerCharacters();
+      select.replaceChildren();
+
+      if (characters === null) {
+        select.add(new Option("Saved characters unavailable", ""));
+        select.disabled = true;
+        button.disabled = true;
+        return;
+      }
+      if (characters.length === 0) {
+        select.add(new Option("No saved characters yet", ""));
+        select.disabled = true;
+        button.disabled = true;
+        return;
+      }
+
+      select.add(new Option("Choose a saved character", ""));
+      characters.forEach(person => select.add(new Option(`${person.name} · ${person.section}`, person.id)));
+      select.disabled = false;
+      button.disabled = false;
+      if (selectedCustomizerCharacterId && characters.some(person => person.id === selectedCustomizerCharacterId)) {
+        select.value = selectedCustomizerCharacterId;
+      }
+    }
+
+    function loadSavedPolusCharacter() {
+      const characters = readCustomizerCharacters();
+      if (characters === null) return;
+      const characterId = document.getElementById("customizer-character-select").value;
+      const person = characters.find(character => character.id === characterId);
+      if (!person) {
+        showToast("Choose a saved Planet Polus character first.", "⚠️");
+        return;
+      }
+
+      selectedCustomizerCharacterId = person.id;
+      setStudioCustomizerValues(person);
+      drawCharacterOnCanvas(createStudioCustomizerImageUrl(person), person.name, person.section, true);
+    }
+
+    function paintStudioCustomizer() {
+      const person = readStudioCustomizerDraft();
+      const section = document.getElementById("student-section").value;
+      const enteredName = document.getElementById("student-name").value.trim().replace(/\s+/g, " ");
+      const nameMatch = enteredName ? namePattern.exec(enteredName) : null;
+      if (!isValidStudioCustomizerDraft(person) || !["Section 1", "Section 2", "Section 3"].includes(section)) {
+        showToast("Choose valid character customization options first.", "⚠️");
+        return;
+      }
+      if (enteredName && (!nameMatch || nameMatch[1].length > 30)) {
+        showToast("Enter one first name and one last initial, such as Alex M.", "⚠️");
+        document.getElementById("student-name").focus();
+        return;
+      }
+
+      renderStudioCustomizerPreview();
+      const name = nameMatch ? `${nameMatch[1]} ${nameMatch[2].toLocaleUpperCase()}.` : "";
+      drawCharacterOnCanvas(createStudioCustomizerImageUrl(person), name, section, true);
+    }
+
+    function saveStudioCustomizerCharacter() {
+      const person = readStudioCustomizerDraft();
+      const characters = readCustomizerCharacters();
+      if (characters === null) return;
+
+      const enteredName = document.getElementById("student-name").value.trim().replace(/\s+/g, " ");
+      const nameMatch = namePattern.exec(enteredName);
+      if (!nameMatch || nameMatch[1].length > 30) {
+        showToast("Enter one first name and one last initial, such as Alex M.", "⚠️");
+        document.getElementById("student-name").focus();
+        return;
+      }
+      const section = document.getElementById("student-section").value;
+      if (!isValidStudioCustomizerDraft(person) || !["Section 1", "Section 2", "Section 3"].includes(section)) {
+        showToast("Choose valid character customization options first.", "⚠️");
+        return;
+      }
+
+      const existing = selectedCustomizerCharacterId
+        ? characters.find(character => character.id === selectedCustomizerCharacterId)
+        : null;
+      if (selectedCustomizerCharacterId && !existing) {
+        selectedCustomizerCharacterId = null;
+        showToast("That saved character is no longer available. Choose it again or save as a new character.", "⚠️");
+        renderCustomizerCharacterChoices();
+        return;
+      }
+      if (!existing && (!window.crypto || !window.crypto.getRandomValues)) {
+        showToast("This browser cannot create a secure character ID.", "⚠️");
+        return;
+      }
+
+      const id = existing ? existing.id : Array.from(
+        crypto.getRandomValues(new Uint8Array(16)),
+        byte => byte.toString(16).padStart(2, "0")
+      ).join("");
+      const updatedCharacter = {
+        ...existing,
+        ...person,
+        id,
+        name: `${nameMatch[1]} ${nameMatch[2].toLocaleUpperCase()}.`,
+        section,
+        passes: existing ? existing.passes : 0
+      };
+      document.getElementById("student-name").value = updatedCharacter.name;
+      const nextCharacters = existing
+        ? characters.map(character => character.id === id ? updatedCharacter : character)
+        : [...characters, updatedCharacter];
+      try {
+        localStorage.setItem(CUSTOMIZER_ROSTER_KEY, JSON.stringify(nextCharacters));
+      } catch (err) {
+        console.error("Could not save Planet Polus character:", err);
+        showToast("Could not save the character. Check browser storage and try again.", "⚠️");
+        return;
+      }
+
+      selectedCustomizerCharacterId = id;
+      renderCustomizerCharacterChoices();
+      document.getElementById("customizer-character-select").value = id;
+      showToast(existing ? "Character updated in Planet Polus!" : "Character saved to Planet Polus!", "🎉");
+    }
+
+    function drawCharacterOnCanvas(imageUrl, name, section, isSvg = false) {
+      const image = new Image();
+      image.onload = () => {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (isSvg) ctx.drawImage(image, 10, -4, 340, 408);
+        else ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        document.getElementById("student-name").value = name;
+        document.getElementById("student-section").value = section;
+        undoHistory = [];
+        URL.revokeObjectURL(imageUrl);
+        renderMiniRoster();
+        showToast(`Loaded ${name ? `${name}'s customized character` : "your custom design"} into Paint Studio!`, "🎨");
+      };
+      image.onerror = () => {
+        if (isSvg) URL.revokeObjectURL(imageUrl);
+        showToast("Could not load the saved Planet Polus character.", "⚠️");
+      };
+      image.src = imageUrl;
+    }
+
+    function loadCharacterImport() {
+      let raw;
+      try {
+        raw = localStorage.getItem(CHARACTER_IMPORT_KEY);
+        if (raw === null) return;
+        localStorage.removeItem(CHARACTER_IMPORT_KEY);
+      } catch (err) {
+        console.error("Could not retrieve the customized explorer:", err);
+        showToast("Could not retrieve the customized explorer. Check browser storage and try again.", "⚠️");
+        return;
+      }
+
+      let imported;
+      try {
+        imported = JSON.parse(raw);
+      } catch (err) {
+        console.error("Could not read the customized explorer:", err);
+        showToast("The customized explorer could not be read. Return to Planet Polus and try again.", "⚠️");
+        return;
+      }
+
+      const sections = ["Section 1", "Section 2", "Section 3"];
+      const validName = imported && (imported.name === "" || namePattern.test(imported.name));
+      if (!imported || imported.version !== 1 || typeof imported.avatar !== "string"
+        || !/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(imported.avatar)
+        || !sections.includes(imported.section) || !validName) {
+        showToast("The customized explorer data is invalid. Return to Planet Polus and try again.", "⚠️");
+        return;
+      }
+
+      drawCharacterOnCanvas(imported.avatar, imported.name || "", imported.section);
     }
 
     // =========================================================================

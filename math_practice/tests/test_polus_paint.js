@@ -46,3 +46,79 @@ test('failed roster writes report an error instead of succeeding', () => {
     assert.equal(result, false);
     assert.match(messages[0], /Could not save/);
 });
+
+test('customized explorer handoff loads into the paint canvas and is consumed', () => {
+    const start = source.indexOf('function loadCharacterImport()');
+    const end = source.indexOf('// MS PAINT TOOLS:', start);
+    assert.ok(start >= 0 && end > start);
+
+    const handoffKey = 'planetPolusPaintCharacterV1';
+    const storage = new Map([[handoffKey, JSON.stringify({
+        version: 1,
+        avatar: 'data:image/png;base64,cG5n',
+        name: 'Alex M.',
+        section: 'Section 2'
+    })]]);
+    const elements = {
+        'student-section': { value: 'Section 1' },
+        'student-name': { value: '' }
+    };
+    const importedCharacters = [];
+
+    const context = {
+        CHARACTER_IMPORT_KEY: handoffKey,
+        namePattern: /^(\p{L}+(?:['’-]\p{L}+)*)\s+(\p{L})\.?$/u,
+        localStorage: {
+            getItem: key => storage.get(key) ?? null,
+            removeItem: key => storage.delete(key)
+        },
+        document: { getElementById: id => elements[id] },
+        drawCharacterOnCanvas: (...args) => importedCharacters.push(args),
+        showToast() {},
+        console: { error() {} }
+    };
+
+    vm.runInNewContext(`${source.slice(start, end)}\nloadCharacterImport();`, context);
+
+    assert.equal(storage.has(handoffKey), false);
+    assert.deepEqual(importedCharacters[0], ['data:image/png;base64,cG5n', 'Alex M.', 'Section 2']);
+    assert.equal(importedCharacters.length, 1);
+});
+
+test('saved Planet Polus characters can be selected and painted in the studio', () => {
+    const start = source.indexOf('function loadSavedPolusCharacter()');
+    const end = source.indexOf('function paintStudioCustomizer(', start);
+    assert.ok(start >= 0 && end > start);
+
+    const character = {
+        id: 'crew-1',
+        name: 'Sam R.',
+        section: 'Section 3',
+        color: 'Blue',
+        hat: 'none',
+        passes: 0
+    };
+    const loadedCharacters = [];
+    const drawnImages = [];
+    const context = {
+        document: {
+            getElementById: id => id === 'customizer-character-select' ? { value: character.id } : null
+        },
+        readCustomizerCharacters: () => [character],
+        setStudioCustomizerValues: person => loadedCharacters.push(person),
+        createStudioCustomizerImageUrl: person => {
+            assert.equal(person.id, character.id);
+            return 'blob:saved-character';
+        },
+        drawCharacterOnCanvas: (...args) => drawnImages.push(args),
+        selectedCustomizerCharacterId: null,
+        showToast() {}
+    };
+
+    vm.runInNewContext(`${source.slice(start, end)}\nloadSavedPolusCharacter();`, context);
+
+    assert.equal(context.selectedCustomizerCharacterId, character.id);
+    assert.equal(loadedCharacters[0], character);
+    assert.deepEqual(drawnImages[0], ['blob:saved-character', character.name, character.section, true]);
+    assert.equal(drawnImages.length, 1);
+});

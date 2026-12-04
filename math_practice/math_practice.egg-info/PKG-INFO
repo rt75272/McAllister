@@ -1,7 +1,7 @@
 Metadata-Version: 2.4
 Name: math-practice
 Version: 0.1.0
-Summary: Add your description here
+Summary: 6th Grade Math Practice
 Requires-Python: >=3.11
 License-File: LICENSE.md
 Requires-Dist: flask==2.3.3

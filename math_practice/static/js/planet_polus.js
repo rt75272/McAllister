@@ -1,29 +1,11 @@
 (() => {
     const storageKey = 'planetPolusCrewV1';
-    const colors = {
-        Red: '#d94d55', Blue: '#4d79ce', Green: '#4b9e65', Pink: '#e58db6',
-        Orange: '#ed9545', Yellow: '#e5c64c', Black: '#515968', Cyan: '#5bbdc5',
-        Purple: '#9472c9', White: '#e8eef2', Teal: '#278c88'
-    };
-    const visorColors = { ice: '#a9dce7', rose: '#f1b9cc', gold: '#f2d58c', mint: '#a7e1c8' };
-    const bodyScales = { classic: [1, 1], wide: [1.2, 1], slim: [0.8, 1], tall: [0.9, 1.12] };
-    const hats = ['none', 'sprout', 'party', 'note', 'robot', 'cap', 'crown'];
-    const appearanceOptions = {
-        body: Object.keys(bodyScales), face: ['round', 'oval', 'square'], visor: Object.keys(visorColors),
-        mouth: ['smile', 'grin', 'surprised', 'calm'], eyes: ['classic', 'happy', 'sleepy', 'star'],
-        glasses: ['none', 'round', 'star'],
-        shirt: ['suit', 'tee', 'stripe', 'jacket'],
-        shirtColor: Object.keys(colors),
-        bottoms: ['suit', 'shorts', 'pants'],
-        bottomsColor: Object.keys(colors),
-        shoes: ['none', 'boots', 'sneakers'],
-        shoesColor: Object.keys(colors)
-    };
-    const appearanceDefaults = {
-        body: 'classic', face: 'round', visor: 'ice', mouth: 'smile',
-        eyes: 'classic', glasses: 'none', shirt: 'suit', shirtColor: 'Blue',
-        bottoms: 'suit', bottomsColor: 'Blue', shoes: 'none', shoesColor: 'Black'
-    };
+    const paintStudioHandoffKey = 'planetPolusPaintCharacterV1';
+    const avatar = window.planetPolusAvatar;
+    const colors = avatar.colors;
+    const hats = avatar.hats;
+    const appearanceOptions = avatar.appearanceOptions;
+    const appearanceDefaults = avatar.appearanceDefaults;
     const appearanceInputs = {
         body: 'crew-body', face: 'crew-face', visor: 'crew-visor', mouth: 'crew-mouth',
         eyes: 'crew-eyes', glasses: 'crew-glasses', shirt: 'crew-shirt', shirtColor: 'crew-shirt-color',
@@ -84,25 +66,7 @@
     }
 
     function makeAvatar(person) {
-        const svg = $('explorer-template').content.firstElementChild.cloneNode(true);
-        const appearance = { ...appearanceDefaults, ...person };
-        svg.style.setProperty('--suit-color', colors[person.color]);
-        svg.style.setProperty('--shirt-color', colors[appearance.shirtColor]);
-        svg.style.setProperty('--bottoms-color', colors[appearance.bottomsColor]);
-        svg.style.setProperty('--shoes-color', colors[appearance.shoesColor]);
-        svg.style.setProperty('--visor-color', visorColors[appearance.visor]);
-        const [width, height] = bodyScales[appearance.body];
-        svg.querySelector('.body-shape').setAttribute('transform', `translate(100 120) scale(${width} ${height}) translate(-100 -120)`);
-        svg.querySelectorAll('.accessory').forEach(accessory => {
-            accessory.toggleAttribute('hidden', accessory.dataset.hat !== person.hat);
-        });
-        ['face', 'mouth', 'eyes', 'glasses', 'shirt', 'bottoms', 'shoes'].forEach(part => {
-            svg.querySelectorAll(`[data-${part}]`).forEach(element => {
-                element.toggleAttribute('hidden', element.dataset[part] !== appearance[part]);
-            });
-        });
-        svg.setAttribute('aria-label', `${person.color} space explorer`);
-        return svg;
+        return avatar.create($('explorer-template'), person);
     }
 
     function currentAppearance() {
@@ -136,6 +100,78 @@
         $('crew-hat').value = person.hat;
         Object.entries(appearanceInputs).forEach(([key, id]) => { $(id).value = appearance[key]; });
         renderPreview();
+    }
+
+    function createPaintStudioImage(person) {
+        const svg = makeAvatar(person);
+        svg.setAttribute('width', '200');
+        svg.setAttribute('height', '240');
+        svg.querySelectorAll('[hidden]').forEach(element => element.setAttribute('display', 'none'));
+        const svgUrl = URL.createObjectURL(new Blob(
+            [new XMLSerializer().serializeToString(svg)],
+            { type: 'image/svg+xml;charset=utf-8' }
+        ));
+
+        return new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 360;
+                    canvas.height = 400;
+                    const context = canvas.getContext('2d');
+                    context.fillStyle = '#ffffff';
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.drawImage(image, 10, -4, 340, 408);
+                    resolve(canvas.toDataURL('image/png'));
+                } catch (error) {
+                    reject(error);
+                } finally {
+                    URL.revokeObjectURL(svgUrl);
+                }
+            };
+            image.onerror = () => {
+                URL.revokeObjectURL(svgUrl);
+                reject(new Error('Could not render the customized explorer.'));
+            };
+            image.src = svgUrl;
+        });
+    }
+
+    async function paintCharacterInStudio() {
+        const button = $('paint-character');
+        button.disabled = true;
+        status.textContent = 'Preparing your explorer for Paint Studio…';
+
+        try {
+            const color = $('crew-color').value;
+            const hat = $('crew-hat').value;
+            const section = $('crew-section').value;
+            const appearance = currentAppearance();
+            if (!Object.hasOwn(colors, color) || !hats.includes(hat) || !sections.includes(section)
+                || !Object.entries(appearanceOptions).every(([key, options]) => options.includes(appearance[key]))) {
+                status.textContent = 'Choose valid character customization options before opening Paint Studio.';
+                return;
+            }
+
+            const image = await createPaintStudioImage({ color, hat, ...appearance });
+            const enteredName = $('crew-name').value.trim().replace(/\s+/g, ' ');
+            const nameMatch = namePattern.exec(enteredName);
+            const name = nameMatch ? `${nameMatch[1]} ${nameMatch[2].toLocaleUpperCase()}.` : '';
+            localStorage.setItem(paintStudioHandoffKey, JSON.stringify({
+                version: 1,
+                avatar: image,
+                name: name.length <= 24 ? name : '',
+                section
+            }));
+            status.textContent = 'Opening Paint Studio…';
+            window.location.assign(button.dataset.studioUrl);
+        } catch (error) {
+            console.error('Could not prepare the customized explorer for Paint Studio:', error);
+            status.textContent = 'Could not prepare your explorer for Paint Studio. Check browser storage and try again.';
+        } finally {
+            button.disabled = false;
+        }
     }
 
     function renderRoster() {
@@ -219,6 +255,7 @@
         $('save-character').textContent = 'Update Character';
         status.textContent = 'Character loaded. Change the look, then select Update Character.';
     });
+    $('paint-character').addEventListener('click', paintCharacterInStudio);
     const actionMessages = {
         wave: 'Your explorer waves hello!', dance: 'Your explorer dances among the stars!',
         cheer: 'Your explorer cheers for the crew!', rest: 'Your explorer takes a peaceful space break.'
