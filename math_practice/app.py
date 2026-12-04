@@ -987,6 +987,11 @@ def galactic_animal_rescue():
     """Planet 4 Station 8 - The Great Galactic Animal Rescue expression game."""
     return render_template('galactic_animal_rescue.html')
 
+@app.route('/dnd-planet')
+def dnd_planet():
+    """Fantasy adventure and math game portal."""
+    return render_template('dnd_planet.html')
+
 # All ten 6th-grade curriculum destinations are available from the Quest Map.
 ACTIVE_CURRICULUM_UNITS = set(range(1, 11))
 
@@ -1002,13 +1007,27 @@ def quest_map():
 
 @app.route('/semester-1/planet-6')
 def semester_one_planet_six():
-    """Semester 1 equations and inequalities station menu."""
-    return render_template('semester_one_planet_six.html')
+    """Semester 1 equations and inequalities constellation."""
+    return render_template('planet_hub.html', planet_id=26)
+
+@app.route('/semester-1/planet-6/mission/<int:station>')
+def planet_six_mission(station):
+    """Practice missions for the equations and inequalities stations."""
+    if station not in {1, 2, 3, 4, 5, 6, 7, 8, 10}:
+        abort(404)
+    if station in {8, 10}:
+        return redirect(url_for('star_bridge_puzzle_quest'))
+    return render_template('planet_six_mission.html', station=station)
 
 @app.route('/planet6-song-studio.html')
 def planet6_song_studio():
     """Song-writing station for equations and inequalities."""
     return render_template('planet6-song-studio.html')
+
+@app.route('/star-bridge-puzzle-quest.html')
+def star_bridge_puzzle_quest():
+    """Unit 6 equation and inequality bridge puzzle."""
+    return render_template('star_bridge_puzzle_quest.html')
 
 @app.route('/quest-map/planet/<int:planet_id>')
 def planet_hub(planet_id):
@@ -1692,11 +1711,16 @@ def get_latest_account_ability(account_id):
     return row[0] if row else None
 
 
+def account_auth_destination():
+    """Return to Pet Planet only for its explicit, allowlisted sign-in link."""
+    return url_for('pet_planet' if request.args.get('next') == 'pet-planet' else 'account_dashboard')
+
+
 @app.route('/account/register', methods=['GET', 'POST'])
 def account_register():
     """Create a learner account and sign the learner in."""
     if session.get('account_id'):
-        return redirect(url_for('account_dashboard'))
+        return redirect(account_auth_destination())
 
     error_message = None
     display_name = ''
@@ -1755,7 +1779,7 @@ def account_register():
                         f'Welcome! You earned {SIGNUP_COIN_BONUS} sign-up coins.',
                         'success',
                     )
-                    return redirect(url_for('account_dashboard'))
+                    return redirect(account_auth_destination())
             except Exception:
                 app.logger.exception('Failed creating learner account.')
                 error_message = 'We could not create your account right now. Please try again.'
@@ -1770,6 +1794,7 @@ def account_register():
         mode='register',
         error_message=error_message,
         display_name=display_name,
+        return_to='pet-planet' if request.args.get('next') == 'pet-planet' else None,
     ), response_status
 
 
@@ -1777,7 +1802,7 @@ def account_register():
 def account_login():
     """Authenticate a learner account and begin a fresh signed session."""
     if session.get('account_id'):
-        return redirect(url_for('account_dashboard'))
+        return redirect(account_auth_destination())
 
     error_message = None
     login_name = ''
@@ -1844,7 +1869,7 @@ def account_login():
                             f'You earned {DAILY_LOGIN_COIN_BONUS} daily login coins!',
                             'success',
                         )
-                    return redirect(url_for('account_dashboard'))
+                    return redirect(account_auth_destination())
             except Exception:
                 app.logger.exception('Failed authenticating learner account.')
                 error_message = 'We could not log you in right now. Please try again.'
@@ -1862,6 +1887,7 @@ def account_login():
         error_message=error_message,
         display_name='',
         login_name=login_name,
+        return_to='pet-planet' if request.args.get('next') == 'pet-planet' else None,
     ), response_status
 
 

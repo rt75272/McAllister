@@ -36,6 +36,12 @@
             box-shadow: 0 2px 8px rgba(0, 0, 0, .7);
         }
         .planet-map-label[hidden] { display: none; }
+        .volcano-preview {
+            position: fixed; z-index: 20; pointer-events: none; width: min(300px, calc(100vw - 24px));
+            padding: 10px 12px; border: 2px solid #ffbd7a; border-radius: 10px;
+            background: #21130f; color: #fff; font: 15px/1.5 'Lexend', sans-serif;
+        }
+        .volcano-preview[hidden] { display: none; }
 
         /* Floating Space HUD Overlay */
         .space-hud {
@@ -463,6 +469,7 @@
 {% block content %}
 <!-- Fullscreen 3D WebGL Canvas -->
 <div id="three-canvas-container"></div>
+<div id="volcano-preview" class="volcano-preview" hidden aria-hidden="true"></div>
 <div id="planet-labels" class="planet-labels" aria-hidden="true"></div>
 
 <!-- Space HUD overlays -->
@@ -595,6 +602,7 @@
     <!-- Include Three.js from CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="{{ url_for('static', filename='js/ship_customizer.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/volcanic_planet.js') }}"></script>
     <script>
         // Data configuration: Curriculum planets orbiting in space.
         const allPlanetsData = [
@@ -660,12 +668,11 @@
             { id: 17, name: "Decimal Life Planet", description: "Play a life-path game with paydays, expenses, and decimal money problems.", unitLabel: "SPECIAL PLANET", color: 0x14b8a6, size: 1.65, radius: 133, speed: 0.009, icon: "💸", specialRoute: "/decimal-life", asteroidRing: true },
             { id: 19, name: "Chess Planet", description: "Play chess as White against a computer opponent.", unitLabel: "STRATEGY ARENA", color: 0xd6b66e, size: 1.75, radius: 164, speed: 0.007, icon: "♞", specialRoute: "/chess-planet", asteroidRing: true },
             { id: 21, name: "Town Planner Planet", description: "Build a town by placing stickers on a coordinate grid and recording their locations.", unitLabel: "COORDINATE PLANE", color: 0x22c55e, size: 1.5, radius: 176, speed: 0.0065, icon: "🏘️", specialRoute: "/town-planner" },
-            { id: 22, name: "Pet Planet & Companion Studio", description: "Design a pet, visit the gear shop, and explore the shared meadow. Sign in to play.", unitLabel: "COMMUNITY MEADOW", color: 0x86efac, size: 1.6, radius: 190, speed: 0.006, icon: "🐾", specialRoute: "/pet-planet", asteroidRing: true },
-            { id: 23, name: "Planet Polus", description: "Customize a space crew member and explore classroom rewards, paint, and a spinner.", unitLabel: "CREW HEADQUARTERS", color: 0x9b87f5, size: 1.6, radius: 202, speed: 0.0055, icon: "❄️", specialRoute: "/planet-polus", orbitingSymbols: [{ text: "🛰️", count: 1, orbitRadius: 2.5, orbitSpeed: 0.04, yOffset: 0.5, scale: 0.9 }] },
-            { id: 24, name: "Golden Algebra Planet", description: "Solve and simplify algebra expressions to unlock an escape-room adventure.", unitLabel: "ESCAPE ROOM", color: 0xfbbf24, size: 1.65, radius: 214, speed: 0.005, icon: "🔐", specialRoute: "/golden-algebra", orbitingSymbols: [{ text: "🔑", count: 1, orbitRadius: 2.5, orbitSpeed: 0.03, yOffset: 0.5, scale: 0.9 }] },
-            { id: 25, name: "Fable Quest Planet", description: "Create a hero, explore a fantasy story, and face puzzles and encounters.", unitLabel: "FANTASY ADVENTURE", color: 0x8b5cf6, size: 1.7, radius: 226, speed: 0.0045, icon: "🏰", specialRoute: "/fable-quest", orbitingSymbols: [{ text: "✨", count: 2, orbitRadius: 2.6, orbitSpeed: 0.025, yOffset: 0.5, scale: 0.9 }] },
-            { id: 20, name: "Math Games Planet", description: "Choose from math practice games covering skills such as fractions, ratios, and exponents.", unitLabel: "MATH", color: 0xf59e0b, size: 1.55, radius: 151, speed: 0.0085, icon: "➗", specialRoute: "/math-games", asteroidRing: true },
-            { id: 26, name: "Equations & Inequalities", description: "Visit Song Studio to write and export a song, rap, or chant about equations or inequalities.", unitLabel: "Semester 1 - Planet 6: Unit 6 (Equations & Inequalities)", color: 0x1f9a9a, size: 0.8, radius: 25.2, speed: 0.065, icon: "🎵", specialRoute: "{{ url_for('semester_one_planet_six') }}", planetRing: true }
+            { id: 23, name: "Planet Polus", description: "Customize a space crew member and explore classroom rewards, paint, and a spinner.", unitLabel: "CREW HEADQUARTERS", color: 0x9b87f5, size: 1.6, radius: 202, speed: 0.0055, icon: "❄️", specialRoute: "/planet-polus", orbitSlot: 21, orbitingSymbols: [{ text: "🛰️", count: 1, orbitRadius: 2.5, orbitSpeed: 0.04, yOffset: 0.5, scale: 0.9 }] },
+            { id: 24, name: "Golden Algebra Planet", description: "Solve and simplify algebra expressions to unlock an escape-room adventure.", unitLabel: "ESCAPE ROOM", color: 0xfbbf24, size: 1.65, radius: 214, speed: 0.005, icon: "🔐", specialRoute: "/golden-algebra", orbitSlot: 22, orbitingSymbols: [{ text: "🔑", count: 1, orbitRadius: 2.5, orbitSpeed: 0.03, yOffset: 0.5, scale: 0.9 }] },
+            { id: 20, name: "Math Games Planet", description: "Choose from math practice games covering skills such as fractions, ratios, and exponents.", unitLabel: "MATH", color: 0xf59e0b, size: 1.55, radius: 151, speed: 0.0085, icon: "➗", specialRoute: "/math-games", asteroidRing: true, orbitSlot: 24 },
+            { id: 26, name: "Equations & Inequalities", description: "Explore 10 stations on inequalities, number lines, and two-variable equations, including Math Song Studio.", unitLabel: "Semester 1 - Planet 6: Unit 6 (Equations & Inequalities)", color: 0x1f9a9a, size: 0.8, radius: 25.2, speed: 0.065, icon: "🎵", specialRoute: "{{ url_for('semester_one_planet_six') }}", planetRing: true, orbitSlot: 25 },
+            { id: 27, name: "D&D Planet", description: "Explore fantasy adventures inspired by Dungeons and Dragons: Galactic Animal Rescue, Ratio Guard and dice, Fable Quest, and Percentage Quest.", unitLabel: "FANTASY AND MATH", color: 0x9a3412, size: 1.9, radius: 238, speed: 0.004, icon: "🌋", specialRoute: "/dnd-planet", volcanic: true, startAngle: 0.8 }
         ];
 
         const planetsData = allPlanetsData;
@@ -867,6 +874,8 @@
         let autopilotArrived = false;
         const planetScanRange = 15;
         let lastGuideUpdate = 0;
+        let volcanicPointer = null;
+        let lastVolcanicHoverUpdate = 0;
         const autopilotVelocity = new THREE.Vector3();
 
         function destinationGroup(data) {
@@ -876,7 +885,7 @@
         }
 
         function normalizeDestinationText(text, stem = true) {
-            const words = text.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '')
+            const words = text.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '').replace(/\bd\s*&\s*d\b/g, 'dnd')
                 .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
             return (stem ? words.map((word) => {
                     if (word.length > 4 && word.endsWith('ies')) return `${word.slice(0, -3)}y`;
@@ -1094,9 +1103,6 @@
                         name.textContent = `${data.icon} ${data.name}`;
                         const label = document.createElement('small');
                         label.textContent = data.unitLabel || 'Special destination';
-                        if (data.id === 11 || data.id === 22) {
-                            label.textContent += data.id === 11 ? ' · inner orbit' : ' · outer orbit';
-                        }
                         if (distance !== undefined) label.textContent += ` · ${Math.round(distance)} space units away`;
                         const description = document.createElement('p');
                         description.className = 'planet-description';
@@ -1378,6 +1384,13 @@
             renderer.domElement.tabIndex = 0;
             renderer.domElement.setAttribute('aria-label', 'Space flight. Use W A S D to fly and Enter to land.');
             container.appendChild(renderer.domElement);
+            renderer.domElement.addEventListener('pointermove', (event) => {
+                if (event.pointerType !== 'touch') volcanicPointer = { x: event.clientX, y: event.clientY };
+            });
+            renderer.domElement.addEventListener('pointerleave', () => {
+                volcanicPointer = null;
+                document.getElementById('volcano-preview').hidden = true;
+            });
 
             raycaster = new THREE.Raycaster();
             mouse = new THREE.Vector2();
@@ -1433,7 +1446,7 @@
                 roughness: 1,
                 metalness: 0.02
             });
-            const regularPlanets = planetsData.filter((data) => !data.blackHole && !data.isSun);
+            const regularPlanets = planetsData.filter((data) => !data.blackHole && !data.isSun && !data.volcanic);
             // A seamless procedural surface keeps the planets textured without external image requests.
             const surfaceCanvas = document.createElement('canvas');
             surfaceCanvas.width = 512;
@@ -1516,6 +1529,8 @@
 
             // 6. Draw orbit paths and spawn planets
             let regularPlanetIndex = 0;
+            // Reserve the removed Pet and Fable slots to preserve the other starting positions.
+            const originalOrbitCount = planetsData.filter((data) => !data.volcanic).length + 1;
             planetsData.forEach((data, index) => {
                 let planetMesh = null;
                 let instanceIndex = -1;
@@ -1524,6 +1539,8 @@
 
                 if (data.isSun) {
                     planetMesh = sunMesh;
+                } else if (data.volcanic) {
+                    planetMesh = VolcanicPlanet.create(data.size);
                 } else if (data.blackHole) {
                     const planetGeo = new THREE.SphereGeometry(data.size, 28, 20);
                     const planetMat = new THREE.MeshStandardMaterial({
@@ -1567,7 +1584,7 @@
                 }
                 
                 // Starting angles distributed
-                const startingAngle = (index * Math.PI * 2) / (planetsData.length - 1);
+                const startingAngle = data.startAngle ?? ((data.orbitSlot ?? index) * Math.PI * 2) / originalOrbitCount;
                 planetPosition.set(
                     Math.cos(startingAngle) * data.radius,
                     0,
@@ -1798,6 +1815,7 @@
                     openJunkQuiz(clickedJunk);
                     return;
                 }
+
             }
 
             // Check batched planet instances and the separate black-hole portal.
@@ -1807,7 +1825,7 @@
             planets.forEach((planet) => {
                 if (planet.data.blackHole) return;
                 planetRaySphere.center.copy(planet.position);
-                planetRaySphere.radius = planet.data.size;
+                planetRaySphere.radius = planet.data.size * (planet.data.volcanic ? 1.45 : 1);
                 if (raycaster.ray.intersectSphere(planetRaySphere, planetRayHit)) {
                     const hitDistance = raycaster.ray.origin.distanceToSquared(planetRayHit);
                     if (hitDistance < closestPlanetHit) {
@@ -1827,6 +1845,28 @@
                 ship.position.copy(clickedPlanet.position);
                 window.location.href = getPlanetRoute(clickedPlanet.data.id);
             }
+        }
+
+        function updateVolcanicHover() {
+            const preview = document.getElementById('volcano-preview');
+            const planet = planets.find((item) => item.data.volcanic);
+            if (!volcanicPointer || !planet || document.elementFromPoint(volcanicPointer.x, volcanicPointer.y) !== renderer.domElement) {
+                preview.hidden = true;
+                return;
+            }
+            mouse.set((volcanicPointer.x / window.innerWidth) * 2 - 1, -(volcanicPointer.y / window.innerHeight) * 2 + 1);
+            raycaster.setFromCamera(mouse, camera);
+            planetRaySphere.center.copy(planet.position);
+            planetRaySphere.radius = planet.data.size * 1.45;
+            if (!raycaster.ray.intersectSphere(planetRaySphere, planetRayHit)) {
+                preview.hidden = true;
+                return;
+            }
+            preview.textContent = `${planet.data.name}: ${planet.data.description} Click to land.`;
+            preview.hidden = false;
+            const box = preview.getBoundingClientRect();
+            preview.style.left = `${Math.max(12, Math.min(window.innerWidth - box.width - 12, volcanicPointer.x + 14))}px`;
+            preview.style.top = `${Math.max(12, Math.min(window.innerHeight - box.height - 12, volcanicPointer.y + 14))}px`;
         }
 
         function onWindowResize() {
@@ -1873,6 +1913,7 @@
                 if (p.mesh) {
                     p.mesh.position.copy(p.position);
                     if (!p.data.isSun) p.mesh.rotation.y += 0.015 * frameScale;
+                    if (p.data.volcanic) VolcanicPlanet.animate(p.mesh, now, reducedMotionQuery.matches);
                 } else {
                     p.spin.value += 0.015 * frameScale;
                     planetTransform.position.copy(p.position);
@@ -2005,6 +2046,10 @@
                 lastLabelObstacleUpdate = now;
             }
             updatePlanetLabels();
+            if (volcanicPointer && now - lastVolcanicHoverUpdate >= 100) {
+                updateVolcanicHover();
+                lastVolcanicHoverUpdate = now;
+            }
 
             // 4. Proximity Checks (Are we landing on a planet?)
             if (now - lastProximityCheck >= 75) {

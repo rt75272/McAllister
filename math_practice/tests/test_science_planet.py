@@ -278,16 +278,19 @@ def test_golden_algebra_stats_spreadsheet_is_teacher_only():
         get_db_connection.assert_not_called()
 
 
-def test_fable_quest_planet_is_accessible_from_quest_map():
+def test_fable_quest_is_accessible_from_dnd_planet():
     client = app.test_client()
     response = client.get('/fable-quest')
     assert response.status_code == 200
     assert b'Fable Quest' in response.data
     assert b'fable_engine.js' in response.data
     assert b'fable_quest.js' in response.data
+    assert b'href="/dnd-planet"' in response.data
+    hub = client.get('/dnd-planet')
+    assert b'/fable-quest' in hub.data
     quest_map = client.get('/quest-map')
-    assert b'Fable Quest Planet' in quest_map.data
-    assert b'/fable-quest' in quest_map.data
+    assert b'Fable Quest Planet' not in quest_map.data
+    assert b'specialRoute: "/fable-quest"' not in quest_map.data
 
 
 def test_starlight_maze_is_accessible_from_game_planet():

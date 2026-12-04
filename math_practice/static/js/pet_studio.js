@@ -137,8 +137,24 @@
         });
     }
 
+    function completedUnits() {
+        try {
+            const saved = localStorage.getItem('6th_grade_quest_state');
+            const stations = saved ? JSON.parse(saved).completedStations : [];
+            if (stations !== undefined && !Array.isArray(stations)) throw new Error('Invalid saved station progress.');
+            return stations || [];
+        } catch (error) {
+            console.error('Could not read saved unit progress:', error);
+            document.getElementById('companion-shop-status').textContent = 'Could not read saved unit progress. Milestone items are locked.';
+            return [];
+        }
+    }
+
     function renderGear(owned) {
         ownedGear = owned;
+        const stations = completedUnits();
+        const isUnitCompleted = unit => ['1', '2', '3'].every(station => stations.includes(`${unit}:${station}`))
+            || (unit === 1 && ['1', '2', '3'].every(station => stations.includes(station)));
         const gearControls = document.getElementById('studio-gear');
         const previews = document.getElementById('studio-previews');
         const shop = document.getElementById('companion-shop');
@@ -200,11 +216,7 @@
                                 method: 'POST',
                                 body: new URLSearchParams({ csrf_token: window.accountCoinContext.csrfToken, item_type: 'gear', item_key: id, action: 'buy_only' })
                             });
-                            applyAccountCharacterState(data);
-                            updateHUD();
-                            renderCharacterShop();
-                            renderMerchShop();
-                            renderPetShop();
+                            window.dispatchEvent(new CustomEvent('account-character-updated', { detail: data }));
                         } else {
                             gear[slot] = id;
                             preview = null;
@@ -755,17 +767,6 @@
             updateGemDisplay();
             gemStatus.textContent += result.coins_awarded ? ' You earned 1 coin!' : ' You already collected this gem today.';
             document.getElementById('planet-coins').textContent = result.coin_balance;
-            try {
-                const inventory = await request('/api/account/character');
-                applyAccountCharacterState(inventory);
-                updateHUD();
-                renderCharacterShop();
-                renderMerchShop();
-                renderPetShop();
-            } catch (error) {
-                console.error('Could not refresh account inventory:', error);
-                gemStatus.textContent += ' Refresh the page to update the shop.';
-            }
         } catch (error) {
             gem.blocked = true;
             console.error('Could not collect meadow gem:', error);
@@ -1095,7 +1096,7 @@
                 request('/api/account/character')
             ]);
             if (state.appearance) applyAppearance(state.appearance);
-            renderGear(inventory.owned.gear);
+            window.dispatchEvent(new CustomEvent('account-character-updated', { detail: inventory }));
             rebuild();
             requestAnimationFrame(render);
             save.disabled = false;
@@ -1333,17 +1334,7 @@
             mathForm.hidden = true;
             mathRead.hidden = true;
             mathStatus.textContent = `Correct! You earned ${result.coins_awarded} coins.`;
-            try {
-                const inventory = await request('/api/account/character');
-                applyAccountCharacterState(inventory);
-                updateHUD();
-                renderCharacterShop();
-                renderMerchShop();
-                renderPetShop();
-            } catch (error) {
-                console.error('Could not refresh account inventory:', error);
-                mathStatus.textContent += ' Refresh the page to update your wallet display.';
-            }
+            document.getElementById('planet-coins').textContent = result.coin_balance;
         } catch (error) {
             console.error('Could not check or update math reward:', error);
             mathStatus.textContent = error.message || 'Could not check your answer.';

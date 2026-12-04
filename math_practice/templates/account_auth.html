@@ -33,7 +33,7 @@
 
         {% if error_message %}<p class="account-error" role="alert">{{ error_message }}</p>{% endif %}
 
-        <form method="post" action="{{ url_for('account_register' if mode == 'register' else 'account_login') }}">
+        <form method="post" action="{{ url_for('account_register' if mode == 'register' else 'account_login', next=return_to) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             {% if mode == 'register' %}
                 <label for="display-name">Name</label>
@@ -43,7 +43,7 @@
                 <input id="login-name" name="login_name" maxlength="254" autocomplete="username" required>
             {% endif %}
             <label for="password">Password</label>
-            <input id="password" name="password" type="password" minlength="10" maxlength="1024" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required>
+            <input id="password" name="password" type="password"{% if mode == 'register' %} minlength="10"{% endif %} maxlength="1024" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required>
             {% if mode == 'register' %}
                 <label for="password-confirm">Confirm password</label>
                 <input id="password-confirm" name="password_confirm" type="password" minlength="10" maxlength="1024" autocomplete="new-password" required>
@@ -53,11 +53,11 @@
 
         <div class="account-auth-links">
             {% if mode == 'register' %}
-                <span>Already have an account? <a href="{{ url_for('account_login') }}">Log in</a></span>
+                <span>Already have an account? <a href="{{ url_for('account_login', next=return_to) }}">Log in</a></span>
             {% else %}
-                <span>New here? <a href="{{ url_for('account_register') }}">Create an account</a></span>
+                <span>New here? <a href="{{ url_for('account_register', next=return_to) }}">Create an account</a></span>
             {% endif %}
-            <a href="{{ url_for('quest_map') }}">Back to learning</a>
+            <a href="{{ url_for('pet_planet' if return_to else 'quest_map') }}">{{ 'Back to Pet Planet' if return_to else 'Back to learning' }}</a>
         </div>
         {% if mode == 'register' %}
             <p class="account-privacy-note">Choose a respectful, unique login name; use a first name and last initial rather than a full name. Names displayed around the site are shortened to a first name and initials. Your password must have at least 10 characters.</p>

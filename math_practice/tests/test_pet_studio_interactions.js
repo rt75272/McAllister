@@ -6,6 +6,45 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../static/js/pet_studio.js'), 'utf8');
 
+test('Pet Planet opens the meadow for signed-in visitors and the welcome for guests', () => {
+    const template = fs.readFileSync(path.join(__dirname, '../templates/pet_planet.html'), 'utf8');
+    const start = template.indexOf('        const views = document.querySelectorAll');
+    const end = template.indexOf('\n    })();', start);
+    assert.ok(start >= 0 && end > start);
+    function setup(signedIn, search = '') {
+        const views = (signedIn ? ['wardrobe', 'meadow', 'shop'] : ['shop'])
+            .map(name => ({ id: `studio-view-${name}`, hidden: true }));
+        const buttons = (signedIn ? ['meadow', 'wardrobe', 'shop', 'wardrobe'] : [])
+            .map(name => ({
+                dataset: { studioView: name },
+                addEventListener(event, callback) { this.click = callback; },
+                setAttribute(name, value) { this[name] = value; }
+            }));
+        const context = {
+            document: {
+                querySelectorAll: selector => selector === '.studio-view' ? views : buttons,
+                getElementById: id => views.find(view => view.id === id) || null
+            },
+            location: { search }, URLSearchParams,
+            window: { dispatchEvent() {} },
+            CustomEvent: class {}, Event: class {}
+        };
+        const script = template.slice(start, end)
+            .replace("{{ ('meadow' if current_account_name else 'welcome')|tojson }}", JSON.stringify(signedIn ? 'meadow' : 'welcome'));
+        vm.runInNewContext(script, context);
+        return { views, buttons };
+    }
+    const guest = setup(false);
+    assert.ok(guest.views.every(view => view.hidden));
+    assert.equal(setup(false, '?view=shop').views[0].hidden, false);
+    const visitor = setup(true);
+    assert.equal(visitor.views.find(view => view.id === 'studio-view-meadow').hidden, false);
+    visitor.buttons[3].click();
+    assert.equal(visitor.views.find(view => view.id === 'studio-view-wardrobe').hidden, false);
+    assert.equal(visitor.views.find(view => view.id === 'studio-view-meadow').hidden, true);
+    assert.equal(setup(true, '?view=shop').views.find(view => view.id === 'studio-view-shop').hidden, false);
+});
+
 function extract(start, end) {
     const first = source.indexOf(`function ${start}(`);
     const last = source.indexOf(`function ${end}(`, first);

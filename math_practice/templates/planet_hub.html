@@ -624,6 +624,7 @@
 
 {% block extra_scripts %}
     <script src="{{ url_for('static', filename='js/station_previews.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/planet_six_stations.js') }}"></script>
     <script>
         const planetId = parseInt("{{ planet_id }}") || 1;
 
@@ -1365,7 +1366,25 @@
                     }
                 ]
             },
-            ...buildLaterUnitCurriculum()
+            ...buildLaterUnitCurriculum(),
+            {
+                unit_id: 'planet_26_equations_inequalities',
+                planet_name: 'Equations and Inequalities',
+                activities: window.planetSixStations.map((station, index) => ({
+                    id: `s1u6_s${index + 1}`,
+                    title: station.title,
+                    type: 'game_portal',
+                    game_name: index === 7 || index === 9 ? 'Star-Bridge Builder' : station.mission,
+                    game_action: index === 8 ? 'Open Math Song Studio' : index === 7 || index === 9 ? 'Play Star-Bridge Builder' : `Play ${station.mission}`,
+                    game_url: index === 8 ? "{{ url_for('planet6_song_studio') }}" : index === 7 || index === 9 ? "{{ url_for('star_bridge_puzzle_quest') }}" : "{{ url_for('planet_six_mission', station=0) }}".replace(/0$/, String(index + 1)),
+                    game_icon: index === 8 ? '🎵' : '🎮',
+                    game_description: index === 7 || index === 9 ? 'Solve Unit 6 equations and inequalities to unlock energy bridges and assemble the Star-Relic puzzle.' : '',
+                    description: index === 7 || index === 9 ? 'Solve Unit 6 equations and inequalities to unlock energy bridges and assemble the Star-Relic puzzle.' : `Complete four checkpoints in ${station.title}, or try ${station.mission} as a side mission.`,
+                    points_reward: 150,
+                    quiz_streak: true,
+                    question_bank: station.quiz.map(([prompt, answer]) => ({ prompt, answer }))
+                }))
+            }
         ];
 
         const planetProfiles = {
@@ -1379,6 +1398,7 @@
             8: { name: "Djinn's Revenge", icon: "🧞", desc: "Crystal dunes and glowing tile fields frame the area expedition.", theme: "crystal", bgImage: "{{ url_for('static', filename='img/planet_backgrounds/station_8_whispering_woods.png') }}", pathColor: "none", completedPathColor: "none" },
             9: { name: "Safari Park", icon: "🦁", desc: "Wild habitat prisms make surface area and volume a hands-on supply mission.", theme: "savanna", bgImage: "{{ url_for('static', filename='img/planet_backgrounds/station_9_skyloft_citadel.png') }}", pathColor: "none", completedPathColor: "none" },
             10: { name: "The Mothership", icon: "🛸", desc: "A data-command finale uses statistical graphs to guide the crew home.", theme: "volcanic", bgImage: "{{ url_for('static', filename='img/planet_backgrounds/station_10_stargazer_command.png') }}", pathColor: "none", completedPathColor: "none" },
+            26: { name: "Equations and Inequalities", icon: "🎵", desc: "Inequalities, number lines, and two-variable equations command center.", pathColor: "none", completedPathColor: "none" },
             default: { name: "Learning Planet", icon: "🌌", desc: "Complete stations to earn points and unlock mastery.", theme: "cosmic", bgImage: "{{ url_for('static', filename='img/planet_backgrounds/station_galaxy_strip.png') }}", pathColor: "none", completedPathColor: "none" }
         };
 
@@ -1545,7 +1565,7 @@
         function setupPlanetHub() {
             loadState();
             activeStations = buildStationsForPlanet();
-            highestUnitVisited = Math.max(highestUnitVisited, planetId);
+            if (planetId !== 26) highestUnitVisited = Math.max(highestUnitVisited, planetId);
             saveState();
 
             const unit = getCurrentCurriculumUnit();
@@ -1555,10 +1575,12 @@
             const connectorLine = document.getElementById('connector-line');
             const completedLine = document.getElementById('completed-line');
 
-            const semester = planetId <= 5 ? 1 : 2;
-            const unitNumber = planetId <= 5 ? planetId : planetId - 5;
+            const semester = planetId <= 5 || planetId === 26 ? 1 : 2;
+            const unitNumber = planetId === 26 ? 6 : (planetId <= 5 ? planetId : planetId - 5);
             document.getElementById('planet-title-short').textContent = `Semester ${semester} - Unit ${unitNumber} Hub`;
-            document.getElementById('planet-title-full').textContent = `Semester ${semester} - Planet ${unitNumber}: Unit ${unitNumber} - ${planetName}`;
+            document.getElementById('planet-title-full').textContent = planetId === 26
+                ? 'Semester 1 - Unit 6: Equations and Inequalities'
+                : `Semester ${semester} - Planet ${unitNumber}: Unit ${unitNumber} - ${planetName}`;
             document.getElementById('planet-emoji').textContent = profile.icon;
             document.getElementById('planet-description').textContent = profile.desc;
             mapSurface.dataset.theme = 'stars';
@@ -1580,7 +1602,7 @@
                 const node = document.createElement('button');
                 node.className = 'station-node';
                 node.type = 'button';
-                if (completedStations.includes(`${planetId}:${station.id}`) || completedStations.includes(String(station.id))) {
+                if (completedStations.includes(`${planetId}:${station.id}`) || (planetId !== 26 && completedStations.includes(String(station.id)))) {
                     node.classList.add('completed');
                 }
                 node.style.left = `${coord.x}%`;
@@ -1717,7 +1739,7 @@
                 return { required: 1, solved: 0, isSingle: true };
             }
             if (activity && activity.type === 'game_portal') {
-                return { required: randomInt(4, 6), solved: 0, isSingle: false };
+                return { required: activity.quiz_streak ? activity.question_bank.length : randomInt(4, 6), solved: 0, isSingle: false };
             }
             const minQuestions = normalizeQuestionBound(activity && activity.min_questions, 5);
             const maxQuestions = normalizeQuestionBound(activity && activity.max_questions, 10);
@@ -3822,7 +3844,9 @@
 
         function loadGamePortal(container, station, activity) {
             const points = activity.points_reward || 100;
-            const challenge = getFreshChallenge(activity) || buildShooterCheckpoint(activity.question_topic || activity.game_topic || 'number_properties');
+            const challenge = activity.quiz_streak
+                ? activity.question_bank[activeStationRun.solved]
+                : getFreshChallenge(activity) || buildShooterCheckpoint(activity.question_topic || activity.game_topic || 'number_properties');
             const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
             const gameUrl = `${activity.game_url}${activity.game_url.includes('?') ? '&' : '?'}return_to=${returnTo}`;
             const promptText = challenge.prompt || `${challenge.scenario || 'Mission Checkpoint'}: ${challenge.task || ''}`;
@@ -3837,7 +3861,7 @@
                                 <span class="text-xl">${activity.game_icon || '🎮'}</span>
                                 <span>${activity.game_name}</span>
                             </div>
-                            <div class="rounded-xl border border-slate-700 bg-slate-900/70 p-4 text-center text-sm font-mono text-slate-100">${promptText}</div>
+                            <div id="portal-prompt" class="rounded-xl border border-slate-700 bg-slate-900/70 p-4 text-center text-sm font-mono text-slate-100"></div>
                             <div class="flex gap-2">
                                 <input id="portal-answer" type="text" autocomplete="off" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-center text-white" placeholder="Type your answer">
                                 <button id="portal-submit" class="btn-accessible px-4">Check</button>
@@ -3845,20 +3869,47 @@
                         </div>
                         <aside class="portal-side text-center space-y-2">
                             <p class="text-[11px] text-slate-300 font-bold uppercase tracking-wide">Side Mission</p>
-                            <a id="portal-link" class="btn-accessible inline-flex items-center gap-1.5 no-underline w-full justify-center" href="${gameUrl}">${activity.game_icon || '🎮'} Play ${activity.game_name}</a>
-                            <p class="text-[10px] text-slate-500">Optional. Quiz progress and station completion come from the left panel.</p>
+                            <a id="portal-link" class="btn-accessible inline-flex items-center gap-1.5 no-underline w-full justify-center" href="${gameUrl}">${activity.game_icon || '🎮'} ${activity.game_action || `Play ${activity.game_name}`}</a>
+                            ${activity.game_description ? `<p class="text-xs text-slate-300">${activity.game_description}</p>` : ''}
+                            <p class="text-[10px] text-slate-500">${activity.quiz_streak ? 'Optional. Leaving resets this visit’s quiz streak; complete the quiz to earn station progress.' : 'Optional. Quiz progress and station completion come from the left panel.'}</p>
                         </aside>
                     </div>
                 </div>
                 <p id="portal-feedback" class="text-xs font-bold text-center h-4"></p>
             `;
+            document.getElementById('portal-prompt').textContent = promptText;
 
             const submit = () => {
                 const answer = document.getElementById('portal-answer').value;
                 const feedback = document.getElementById('portal-feedback');
-                if (normalizeChallengeAnswer(answer) === normalizeChallengeAnswer(challenge.answer)) {
+                const normalizeAnswer = activity.quiz_streak ? window.normalizePlanetSixAnswer : normalizeChallengeAnswer;
+                if (normalizeAnswer(answer) === normalizeAnswer(challenge.answer)) {
+                    if (activity.quiz_streak) {
+                        activeStationRun.solved += 1;
+                        if (activeStationRun.solved < activeStationRun.required) {
+                            loadGamePortal(container, station, activity);
+                            document.getElementById('portal-feedback').textContent = 'Correct! Keep your streak going.';
+                        } else {
+                            awardStation(station, points);
+                            feedback.textContent = `Correct! Station complete! +${points} points.`;
+                            feedback.style.color = '#10b981';
+                            document.getElementById('portal-submit').disabled = true;
+                            document.getElementById('portal-answer').disabled = true;
+                            const timer = setTimeout(closeModal, 1100);
+                            activeModalCleanup = () => clearTimeout(timer);
+                        }
+                        return;
+                    }
                     resolveCorrectAttempt(container, station, activity, points, feedback, 'Correct!', loadGamePortal);
                 } else {
+                    if (activity.quiz_streak && activeStationRun.solved > 0) {
+                        activeStationRun.solved = 0;
+                        loadGamePortal(container, station, activity);
+                        const resetFeedback = document.getElementById('portal-feedback');
+                        resetFeedback.textContent = 'Not quite. Your streak resets to question 1.';
+                        resetFeedback.style.color = '#ef4444';
+                        return;
+                    }
                     feedback.textContent = challenge.hint || 'Try again.';
                     feedback.style.color = '#ef4444';
                 }
@@ -4745,5 +4796,9 @@
 
         document.getElementById('modal-close').addEventListener('click', closeModal);
         window.onload = setupPlanetHub;
+        window.addEventListener('pageshow', loadState);
+        window.addEventListener('storage', (event) => {
+            if (event.key === '6th_grade_quest_state') loadState();
+        });
     </script>
 {% endblock %}

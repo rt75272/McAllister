@@ -124,25 +124,12 @@
         requestNumber++;
         render();
         try {
-            const result = await request(url, {
+            await request(url, {
                 method: 'POST',
                 body: new URLSearchParams({ ...values, csrf_token: window.accountCoinContext.csrfToken })
             });
             await refresh();
             feedback.textContent = success;
-            if (values.item_type === 'pet' || values.action === 'treat' || values.action === 'toy') {
-                try {
-                    const inventory = values.item_type === 'pet' ? result : await request('/api/account/character');
-                    applyAccountCharacterState(inventory);
-                    updateHUD();
-                    renderCharacterShop();
-                    renderMerchShop();
-                    renderPetShop();
-                } catch (error) {
-                    console.error('Could not refresh account inventory:', error);
-                    feedback.textContent += ' Refresh the page to update the shop.';
-                }
-            }
         } catch (error) {
             feedback.textContent = error.message || 'Could not reach Pet Planet. Please try again.';
         } finally {

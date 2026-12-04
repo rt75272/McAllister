@@ -27,6 +27,26 @@ test('semester planets stay on the correct side of the belt and keep their desti
     }
     assert.equal(byId(23).specialRoute, '/planet-polus');
     assert.equal(byId(23).radius, 202);
+    assert.equal(byId(27).specialRoute, '/dnd-planet');
+    assert.equal(byId(27).volcanic, true);
+});
+
+test('Fable Quest is no longer a planet and other orbit slots stay unchanged', () => {
+    const template = fs.readFileSync(path.join(__dirname, '../templates/quest_map.html'), 'utf8');
+    const start = template.indexOf('const allPlanetsData = [');
+    const end = template.indexOf('const spaceJunkData = [', start);
+    const script = template.slice(start, end).replace("{{ url_for('semester_one_planet_six') }}", '/semester-1/planet-6');
+    const planets = vm.runInNewContext(`${script}\nallPlanetsData`);
+    assert.equal(planets.some((planet) => planet.id === 25 || planet.specialRoute === '/fable-quest'), false);
+    const orbitCount = planets.filter((planet) => !planet.volcanic).length + 1;
+    assert.equal(orbitCount, 25);
+    assert.deepEqual(Array.from(planets.filter((planet) => planet.specialRoute === '/pet-planet'), (planet) => planet.id), [11]);
+    assert.equal(planets.some((planet) => planet.id === 22), false);
+    for (const [index, planet] of planets.entries()) {
+        if (planet.volcanic) continue;
+        const oldSlot = planet.id === 20 ? 24 : planet.id === 26 ? 25 : planet.id === 23 ? 21 : planet.id === 24 ? 22 : index;
+        assert.equal(planet.orbitSlot ?? index, oldSlot);
+    }
 });
 
 test('arrow flight works from buttons but leaves editing and dialogs alone', () => {
@@ -62,6 +82,34 @@ test('arrow flight works from buttons but leaves editing and dialogs alone', () 
     state.quiz = {};
     assert.equal(press('ArrowLeft', new Element()), false);
     assert.equal(keys.arrowleft, undefined);
+});
+
+test('volcanic destination hover shows and hides its description', () => {
+    const template = fs.readFileSync(path.join(__dirname, '../templates/quest_map.html'), 'utf8');
+    const start = template.indexOf('function updateVolcanicHover()');
+    const end = template.indexOf('function onWindowResize()', start);
+    assert.ok(start >= 0 && end > start);
+    const canvas = {};
+    const preview = { hidden: true, style: {}, getBoundingClientRect: () => ({ width: 300, height: 100 }) };
+    const sphere = { center: { copy() {} } };
+    const planet = { data: { volcanic: true, name: 'D&D Planet', description: 'Fantasy adventures', size: 2 }, position: {} };
+    let hit = true;
+    const context = {
+        planets: [planet], volcanicPointer: { x: 790, y: 590 }, renderer: { domElement: canvas },
+        document: { getElementById: () => preview, elementFromPoint: () => canvas },
+        window: { innerWidth: 800, innerHeight: 600 }, mouse: { set() {} }, camera: {},
+        raycaster: { setFromCamera() {}, ray: { intersectSphere: () => hit } },
+        planetRaySphere: sphere, planetRayHit: {}
+    };
+    const update = vm.runInNewContext(`${template.slice(start, end)}; updateVolcanicHover`, context);
+    update();
+    assert.equal(preview.hidden, false);
+    assert.match(preview.textContent, /D&D Planet: Fantasy adventures/);
+    assert.equal(preview.style.left, '488px');
+    assert.equal(preview.style.top, '488px');
+    hit = false;
+    update();
+    assert.equal(preview.hidden, true);
 });
 
 test('visible planet titles do not require a scan and include partially visible planets', () => {
@@ -113,6 +161,10 @@ test('destination search and flight directions use semester labels and ship head
     assert.equal(matches(equations, 'semester 1 inequalities'), true);
     assert.equal(matches(equations, 'semester 2 inequalities'), false);
     assert.equal(matches(planets.find((planet) => planet.id === 23), 'polus'), true);
+    assert.deepEqual(Array.from(planets.filter((planet) => matches(planet, 'd&d')), (planet) => planet.id), [27]);
+    assert.deepEqual(Array.from(planets.filter((planet) => matches(planet, 'fable quest')), (planet) => planet.id), [27]);
+    assert.equal(matches(planets.find((planet) => planet.id === 27), 'dnd'), true);
+    assert.equal(matches(planets.find((planet) => planet.id === 27), 'dungeons dragons'), true);
     assert.ok(planets.every((planet) => typeof planet.description === 'string' && planet.description.trim().length > 0));
     assert.equal(matches(equations, 'song studio'), true);
     assert.equal(matches(planets.find((planet) => planet.id === 12), 'recipes'), true);

@@ -28,8 +28,8 @@ class LocalAssets(HTMLParser):
 @pytest.mark.parametrize('path', [
     '/quest-map', '/math-games', '/math-practice', '/math_adventure', '/galactic-animal-rescue',
     '/expression-comparison', '/earth-science-planet', '/ela-games',
-    '/game-planet', '/pet-planet', '/about', '/semester-1/planet-6',
-    '/planet6-song-studio.html', '/planet-polus-studio.html', '/planet-polus',
+    '/game-planet', '/pet-planet', '/about', '/semester-1/planet-6', '/dnd-planet',
+    '/planet6-song-studio.html', '/star-bridge-puzzle-quest.html', '/planet-polus-studio.html', '/planet-polus',
     *[f'/quest-map/planet/{planet}' for planet in range(1, 11)],
 ])
 def test_public_pages_render_and_load_local_scripts_and_styles(path):
@@ -45,6 +45,18 @@ def test_public_pages_render_and_load_local_scripts_and_styles(path):
         assert asset_response.status_code == 200, f'{path} references missing asset {url}'
 
 
+def test_dnd_planet_links_existing_games_and_rescue_return():
+    client = app.test_client()
+    hub = client.get('/dnd-planet').get_data(as_text=True)
+    for path in ('/galactic-animal-rescue?return_to=/dnd-planet', '/d20', '/fable-quest', '/percentage_quest'):
+        assert f'href="{path}"' in hub
+        assert client.get(path).status_code == 200
+    rescue = client.get('/galactic-animal-rescue?return_to=/dnd-planet').get_data(as_text=True)
+    assert 'href="/dnd-planet"' in rescue
+    assert 'id="read-hub"' in hub and 'id="stop-reading"' in hub
+    assert '—' not in hub
+
+
 @pytest.mark.parametrize('planet', [0, 11, 999])
 def test_unknown_planets_return_to_quest_map(planet):
     response = app.test_client().get(f'/quest-map/planet/{planet}')
@@ -57,7 +69,8 @@ def test_song_studio_station_navigation():
     station = client.get('/semester-1/planet-6').get_data(as_text=True)
     studio = client.get('/planet6-song-studio.html').get_data(as_text=True)
 
-    assert 'href="/planet6-song-studio.html"' in station
+    assert '"/planet6-song-studio.html"' in station
+    assert 'planet_six_stations.js' in station
     assert 'href="/semester-1/planet-6"' in studio
     assert 'id="line10"' in studio
     assert '</script>' in studio and '</html>' in studio
@@ -65,6 +78,56 @@ def test_song_studio_station_navigation():
     assert 'Listen to Steps' not in studio
     assert 'Listen to My Song' not in studio
     assert 'id="beat-select"' not in studio
+
+
+def test_vault_guide_displays_equations_without_formatting_markers():
+    class GuideText(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.depth = 0
+            self.parts = []
+
+        def handle_starttag(self, tag, attrs):
+            if self.depth:
+                self.depth += 1
+            elif 'help-box' in dict(attrs).get('class', '').split():
+                self.depth = 1
+
+        def handle_endtag(self, tag):
+            if self.depth:
+                self.depth -= 1
+
+        def handle_data(self, data):
+            if self.depth:
+                self.parts.append(data)
+
+    response = app.test_client().get('/vault-solver')
+    assert response.status_code == 200
+    guide = GuideText()
+    guide.feed(response.get_data(as_text=True))
+    text = ' '.join(guide.parts)
+    assert '3x = 12' in text and 'x = 4' in text
+    assert '$' not in text and '**' not in text
+
+
+@pytest.mark.parametrize('station', [1, 2, 3, 4, 5, 6, 7])
+def test_planet_six_practice_missions_render(station):
+    response = app.test_client().get(f'/semester-1/planet-6/mission/{station}')
+    assert response.status_code == 200
+    assert b'planet_six_stations.js' in response.data
+    assert b'href="/semester-1/planet-6"' in response.data
+
+
+@pytest.mark.parametrize('station', [8, 10])
+def test_planet_six_review_missions_redirect_to_star_bridge(station):
+    response = app.test_client().get(f'/semester-1/planet-6/mission/{station}')
+    assert response.status_code == 302
+    assert response.headers['Location'] == '/star-bridge-puzzle-quest.html'
+
+
+@pytest.mark.parametrize('station', [0, 9, 11])
+def test_invalid_planet_six_practice_missions_are_not_found(station):
+    assert app.test_client().get(f'/semester-1/planet-6/mission/{station}').status_code == 404
 
 
 def test_polus_paint_studio_navigation():
@@ -89,7 +152,7 @@ def test_site_sources_only_offer_requested_math_read_aloud():
     for source in sources:
         text = source.read_text(encoding='utf-8')
         assert not playback.search(text), str(source)
-        if source != root / 'static/js/pet_studio.js':
+        if source not in {root / 'static/js/pet_studio.js', root / 'templates/dnd_planet.html', root / 'static/js/star_bridge_page.js'}:
             assert not re.search(r'\b(?:speechSynthesis|SpeechSynthesisUtterance)\b', text), str(source)
 
     client = app.test_client()

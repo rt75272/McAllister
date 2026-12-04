@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Unit 6 Side Mission{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .mission-page { max-width: 760px; margin: 95px auto 40px; padding: 24px; border: 3px solid #8b5a2b; border-radius: 20px; background: #101b32; color: #f8fafc; font: 17px/1.6 'Lexend', sans-serif; }
+    .mission-page a { color: #bae6fd; }
+    .mission-panel { margin-top: 20px; padding: 20px; background: #020617; border: 1px solid #64748b; border-radius: 14px; }
+    .mission-page input { width: 100%; padding: 10px; color: #fff; background: #1e293b; border: 2px solid #94a3b8; border-radius: 8px; font: inherit; }
+    .mission-page button { margin-top: 12px; padding: 10px 18px; border: 2px solid #a5b4fc; border-radius: 10px; background: #312e81; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+    .mission-page :focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
+    #mission-feedback { min-height: 2em; }
+    @media (max-width: 600px) { .mission-page { margin: 85px 12px 24px; padding: 18px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="mission-page">
+    <a href="{{ url_for('semester_one_planet_six') }}">🚀 Back to Unit 6 stations</a>
+    <h1 id="mission-title"></h1>
+    <p>A four-question practice challenge. Returning to the stations starts a new station quiz streak.</p>
+    <section class="mission-panel" aria-labelledby="mission-title">
+        <p id="mission-progress"></p>
+        <p id="mission-question"></p>
+        <form id="mission-form">
+            <label for="mission-answer">Your answer</label>
+            <input id="mission-answer" type="text" autocomplete="off" required>
+            <button type="submit">Check answer</button>
+        </form>
+        <p id="mission-feedback" role="status" aria-live="polite"></p>
+        <button id="mission-restart" type="button" hidden>Play again</button>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/planet_six_stations.js') }}"></script>
+<script>
+    const station = window.planetSixStations[{{ station }} - 1];
+    const questions = station.practice;
+    const title = document.getElementById('mission-title');
+    const progress = document.getElementById('mission-progress');
+    const question = document.getElementById('mission-question');
+    const form = document.getElementById('mission-form');
+    const answer = document.getElementById('mission-answer');
+    const feedback = document.getElementById('mission-feedback');
+    const restart = document.getElementById('mission-restart');
+    let current = 0;
+
+    title.textContent = station.mission;
+    function showQuestion() {
+        progress.textContent = `Challenge ${current + 1} of ${questions.length}`;
+        question.textContent = questions[current][0];
+        answer.value = '';
+        answer.focus();
+    }
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (window.normalizePlanetSixAnswer(answer.value) !== window.normalizePlanetSixAnswer(questions[current][1])) {
+            feedback.textContent = 'Not quite. Try again.';
+            return;
+        }
+        current += 1;
+        if (current === questions.length) {
+            progress.textContent = 'All four challenges complete!';
+            question.textContent = '';
+            form.hidden = true;
+            restart.hidden = false;
+            feedback.textContent = 'Mission complete! Return to the stations or play again.';
+            restart.focus();
+        } else {
+            feedback.textContent = 'Correct! Try the next challenge.';
+            showQuestion();
+        }
+    });
+    restart.addEventListener('click', () => {
+        current = 0;
+        form.hidden = false;
+        restart.hidden = true;
+        feedback.textContent = '';
+        showQuestion();
+    });
+    showQuestion();
+</script>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}D&amp;D Planet Adventure Hub{% endblock %}
+{% block extra_styles %}
+<style>
+    body { background: #100e16; color: #f8fafc; font-family: 'Lexend', 'Trebuchet MS', sans-serif; line-height: 1.75; letter-spacing: .04em; }
+    .adventure-hub { max-width: 1080px; margin: 90px auto 40px; padding: 24px; }
+    .adventure-header, .adventure-card { border: 2px solid #995a34; border-radius: 18px; background: #211a1b; padding: 24px; }
+    .adventure-header { background: linear-gradient(130deg, #33201a, #171a29); }
+    .adventure-header h1 { margin: 14px 0 6px; color: #fff3da; }
+    .adventure-header p { max-width: 72ch; }
+    .adventure-back { color: #ffe4a3; font-weight: 700; }
+    .adventure-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 20px; }
+    .adventure-card { display: flex; flex-direction: column; }
+    .adventure-card h2 { color: #fff2d6; margin: 0 0 8px; }
+    .adventure-card p { margin: 0 0 20px; flex: 1; }
+    .adventure-action { display: inline-block; border: 2px solid #ffcc80; border-radius: 10px; padding: 10px 16px; background: #8c310e; color: #fff; font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+    .adventure-action:hover { background: #ad3f12; }
+    .adventure-action:focus-visible, .adventure-back:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
+    .adventure-action:disabled { opacity: .6; cursor: not-allowed; }
+    .adventure-audio { display: flex; gap: 10px; flex-wrap: wrap; }
+    #read-status { min-height: 1.75em; }
+    @media (max-width: 600px) { .adventure-hub { margin: 78px 12px 24px; padding: 0; } .adventure-header, .adventure-card { padding: 18px; } }
+</style>
+{% endblock %}
+{% block content %}
+<main class="adventure-hub">
+    <header class="adventure-header">
+        <a class="adventure-back" href="{{ url_for('quest_map') }}">🚀 Return to the Quest Map</a>
+        <h1>🌋 D&amp;D Planet Adventure Hub</h1>
+        <p>Choose an adventure. Rescue fantastic creatures, explore a fantasy story, roll dice, or practice math in a dungeon.</p>
+        <div class="adventure-audio">
+            <button type="button" class="adventure-action" id="read-hub">Read game choices aloud</button>
+            <button type="button" class="adventure-action" id="stop-reading" disabled>Stop reading</button>
+        </div>
+        <p id="read-status" role="status" aria-live="polite"></p>
+    </header>
+    <section aria-labelledby="games-heading">
+        <h2 id="games-heading">Choose your game</h2>
+        <div class="adventure-grid" id="game-choices">
+            <article class="adventure-card">
+                <h2>🐾 Galactic Animal Rescue</h2>
+                <p>Solve expression challenges and roll a D20 to rescue creatures across Frozen Peaks and Crystal Caverns.</p>
+                <a class="adventure-action" href="{{ url_for('galactic_animal_rescue', return_to=url_for('dnd_planet')) }}">Launch Galactic Animal Rescue</a>
+            </article>
+            <article class="adventure-card">
+                <h2>🎲 Ratio Guard and Dice</h2>
+                <p>Discover your Ratio Guard character and roll a D6, D8, D10, or D20.</p>
+                <a class="adventure-action" href="{{ url_for('d20') }}">Open Ratio Guard and Dice</a>
+            </article>
+            <article class="adventure-card">
+                <h2>🏰 Fable Quest</h2>
+                <p>Create a hero, explore a fantasy story, solve puzzles, and roll dice in encounters.</p>
+                <a class="adventure-action" href="{{ url_for('fable_quest') }}">Launch Fable Quest</a>
+            </article>
+            <article class="adventure-card">
+                <h2>🐉 Percentage Quest</h2>
+                <p>Enter a dungeon and use percentages, discounts, and tax to face its monsters.</p>
+                <a class="adventure-action" href="{{ url_for('percentage_quest') }}">Launch Percentage Quest</a>
+            </article>
+        </div>
+    </section>
+</main>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+    const readButton = document.getElementById('read-hub');
+    const stopButton = document.getElementById('stop-reading');
+    const readStatus = document.getElementById('read-status');
+    let activeSpeech = null;
+    if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
+        readButton.addEventListener('click', () => {
+            activeSpeech = null;
+            window.speechSynthesis.cancel();
+            const text = Array.from(document.querySelectorAll('#game-choices article'), (card) =>
+                `${card.querySelector('h2').textContent}. ${card.querySelector('p').textContent}`
+            ).join(' ');
+            const speech = new SpeechSynthesisUtterance(`Choose your game. ${text}`);
+            activeSpeech = speech;
+            speech.onend = () => {
+                if (activeSpeech !== speech) return;
+                activeSpeech = null;
+                stopButton.disabled = true;
+                readStatus.textContent = 'Finished reading game choices.';
+            };
+            speech.onerror = (event) => {
+                if (activeSpeech !== speech) return;
+                activeSpeech = null;
+                stopButton.disabled = true;
+                readStatus.textContent = event.error === 'canceled' || event.error === 'interrupted'
+                    ? 'Reading stopped.' : 'Read aloud could not start. Please check your browser speech settings.';
+            };
+            stopButton.disabled = false;
+            readStatus.textContent = 'Reading game choices aloud.';
+            window.speechSynthesis.speak(speech);
+        });
+        stopButton.addEventListener('click', () => {
+            activeSpeech = null;
+            window.speechSynthesis.cancel();
+            stopButton.disabled = true;
+            readStatus.textContent = 'Reading stopped.';
+        });
+        window.addEventListener('pagehide', () => window.speechSynthesis.cancel());
+    } else {
+        readButton.disabled = true;
+        readStatus.textContent = 'Read aloud is not supported by this browser.';
+    }
+</script>
+{% endblock %}

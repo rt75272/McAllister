@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Star-Bridge Builder: Relic Puzzle Quest{% endblock %}
+{% block extra_styles %}
+<style>
+    body { background-color: #0b1026; background-image: radial-gradient(circle at 20% 30%, #ffffff80 1px, transparent 2px), radial-gradient(circle at 70% 65%, #a5f3fc80 1px, transparent 2px); background-size: 137px 137px, 193px 193px; }
+    .bridge-page { max-width: 1040px; margin: 95px auto 40px; padding: 0 18px; color: #f8fafc; font: 17px/1.7 'Lexend', sans-serif; letter-spacing: .04em; }
+    .bridge-page [hidden] { display: none !important; }
+    .bridge-page a { color: #bae6fd; }
+    .bridge-page h1, .bridge-page h2 { line-height: 1.3; }
+    .bridge-card { background: #fdfbf7; color: #1e293b; border-radius: 18px; padding: 20px; margin: 16px 0; }
+    .bridge-card h2 { margin-top: 0; }
+    .bridge-page button, .bridge-page input { font: inherit; letter-spacing: inherit; }
+    .bridge-page button { color: #fff; background: #164e63; border: 2px solid #164e63; border-radius: 10px; padding: 9px 14px; cursor: pointer; }
+    .bridge-page button:disabled { background: #64748b; border-color: #64748b; color: #fff; cursor: not-allowed; }
+    .bridge-page :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+    .bridge-page input { display: block; width: min(100%, 400px); padding: 10px; border: 2px solid #475569; border-radius: 8px; background: #fff; color: #0f172a; }
+    .bridge-page form button { margin-top: 10px; }
+    .bridge-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .space-path { overflow-x: auto; background: #0b1026; border-radius: 14px; }
+    .space-map { position: relative; width: 496px; }
+    .space-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .bridge-page .island { position: absolute; width: 76px; height: 76px; transform: translate(-50%, -50%); border-radius: 50%; padding: 5px; background: #334155; border: 3px solid #94a3b8; font-size: 13px; line-height: 1.35; }
+    .bridge-page .island.current { border-color: #fde047; background: #155e75; }
+    .bridge-page .island:disabled { background: #334155; opacity: .8; }
+    .energy-bridge { stroke: #475569; stroke-width: 7; }
+    .energy-bridge.on { stroke: #67e8f9; filter: drop-shadow(0 0 6px #22d3ee); }
+    .relic-board { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 100px)); gap: 5px; }
+    .bridge-page .relic-piece { aspect-ratio: 1; padding: 4px; background: #e2e8f0; border: 2px dashed #64748b; color: #334155; font-size: 13px; }
+    .bridge-page .relic-piece.ready { background: #facc15; border: 3px solid #a16207; color: #1e293b; box-shadow: 0 0 14px #facc15; }
+    .bridge-page .relic-piece.placed { background: #0e7490; border: 3px solid #155e75; color: #fff; opacity: 1; }
+    .relic-piece svg { display: block; width: 38px; height: 38px; margin: 0 auto; fill: currentColor; }
+    #bridge-feedback { min-height: 2em; font-weight: 600; }
+    @media (max-width: 600px) { .bridge-page { margin-top: 90px; padding: 0 12px; } .bridge-card { padding: 16px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="bridge-page">
+    <a href="{{ url_for('semester_one_planet_six') }}">Back to Unit 6 stations</a>
+    <h1>Star-Bridge Builder: Relic Puzzle Quest</h1>
+    <p>Solve Unit 6 equations and inequalities to unlock energy bridges and assemble the Star-Relic puzzle.</p>
+    <p>Hub coins: <strong id="bridge-coins">15</strong> <span>(saved in this browser, like the Planet Hub)</span></p>
+    <section class="bridge-card" aria-labelledby="path-heading">
+        <h2 id="path-heading">Asteroid islands</h2>
+        <p id="bridge-progress"></p>
+        <p>Solve the question on each island, then place its glowing piece to power the next bridge. Move in any direction with arrow keys or WASD, or use the buttons.</p>
+        <div class="space-path" id="space-path" aria-label="Asteroid path"></div>
+        <div class="bridge-controls">
+            <button type="button" id="bridge-back">Move back</button>
+            <button type="button" id="bridge-forward">Move forward</button>
+            <span id="bridge-position" aria-live="polite"></span>
+        </div>
+    </section>
+    <section class="bridge-card" aria-labelledby="question-heading">
+        <h2 id="question-heading">Math checkpoint</h2>
+        <p id="bridge-question"></p>
+        <div class="bridge-controls">
+            <button type="button" id="bridge-speak">Read Question Aloud</button>
+            <button type="button" id="bridge-hint">Show next hint</button>
+        </div>
+        <p id="bridge-hints"></p>
+        <form id="bridge-form">
+            <label for="bridge-answer">Your answer</label>
+            <input id="bridge-answer" autocomplete="off" required>
+            <button type="submit">Check answer</button>
+        </form>
+        <p id="bridge-feedback" role="status" aria-live="polite"></p>
+    </section>
+    <section class="bridge-card" aria-labelledby="relic-heading">
+        <h2 id="relic-heading">Star-Relic board</h2>
+        <p>After a correct answer, select the glowing piece to place it on the board.</p>
+        <div id="relic-board" class="relic-board"></div>
+        <button type="button" id="bridge-next" hidden>Start next level</button>
+        <p id="bridge-finish" hidden>All three relics are complete! You powered every bridge.</p>
+        <button type="button" id="bridge-restart" hidden>Play again</button>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/star_bridge.js') }}"></script>
+<script src="{{ url_for('static', filename='js/star_bridge_page.js') }}"></script>
+{% endblock %}

@@ -1079,9 +1079,55 @@ def test_pet_planet_guest_page_and_api_require_login():
     client = app_module.app.test_client()
     page = client.get('/pet-planet')
     assert page.status_code == 200
-    assert b'Sign in to bring your account pets' in page.data
+    assert b'Sign in to walk around' in page.data
+    assert b'pet-land-shell' not in page.data
     assert client.get('/api/pet-planet').status_code == 302
     assert client.post('/api/pet-planet/pets/1').status_code == 302
+
+
+def test_pet_planet_sign_in_returns_to_meadow_and_allows_legacy_passwords():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        register_test_account(client)
+        database.accounts['wallet learner']['password_hash'] = app_module.hash_account_password('short')
+        client.post('/account/logout', data={'csrf_token': csrf_token(client)})
+
+        page = client.get('/pet-planet')
+        assert b'/account/login?next=pet-planet' in page.data
+        login_page = client.get('/account/login?next=pet-planet')
+        assert b'action="/account/login?next=pet-planet"' in login_page.data
+        assert b'/account/register?next=pet-planet' in login_page.data
+        password_input = login_page.data.split(b'id="password"', 1)[1].split(b'>', 1)[0]
+        assert b'minlength' not in password_input
+        error = client.post('/account/login?next=pet-planet', data={
+            'csrf_token': csrf_token(client), 'login_name': 'Wallet Learner', 'password': 'wrong',
+        })
+        assert error.status_code == 401
+        assert b'action="/account/login?next=pet-planet"' in error.data
+        login = client.post('/account/login?next=pet-planet', data={
+            'csrf_token': csrf_token(client), 'login_name': 'Wallet Learner', 'password': 'short',
+        })
+        assert login.location == '/pet-planet'
+        assert b'3D Companion Meadow' in client.get(login.location).data
+        assert client.get('/account/login?next=pet-planet').location == '/pet-planet'
+        assert client.get('/account/login?next=https://example.com').location == '/account'
+
+
+def test_pet_planet_registration_keeps_return_destination():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        page = client.get('/account/register?next=pet-planet')
+        assert b'action="/account/register?next=pet-planet"' in page.data
+        assert b'/account/login?next=pet-planet' in page.data
+        password_input = page.data.split(b'id="password"', 1)[1].split(b'>', 1)[0]
+        assert b'minlength="10"' in password_input
+        response = client.post('/account/register?next=pet-planet', data={
+            'csrf_token': csrf_token(client), 'display_name': 'Meadow Learner',
+            'password': 'a-long-example-password', 'password_confirm': 'a-long-example-password',
+        })
+        assert response.location == '/pet-planet'
 
 
 def test_pet_playground_is_available_to_signed_in_visitors():
@@ -1156,9 +1202,8 @@ def test_character_port_purchases_and_equipment_use_the_account_wallet():
 
         pet_port = client.get('/pet-land', follow_redirects=True)
         assert pet_port.status_code == 200
-        assert b'Aurora Suit Color' in pet_port.data
-        assert b'Crystal Explorer Skin' in pet_port.data
-        assert b'Moon Boots' in pet_port.data
+        assert b'Companion Gear &amp; Mutations' in pet_port.data
+        assert b'pet-land-shell' not in pet_port.data
 
         inventory = client.get('/api/account/character')
         assert inventory.status_code == 200

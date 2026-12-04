@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Fable Quest Planet{% endblock %}
+{% block title %}Fable Quest{% endblock %}
 {% block extra_styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/fable_quest.css') }}">
 {% endblock %}
@@ -7,9 +7,9 @@
 <main class="fable">
     <header class="fable-header">
         <div>
-            <a class="fable-back" href="{{ url_for('quest_map') }}">← Return to the Quest Map</a>
-            <p class="fable-eyebrow">A planet of stories and starlight</p>
-            <h1>Fable Quest <span>Planet</span></h1>
+            <a class="fable-back" href="{{ url_for('dnd_planet') }}">← Return to D&amp;D Planet</a>
+            <p class="fable-eyebrow">An adventure of stories and starlight</p>
+            <h1>Fable Quest</h1>
             <p>The Star Lantern has gone dark. Make a hero, explore three mysterious places, and bring its light home.</p>
         </div>
         <div class="fable-emblem" aria-hidden="true">✦<span>🏰</span>✦</div>
