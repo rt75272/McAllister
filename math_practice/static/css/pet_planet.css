@@ -39,6 +39,22 @@ body {
 .pet-planet .studio-nav button[aria-pressed="true"] { background: #075d50; color: #fff; }
 .pet-planet [data-studio-animation][aria-pressed="true"] { background: #075d50; color: #fff; outline: 2px solid #d5efdc; }
 .studio-view[hidden] { display: none; }
+.guest-meadow-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 4px;
+    max-width: 720px;
+    margin: 16px auto;
+}
+.guest-meadow-grid button {
+    aspect-ratio: 1;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 2px;
+    font-size: clamp(.55rem, 1.8vw, .9rem);
+}
+.guest-meadow-grid button[aria-pressed="true"] { outline: 3px solid #d27c83; }
 .meadow-stage { position: relative; left: 50%; transform: translateX(-50%); width: min(1600px, calc(100vw - 32px)); }
 .meadow-world { height: clamp(360px, 72vh, 850px); background: #b6e6ff; }
 .meadow-stage-hud, .pet-planet .meadow-stage .fullscreen-only { display: none; }

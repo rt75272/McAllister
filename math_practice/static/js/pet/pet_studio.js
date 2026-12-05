@@ -27,6 +27,7 @@
         mutation: [['starlight-glow', 'Starlight Glow', 1, 0], ['crystal-skin', 'Crystal Skin', 12, 0], ['pet-golden-coat', 'Golden Coat', 12, 0], ['pet-galaxy-pattern', 'Galaxy Pattern', 15, 0]]
     };
     let gear = { hat: null, eyes: null, body: null, mutation: null };
+    let meadowGrid = {};
     let preview = null;
     let ownedGear = [];
     let pet;
@@ -61,6 +62,14 @@
     let liveGeneration = 0;
     const livePlayers = new Map();
     let meadowGame = null;
+    let decorateMode = false;
+    let decorRotation = 0;
+    let decorGridGroup;
+    let decorItemsGroup;
+    const decorTileMeshes = [];
+    const decorTileSize = 1.65;
+    const decorGridSize = 8;
+    const decorGridHalfSpan = decorTileSize * decorGridSize / 2;
     const meadowVelocity = { x: 0, z: 0 };
     const meadowGems = [
         { id: 'sunrise', x: 2, z: 6 }, { id: 'clover', x: -8, z: 4 },
@@ -83,10 +92,25 @@
     const gemRefresh = document.getElementById('meadow-gems-refresh');
     meadowReducedMotion.checked = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    function validMeadowGrid(grid) {
+        const decorTypes = new Set(['bed', 'bowls', 'flowers', 'stones', 'hoop', 'lantern', 'tree']);
+        const rotations = [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
+        return grid && typeof grid === 'object' && !Array.isArray(grid) &&
+            Object.keys(grid).length <= 64 &&
+            Object.entries(grid).every(([cell, entry]) => {
+                if (!/^[0-7]_[0-7]$/.test(cell) || !entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+                return Object.keys(entry).length === 2 &&
+                    Object.hasOwn(entry, 'type') && decorTypes.has(entry.type) &&
+                    Object.hasOwn(entry, 'rotY') && typeof entry.rotY === 'number' &&
+                    rotations.some(rotation => Math.abs(entry.rotY - rotation) < 1e-6);
+            });
+    }
+
     function appearance() {
         const values = Object.fromEntries(Object.entries(controls).map(([key, element]) => [key, element.value]));
         values.morph = Object.fromEntries(morphKeys.map(key => [key, Number(document.getElementById(`studio-${key}`).value)]));
         values.gear = { ...gear };
+        values.meadowGrid = { ...meadowGrid };
         return values;
     }
 
@@ -94,6 +118,7 @@
         Object.entries(controls).forEach(([key, element]) => { element.value = data[key]; });
         morphKeys.forEach(key => { document.getElementById(`studio-${key}`).value = data.morph[key]; });
         gear = { ...data.gear };
+        meadowGrid = validMeadowGrid(data.meadowGrid) ? { ...data.meadowGrid } : {};
     }
 
     function modelConfig(data) {
@@ -1060,6 +1085,170 @@
         meadowScene.add(explorer);
     }
 
+    function createMeadowDecor(type) {
+        const group = new THREE.Group();
+        const material = color => new THREE.MeshStandardMaterial({ color, roughness: 0.78 });
+        if (type === 'bed') {
+            const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.2, 20), material(0xf4a7c2));
+            cushion.position.y = 0.14;
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.12, 8, 24), material(0x1f5a64));
+            rim.rotation.x = Math.PI / 2;
+            rim.position.y = 0.2;
+            group.add(cushion, rim);
+        } else if (type === 'bowls') {
+            const stand = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.18, 0.5), material(0x92400e));
+            stand.position.y = 0.14;
+            const bowl = new THREE.CylinderGeometry(0.2, 0.15, 0.12, 14);
+            const food = new THREE.Mesh(bowl, material(0xd97a2e));
+            food.position.set(-0.22, 0.29, 0);
+            const water = new THREE.Mesh(bowl, material(0x38bdf8));
+            water.position.set(0.22, 0.29, 0);
+            group.add(stand, food, water);
+        } else if (type === 'flowers') {
+            for (let index = 0; index < 5; index++) {
+                const angle = index * Math.PI * 0.4;
+                const x = Math.cos(angle) * 0.35;
+                const z = Math.sin(angle) * 0.35;
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.3, 6), material(0x15803d));
+                stem.position.set(x, 0.15, z);
+                const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), material([0xfb7185, 0xfacc15, 0xc084fc][index % 3]));
+                bloom.position.set(x, 0.34, z);
+                group.add(stem, bloom);
+            }
+        } else if (type === 'stones') {
+            for (let index = 0; index < 3; index++) {
+                const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.09, 10), material(0x94a3b8));
+                stone.position.set((index - 1) * 0.34, 0.05, index % 2 ? 0.15 : -0.15);
+                group.add(stone);
+            }
+        } else if (type === 'hoop') {
+            const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.32), material(0x334155));
+            base.position.y = 0.06;
+            const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.07, 8, 20), material(0xd97a2e));
+            hoop.position.y = 0.68;
+            group.add(base, hoop);
+        } else if (type === 'lantern') {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.1, 8), material(0x78350f));
+            post.position.y = 0.55;
+            const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), material(0xfacc15));
+            lamp.position.y = 1.25;
+            group.add(post, lamp);
+        } else if (type === 'tree') {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.15, 8), material(0x78350f));
+            trunk.position.y = 0.58;
+            const crown = new THREE.Mesh(new THREE.SphereGeometry(0.78, 12, 10), material(0x22a06b));
+            crown.position.y = 1.5;
+            group.add(trunk, crown);
+        }
+        group.traverse(node => { if (node.isMesh) node.castShadow = true; });
+        return group;
+    }
+
+    function buildDecorGrid() {
+        decorGridGroup = new THREE.Group();
+        decorItemsGroup = new THREE.Group();
+        decorGridGroup.visible = false;
+        meadowScene.add(decorGridGroup, decorItemsGroup);
+        const tileGeometry = new THREE.PlaneGeometry(decorTileSize - 0.1, decorTileSize - 0.1);
+        for (let row = 0; row < decorGridSize; row++) {
+            for (let col = 0; col < decorGridSize; col++) {
+                const x = -decorGridHalfSpan + (col + 0.5) * decorTileSize;
+                const z = -decorGridHalfSpan + (row + 0.5) * decorTileSize;
+                const tile = new THREE.Mesh(tileGeometry, new THREE.MeshBasicMaterial({
+                    color: (row + col) % 2 ? 0xfef08a : 0xffffff,
+                    transparent: true,
+                    opacity: 0.3,
+                    side: THREE.DoubleSide
+                }));
+                tile.rotation.x = -Math.PI / 2;
+                tile.position.set(x, meadowHeight(x, z) + 0.06, z);
+                tile.userData = { row, col, x, z };
+                decorGridGroup.add(tile);
+                decorTileMeshes.push(tile);
+            }
+        }
+        renderMeadowDecor();
+    }
+
+    function renderMeadowDecor() {
+        if (!decorItemsGroup) return;
+        decorItemsGroup.children.forEach(dispose);
+        decorItemsGroup.clear();
+        Object.entries(meadowGrid).forEach(([cell, entry]) => {
+            const [row, col] = cell.split('_').map(Number);
+            if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || row > 7 || col < 0 || col > 7) return;
+            const x = -decorGridHalfSpan + (col + 0.5) * decorTileSize;
+            const z = -decorGridHalfSpan + (row + 0.5) * decorTileSize;
+            const item = createMeadowDecor(entry.type);
+            item.position.set(x, meadowHeight(x, z), z);
+            item.rotation.y = entry.rotY || 0;
+            decorItemsGroup.add(item);
+        });
+    }
+
+    function rotateMeadowDecor() {
+        decorRotation = (decorRotation + 1) % 4;
+        document.getElementById('meadow-decor-angle').textContent = String(decorRotation * 90);
+    }
+
+    function setDecorateMode(enabled) {
+        decorateMode = enabled;
+        document.getElementById('meadow-decorate-toggle').setAttribute('aria-pressed', String(enabled));
+        document.getElementById('meadow-decorate-toggle').textContent = `Decorate Grid Mode: ${enabled ? 'On' : 'Off'}`;
+        if (decorGridGroup) decorGridGroup.visible = enabled;
+        if (enabled) {
+            meadowKeys.clear();
+            meadowVelocity.x = meadowVelocity.z = 0;
+            document.getElementById('meadow-decor-status').textContent = 'Grid mode is on. Click a lawn tile to place or remove an item.';
+        } else {
+            document.getElementById('meadow-decor-status').textContent = 'Grid decoration is off.';
+        }
+    }
+
+    async function saveMeadowGrid() {
+        try {
+            localStorage.setItem('pet_planet_meadow_grid_v1', JSON.stringify(meadowGrid));
+        } catch (error) {
+            console.warn('Could not save the local meadow grid fallback:', error);
+        }
+        try {
+            await request('/api/pet-studio/profile', {
+                method: 'POST',
+                body: new URLSearchParams({
+                    csrf_token: window.accountCoinContext.csrfToken,
+                    appearance: JSON.stringify(appearance())
+                })
+            });
+            document.getElementById('meadow-decor-status').textContent = 'Meadow layout saved to your account.';
+        } catch (error) {
+            console.error('Could not sync meadow layout:', error);
+            document.getElementById('meadow-decor-status').textContent =
+                'Your layout is saved on this device, but account sync failed. Sign in again and retry.';
+        }
+    }
+
+    function handleDecorGridClick(event) {
+        const bounds = meadowViewport.getBoundingClientRect();
+        const pointer = new THREE.Vector2(
+            ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+            -((event.clientY - bounds.top) / bounds.height) * 2 + 1
+        );
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(pointer, meadowCamera);
+        const hit = ray.intersectObjects(decorTileMeshes, false)[0];
+        if (!hit) return;
+        const { row, col } = hit.object.userData;
+        const cell = `${row}_${col}`;
+        const type = document.getElementById('meadow-decor-item').value;
+        if (type === 'eraser') {
+            delete meadowGrid[cell];
+        } else {
+            meadowGrid[cell] = { type, rotY: decorRotation * Math.PI / 2 };
+        }
+        renderMeadowDecor();
+        saveMeadowGrid();
+    }
+
     async function init() {
         try {
             if (!window.THREE || !window.PetStudioModels) throw new Error('The 3D studio could not load. Check your connection and refresh.');
@@ -1091,6 +1280,13 @@
             Object.assign(meadowLight.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 100 });
             meadowScene.add(meadowLight);
             createMeadowLandscape();
+            try {
+                const localGrid = JSON.parse(localStorage.getItem('pet_planet_meadow_grid_v1') || '{}');
+                if (validMeadowGrid(localGrid)) meadowGrid = localGrid;
+            } catch (error) {
+                console.warn('Could not load the local meadow grid fallback:', error);
+            }
+            buildDecorGrid();
             resize();
             window.addEventListener('resize', resize);
             const [state, inventory] = await Promise.all([
@@ -1098,6 +1294,7 @@
                 request('/api/account/character')
             ]);
             if (state.appearance) applyAppearance(state.appearance);
+            renderMeadowDecor();
             window.dispatchEvent(new CustomEvent('account-character-updated', { detail: inventory }));
             rebuild();
             requestAnimationFrame(render);
@@ -1132,6 +1329,10 @@
         pitch = 0.12;
         zoom = 5.6;
     });
+    document.getElementById('meadow-decorate-toggle').addEventListener('click', event => {
+        setDecorateMode(event.currentTarget.getAttribute('aria-pressed') !== 'true');
+    });
+    document.getElementById('meadow-decor-rotate').addEventListener('click', rotateMeadowDecor);
     save.addEventListener('click', async () => {
         save.disabled = true;
         try {
@@ -1380,7 +1581,10 @@
         meadowDrag.y = event.clientY;
     });
     meadowViewport.addEventListener('pointerup', event => {
-        if (meadowDrag && meadowDrag.distance < 6) selectMeadowPet(event);
+        if (meadowDrag && meadowDrag.distance < 6) {
+            if (decorateMode) handleDecorGridClick(event);
+            else selectMeadowPet(event);
+        }
         meadowDrag = null;
     });
     meadowViewport.addEventListener('pointercancel', () => { meadowDrag = null; });
@@ -1389,6 +1593,11 @@
         ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'turn-left', ArrowRight: 'turn-right'
     };
     meadowViewport.addEventListener('keydown', event => {
+        if (event.key.toLowerCase() === 'r' && decorateMode) {
+            event.preventDefault();
+            rotateMeadowDecor();
+            return;
+        }
         if (event.key.toLowerCase() === 'e' && !event.repeat) {
             event.preventDefault();
             waveNearby();

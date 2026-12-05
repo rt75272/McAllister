@@ -103,6 +103,10 @@
       box-shadow: 0 0 0 4px rgba(31, 90, 100, 0.18);
     }
 
+    .wizard-step-hidden {
+      display: none !important;
+    }
+
     /* Topic button active state */
     .topic-btn {
       transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
@@ -157,6 +161,13 @@
       <p id="toast-text" class="m-0 font-semibold text-base"></p>
     </div>
   </div>
+  <dialog id="read-along-dialog" aria-labelledby="read-along-title" class="m-auto w-[min(90vw,42rem)] rounded-2xl border-4 border-teal-800 bg-[#fdfbf7] p-6 text-slate-900 shadow-2xl backdrop:bg-slate-950/75">
+    <h2 id="read-along-title" class="m-0 text-xl font-extrabold">Read Along</h2>
+    <p id="read-along-text" class="mt-3 whitespace-pre-line text-base leading-relaxed"></p>
+    <form method="dialog" class="mt-4 flex justify-end">
+      <button class="rounded-lg bg-teal-800 px-4 py-2 font-bold text-white">Close</button>
+    </form>
+  </dialog>
 
   <!-- Main Wrapper -->
   <div class="relative z-10 mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
@@ -167,8 +178,16 @@
         href="{{ url_for('semester_one_planet_six') }}"
         class="inline-flex items-center gap-2 rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-amber-300 border border-slate-600 hover:bg-slate-700 transition"
       >
-        <span aria-hidden="true">🚀</span> Back to Planet Hub
+        <span aria-hidden="true">🚀</span> Return to Planet 6 · Space Flight
       </a>
+      <button type="button" id="btn-read-step" onclick="showCurrentStepText()" class="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950">
+        📖 Read Step Text
+      </button>
+      {% if teacher_access %}
+      <button type="button" id="btn-teacher-mode" onclick="openTeacherSandbox()" class="rounded-xl bg-slate-800 px-4 py-2 text-sm font-bold text-teal-100">
+        🔒 Teacher Sandbox
+      </button>
+      {% endif %}
     </nav>
 
     <!-- HEADER CARD -->
@@ -196,14 +215,28 @@
             Planet 6: Equations &amp; Inequalities Song Studio
           </h1>
           <p class="mt-3 mb-0 text-slate-800 text-base sm:text-lg">
-            Turn a 6th-grade math skill into a catchy song, rap, or chant! Follow the 3 steps below to teach the math rules line by line, review your lyrics, and copy your song into Canvas.
+            Turn a 6th-grade math skill into a catchy song, rap, or chant! Follow the seven guided steps to write original lyrics, review your song, and copy it into Canvas.
           </p>
         </div>
       </div>
     </header>
 
-    <!-- STEP 1: TOPIC SELECTOR -->
-    <section id="section-step1" class="cream-card mb-8 p-6 sm:p-8" aria-labelledby="step1-heading">
+    <section class="cream-card mb-6 p-4 sm:p-5" aria-label="Wizard progress">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="m-0 text-xs font-extrabold uppercase text-teal-800">Math Song Studio</p>
+          <h2 id="wizard-step-title" class="m-0 text-lg font-bold text-slate-900">Step 1 of 7: Student info and topic</h2>
+        </div>
+        <span id="step-badge" class="rounded-lg bg-slate-900 px-3 py-1 font-bold text-amber-300">1 / 7</span>
+      </div>
+      <div class="my-3 h-3 overflow-hidden rounded-full border border-slate-400 bg-slate-200">
+        <div id="progress-fill" class="h-full bg-teal-700 transition-all" style="width:14.28%"></div>
+      </div>
+      <div id="step-pills-row" class="flex flex-wrap gap-1.5" aria-label="Go to a step"></div>
+    </section>
+
+    <!-- STEP 1: FERPA STUDENT INFO, RULES, TOPIC, AND EXAMPLES -->
+    <section id="section-step1" class="wizard-panel cream-card mb-8 p-6 sm:p-8" aria-labelledby="step1-heading">
       <div class="flex items-center gap-3 border-b-2 border-slate-300 pb-3 mb-5">
         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-800 text-lg font-bold text-white">1</span>
         <h2 id="step1-heading" class="text-xl sm:text-2xl font-bold text-slate-900 m-0">
@@ -212,8 +245,32 @@
       </div>
 
       <p class="mb-4 text-slate-800">
-        Choose the math topic your song will teach. When you click a topic, your <strong>Math Step Bank &amp; Vocab Helper</strong> below will update automatically!
+        Enter only your first name and last initial. Read the rules, sign the originality pledge, and choose a math topic. Your <strong>Math Step Bank &amp; Vocab Helper</strong> updates automatically.
       </p>
+
+      <div class="mb-6 max-w-xl rounded-2xl border-2 border-teal-700 bg-[#eef6f7] p-4">
+        <div>
+          <label for="student-name-input" class="mb-1 block text-sm font-bold text-teal-950">First Name + Last Initial</label>
+          <input id="student-name-input" maxlength="24" autocomplete="off" placeholder="Example: Alex M." class="lyric-input">
+          <p class="m-0 mt-1 text-xs text-slate-600">Do not enter a full last name, student ID, or other private information.</p>
+        </div>
+      </div>
+      <section id="assignment-rules-card" class="mb-6 rounded-2xl border-2 border-amber-700 bg-[#fef6e8] p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="m-0 text-lg font-bold text-amber-950">📜 Assignment Rules &amp; Originality Pledge</h3>
+          <button type="button" onclick="showRulesText()" class="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white">📖 Review Rules</button>
+        </div>
+        <ul class="mt-3 list-disc space-y-1 pl-6 text-slate-900">
+          <li>Write your own original lyrics. Do not copy lyrics from the internet or use an AI song generator.</li>
+          <li>You may use a familiar beat or melody, but rewrite every lyric in your own words.</li>
+          <li>Include accurate, step-by-step math rules that could help a classmate solve a problem.</li>
+          <li>Try to include math vocabulary and figurative language.</li>
+        </ul>
+        <label class="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border-2 border-teal-800 bg-white p-3 font-bold text-slate-900">
+          <input id="rules-pledge-checkbox" type="checkbox" class="mt-1 h-5 w-5">
+          <span>I understand the rules and pledge to write my own original lyrics with accurate math steps.</span>
+        </label>
+      </section>
 
       <!-- Topic Selector Buttons -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6" role="group" aria-label="Choose a math topic">
@@ -281,10 +338,24 @@
         </div>
       </div>
 
+      <section id="example-song-card" class="mb-5 rounded-2xl border-2 border-teal-800 bg-[#eef6f7] p-5">
+        <h3 class="m-0 text-lg font-bold text-teal-950">⭐ Completed Example Song</h3>
+        <p id="example-song-title" class="font-bold text-slate-900"></p>
+        <div id="example-song-lines" class="space-y-1 text-slate-900"></div>
+        <button type="button" onclick="showExampleText()" class="mt-3 rounded-lg bg-teal-800 px-3 py-1.5 font-bold text-white">📖 View Example Text</button>
+        <p class="mt-2 text-sm text-slate-800">Use the example to learn the structure; write your own lyrics rather than copying it.</p>
+      </section>
+      <section class="rounded-2xl border-2 border-amber-600 bg-[#fef6e8] p-5">
+        <h3 class="m-0 text-lg font-bold text-amber-950">🌟 Math Song Inspiration</h3>
+        <p class="text-sm text-slate-800">Use these examples for ideas about rhythm and clear math explanations, not lyrics to copy.</p>
+        <a href="https://www.youtube.com/watch?v=LpesbpnaODs" target="_blank" rel="noopener noreferrer">Numberock: One-Step Equations</a>
+        <span aria-hidden="true"> · </span>
+        <a href="https://www.youtube.com/watch?v=nMZJKGyu-Kk" target="_blank" rel="noopener noreferrer">Numberock: Dividing Fractions</a>
+      </section>
     </section>
 
     <!-- STEP 2: GUIDED SONG BUILDER -->
-    <section id="section-step2" class="cream-card mb-8 p-6 sm:p-8" aria-labelledby="step2-heading">
+    <section id="section-step2" class="wizard-panel cream-card mb-8 p-6 sm:p-8" aria-labelledby="step2-heading" hidden>
       <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-slate-300 pb-3 mb-5">
         <div class="flex items-center gap-3">
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-600 text-lg font-bold text-white">2</span>
@@ -312,12 +383,12 @@
         </div>
       </div>
 
-      <p class="mb-6 text-slate-800">
+      <p data-wizard-step="2,3,4,5" class="mb-6 text-slate-800">
         Fill in the boxes below to build an <strong>8 to 10 line song</strong>. Use the starter hints if you get stuck!
       </p>
 
       <!-- Song Title -->
-      <div class="mb-6 rounded-2xl border-2 border-slate-400 bg-slate-100 p-5">
+      <div data-wizard-step="6" class="mb-6 rounded-2xl border-2 border-slate-400 bg-slate-100 p-5">
         <label for="song-title" class="block font-bold text-lg text-slate-900 mb-1">
           🎤 Song Title
         </label>
@@ -325,14 +396,27 @@
         <input
           type="text"
           id="song-title"
+          maxlength="60"
           oninput="updatePreview()"
           placeholder="Example: Balance Both Sides (The Equation Anthem)"
           class="lyric-input"
         />
+        <div class="mt-3 flex flex-wrap gap-2" aria-label="Song title ideas">
+          <button type="button" class="title-starter rounded-lg border border-amber-700 bg-white px-3 py-1 text-sm font-bold" data-title="Balance Both Sides">Balance Both Sides</button>
+          <button type="button" class="title-starter rounded-lg border border-amber-700 bg-white px-3 py-1 text-sm font-bold" data-title="Open or Closed?">Open or Closed?</button>
+          <button type="button" class="title-starter rounded-lg border border-amber-700 bg-white px-3 py-1 text-sm font-bold" data-title="Input x, Output y">Input x, Output y</button>
+        </div>
+        <label for="beat-select" class="mt-4 block text-sm font-bold text-slate-900">🥁 Beat or tune style</label>
+        <select id="beat-select" class="lyric-input">
+          <option>Original Classroom Rap / Chant</option>
+          <option>Stomp-Stomp-Clap Beat</option>
+          <option>Twinkle Twinkle Little Star Tune</option>
+          <option>Chrome Music Lab Custom Beat</option>
+        </select>
       </div>
 
       <!-- Verse 1: The Hook (Intro) -->
-      <div class="mb-6 rounded-2xl border-2 border-teal-700 bg-[#eef6f7] p-5">
+      <div data-wizard-step="2" class="mb-6 rounded-2xl border-2 border-teal-700 bg-[#eef6f7] p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 class="text-lg font-bold text-teal-950 m-0">
             🎵 Verse 1: The Hook (Introduce Your Math Topic)
@@ -346,16 +430,27 @@
           <div>
             <label for="line1" class="block text-sm font-bold text-slate-900 mb-1">Line 1:</label>
             <input type="text" id="line1" oninput="updatePreview()" placeholder="Write Line 1 here..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-teal-700 bg-white px-3 py-1 text-sm font-bold" data-line="line1" data-text="A variable waits for me to find its place">Try a line starter</button>
           </div>
           <div>
             <label for="line2" class="block text-sm font-bold text-slate-900 mb-1">Line 2:</label>
             <input type="text" id="line2" oninput="updatePreview()" placeholder="Write Line 2 (try to rhyme with Line 1!)..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-teal-700 bg-white px-3 py-1 text-sm font-bold" data-line="line2" data-text="I follow each math step and keep both sides in place">Try a line starter</button>
+          </div>
+          <div class="mt-4 rounded-xl border border-amber-600 bg-amber-50 p-3">
+            <p class="m-0 mb-2 font-bold text-amber-950">✨ Figurative Language Helpers</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="figure-helper rounded-lg border border-amber-700 bg-white px-3 py-1 text-sm font-bold" data-text="The equation is balanced like a seesaw.">Simile</button>
+              <button type="button" class="figure-helper rounded-lg border border-amber-700 bg-white px-3 py-1 text-sm font-bold" data-text="The variable is a mystery waiting to be solved.">Metaphor</button>
+              <button type="button" class="figure-helper rounded-lg border border-amber-700 bg-white px-3 py-1 text-sm font-bold" data-text="I checked my answer a million times.">Hyperbole</button>
+              <span class="text-sm text-slate-800">Use the idea as a starting point and rewrite it in your own words.</span>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Verse 2: Step 1 of the Math Problem -->
-      <div class="mb-6 rounded-2xl border-2 border-amber-600 bg-[#fef6e8] p-5">
+      <div data-wizard-step="3" class="mb-6 rounded-2xl border-2 border-amber-600 bg-[#fef6e8] p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 class="text-lg font-bold text-amber-950 m-0">
             1️⃣ Verse 2: Step 1 of the Math Problem
@@ -369,16 +464,18 @@
           <div>
             <label for="line3" class="block text-sm font-bold text-slate-900 mb-1">Line 3 (Step 1):</label>
             <input type="text" id="line3" oninput="updatePreview()" placeholder="First, look at the operation next to x..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-amber-700 bg-white px-3 py-1 text-sm font-bold" data-line="line3" data-text="First I spot the variable and the operation beside it">Try a line starter</button>
           </div>
           <div>
             <label for="line4" class="block text-sm font-bold text-slate-900 mb-1">Line 4 (Step 1):</label>
             <input type="text" id="line4" oninput="updatePreview()" placeholder="Write Line 4..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-amber-700 bg-white px-3 py-1 text-sm font-bold" data-line="line4" data-text="I read the symbol carefully before I decide">Try a line starter</button>
           </div>
         </div>
       </div>
 
       <!-- Verse 3: Step 2 of the Math Problem -->
-      <div class="mb-6 rounded-2xl border-2 border-indigo-700 bg-[#f0f2fc] p-5">
+      <div data-wizard-step="4" class="mb-6 rounded-2xl border-2 border-indigo-700 bg-[#f0f2fc] p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 class="text-lg font-bold text-indigo-950 m-0">
             2️⃣ Verse 3: Step 2 of the Math Problem
@@ -392,16 +489,18 @@
           <div>
             <label for="line5" class="block text-sm font-bold text-slate-900 mb-1">Line 5 (Step 2):</label>
             <input type="text" id="line5" oninput="updatePreview()" placeholder="Use the inverse operation to undo..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-indigo-700 bg-white px-3 py-1 text-sm font-bold" data-line="line5" data-text="I use the inverse operation to undo what I see">Try a line starter</button>
           </div>
           <div>
             <label for="line6" class="block text-sm font-bold text-slate-900 mb-1">Line 6 (Step 2):</label>
             <input type="text" id="line6" oninput="updatePreview()" placeholder="Write Line 6..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-indigo-700 bg-white px-3 py-1 text-sm font-bold" data-line="line6" data-text="Do the same to both sides to keep the balance true">Try a line starter</button>
           </div>
         </div>
       </div>
 
       <!-- Verse 4: Step 3 & Check Your Answer -->
-      <div class="mb-6 rounded-2xl border-2 border-rose-700 bg-[#fdf0ef] p-5">
+      <div data-wizard-step="5" class="mb-6 rounded-2xl border-2 border-rose-700 bg-[#fdf0ef] p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 class="text-lg font-bold text-rose-950 m-0">
             3️⃣ Verse 4: Step 3 &amp; Check Your Answer
@@ -415,16 +514,18 @@
           <div>
             <label for="line7" class="block text-sm font-bold text-slate-900 mb-1">Line 7 (Step 3 / Check):</label>
             <input type="text" id="line7" oninput="updatePreview()" placeholder="Substitute your answer back in to test..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-rose-700 bg-white px-3 py-1 text-sm font-bold" data-line="line7" data-text="Now I solve for the variable and check the result">Try a line starter</button>
           </div>
           <div>
             <label for="line8" class="block text-sm font-bold text-slate-900 mb-1">Line 8 (Step 3 / Check):</label>
             <input type="text" id="line8" oninput="updatePreview()" placeholder="Write Line 8..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-rose-700 bg-white px-3 py-1 text-sm font-bold" data-line="line8" data-text="I substitute my answer to see the two sides match">Try a line starter</button>
           </div>
         </div>
       </div>
 
       <!-- Bonus Chorus / Outro -->
-      <div class="rounded-2xl border-2 border-slate-500 bg-slate-100 p-5">
+      <div data-wizard-step="5" class="rounded-2xl border-2 border-slate-500 bg-slate-100 p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 class="text-lg font-bold text-slate-900 m-0">
             🌟 Bonus Outro / Chorus (Optional Lines 9 &amp; 10)
@@ -438,17 +539,19 @@
           <div>
             <label for="line9" class="block text-sm font-bold text-slate-900 mb-1">Line 9:</label>
             <input type="text" id="line9" oninput="updatePreview()" placeholder="Write optional Line 9..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-slate-700 bg-white px-3 py-1 text-sm font-bold" data-line="line9" data-text="Math steps and a steady beat help me along">Try a line starter</button>
           </div>
           <div>
             <label for="line10" class="block text-sm font-bold text-slate-900 mb-1">Line 10:</label>
             <input type="text" id="line10" oninput="updatePreview()" placeholder="Write optional Line 10..." class="lyric-input" />
+            <button type="button" class="line-starter mt-2 rounded-lg border border-slate-700 bg-white px-3 py-1 text-sm font-bold" data-line="line10" data-text="I can solve it myself and sing my song">Try a line starter</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- STEP 3: LIVE PREVIEW, VOCAB CHECKER & EXPORT -->
-    <section id="section-step3" class="cream-card mb-10 p-6 sm:p-8 border-b-8 border-b-teal-800" aria-labelledby="step3-heading">
+    <section id="section-step3" class="wizard-panel cream-card mb-10 p-6 sm:p-8 border-b-8 border-b-teal-800" aria-labelledby="step3-heading" hidden>
       <div class="flex items-center gap-3 border-b-2 border-slate-300 pb-3 mb-5">
         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-lg font-bold text-white">3</span>
         <h2 id="step3-heading" class="text-xl sm:text-2xl font-bold text-slate-900 m-0">
@@ -457,7 +560,7 @@
       </div>
 
       <!-- Progress & Math Vocabulary Tracker -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div data-wizard-step="7" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <div class="rounded-xl border-2 border-slate-300 bg-white p-4">
           <p class="text-sm font-bold text-slate-700 m-0">📝 Line Counter (Goal: 8 to 10 Lines)</p>
           <p id="line-counter-status" class="text-xl font-bold text-teal-900 mt-1 mb-0">
@@ -474,7 +577,7 @@
       </div>
 
       <!-- Live Lyric Sheet Preview -->
-      <div class="rounded-2xl border-2 border-slate-400 bg-white p-6 mb-6 shadow-inner">
+      <div data-wizard-step="6,7" class="rounded-2xl border-2 border-slate-400 bg-white p-6 mb-6 shadow-inner">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 mb-4">
           <div>
             <h3 id="preview-title" class="text-xl font-bold text-slate-900 m-0">
@@ -484,6 +587,7 @@
               Topic: One-Step Equations
             </p>
           </div>
+          <button type="button" onclick="showLyricsText()" class="rounded-lg bg-teal-800 px-3 py-1 text-sm font-bold text-white">📖 View Lyrics Text</button>
         </div>
 
         <div id="preview-lyrics" class="space-y-4 text-slate-900 text-base sm:text-lg">
@@ -492,7 +596,18 @@
       </div>
 
       <!-- Export / Copy Actions -->
-      <div class="flex flex-wrap items-center gap-4">
+      <div data-wizard-step="7" class="mb-6 rounded-xl border-2 border-amber-600 bg-[#fef6e8] p-4">
+        <h3 class="m-0 font-bold text-amber-950">Final Originality Check</h3>
+        <label class="mt-2 flex items-start gap-2 font-semibold text-slate-900">
+          <input id="final-originality-checkbox" type="checkbox" class="mt-1 h-5 w-5">
+          <span>I wrote these lyrics myself, followed the assignment rules, and checked that the math steps are accurate.</span>
+        </label>
+      </div>
+      <div data-wizard-step="7" class="flex flex-wrap items-center gap-4">
+        <button type="button" id="submit-song-button" onclick="submitSongPrivately()" class="inline-flex items-center gap-2 rounded-xl border-2 border-emerald-950 bg-emerald-700 px-6 py-3.5 font-bold text-white hover:bg-emerald-600">
+          🚀 Submit Privately to Teacher
+        </button>
+        <span id="submission-status" role="status" aria-live="polite" class="font-semibold text-slate-800"></span>
         <button
           type="button"
           onclick="copySongForCanvas()"
@@ -511,16 +626,56 @@
       </div>
     </section>
 
+    <div class="mb-10 flex items-center justify-between gap-4">
+      <button type="button" id="btn-prev-step" onclick="goToStep(currentStep - 1)" class="rounded-xl border-2 border-slate-600 bg-white px-5 py-3 font-bold text-slate-900">⬅️ Back</button>
+      <button type="button" id="btn-next-step" onclick="goToStep(currentStep + 1)" class="rounded-xl border-2 border-amber-900 bg-amber-500 px-6 py-3 font-bold text-slate-950">Next Step ➡️</button>
+    </div>
+
     <!-- Footer -->
     <footer class="text-center text-sm text-slate-300 pb-6">
       Planet 6 Song Studio | Mrs. McAllister's 6th Grade Math Solar System
     </footer>
   </div>
 
+  {% if teacher_access %}
+  <div id="teacher-pin-modal" role="dialog" aria-modal="true" aria-labelledby="teacher-pin-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 p-4">
+    <section class="cream-card w-full max-w-md border-4 border-teal-800 p-6">
+      <h2 id="teacher-pin-title" class="m-0 text-xl font-extrabold text-slate-900">🔒 Teacher Sandbox Access</h2>
+      <p class="text-sm text-slate-800">Submissions, activity signals, rubric scores, and exports are available only to the configured teacher account after the server-verified 6-to-8 digit PIN.</p>
+      <label for="teacher-pin-input" class="block text-sm font-bold text-slate-900">Teacher PIN</label>
+      <input id="teacher-pin-input" type="password" minlength="6" maxlength="8" pattern="[0-9]{6,8}" inputmode="numeric" autocomplete="one-time-code" class="lyric-input mt-1">
+      <p id="teacher-pin-error" role="alert" class="min-h-5 text-sm font-bold text-rose-800"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeTeacherPinModal()" class="rounded-lg border border-slate-500 bg-white px-4 py-2 font-bold">Cancel</button>
+        <button type="button" onclick="verifyTeacherPin()" class="rounded-lg bg-teal-800 px-4 py-2 font-bold text-white">Unlock</button>
+      </div>
+    </section>
+  </div>
+  <section id="teacher-dashboard-view" class="relative z-10 mx-auto mb-10 hidden max-w-6xl px-4 sm:px-6 lg:px-8" aria-labelledby="teacher-dashboard-title">
+    <div class="cream-card border-t-8 border-t-amber-600 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="m-0 text-xs font-extrabold uppercase text-teal-800">Teacher Sandbox Only</p>
+          <h2 id="teacher-dashboard-title" class="m-0 text-2xl font-extrabold text-slate-900">Private Song Submissions</h2>
+          <p class="m-0 mt-1 text-sm text-slate-700">Grades, rubric calculations, and authorship signals appear only while the server-authorized sandbox is unlocked.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportTeacherCsv()" class="rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white">Export Teacher CSV</button>
+          <button type="button" onclick="lockTeacherSandbox()" class="rounded-lg bg-rose-700 px-4 py-2 font-bold text-white">🔒 Lock Sandbox</button>
+        </div>
+      </div>
+      <p id="teacher-dashboard-status" role="status" class="font-semibold text-slate-800"></p>
+      <div id="teacher-submissions-list" class="space-y-4"></div>
+    </div>
+  </section>
+  {% endif %}
+
   <!-- Hidden textarea fallback for reliable clipboard copy inside iframes -->
   <textarea id="clipboard-helper" class="sr-only" aria-hidden="true" tabindex="-1"></textarea>
 
   <script>
+    const SONG_STUDIO_CSRF = {{ csrf_token|tojson }};
+    const SONG_STUDIO_TEACHER_ACCESS = {{ teacher_access|tojson }};
     // Topic Data Bank: Guides students through exact math steps and target vocabulary
     const TOPIC_DATA = {
       equations: {
@@ -647,6 +802,7 @@
     window.addEventListener("DOMContentLoaded", () => {
       selectTopic("equations");
       updatePreview();
+      initializeSongStudio();
     });
 
     // Switch active topic and update Math Step Bank & Vocab Helper
@@ -689,6 +845,15 @@
       document.getElementById("hint-step1").innerHTML = `<strong>${data.hints.step1.split(":")[0]}:</strong>${data.hints.step1.slice(data.hints.step1.indexOf(":") + 1)}`;
       document.getElementById("hint-step2").innerHTML = `<strong>${data.hints.step2.split(":")[0]}:</strong>${data.hints.step2.slice(data.hints.step2.indexOf(":") + 1)}`;
       document.getElementById("hint-step3").innerHTML = `<strong>${data.hints.step3.split(":")[0]}:</strong>${data.hints.step3.slice(data.hints.step3.indexOf(":") + 1)}`;
+      document.getElementById("example-song-title").textContent = data.example.title;
+      const exampleLines = document.getElementById("example-song-lines");
+      exampleLines.replaceChildren();
+      data.example.lines.forEach((line) => {
+        const paragraph = document.createElement("p");
+        paragraph.className = "m-0";
+        paragraph.textContent = line;
+        exampleLines.appendChild(paragraph);
+      });
 
       updatePreview();
     }
@@ -827,10 +992,12 @@
     function buildFormattedSongText() {
       const titleVal = document.getElementById("song-title").value.trim() || "Untitled Math Song";
       const topicName = TOPIC_DATA[currentTopicKey].name;
+      const beat = document.getElementById("beat-select").value;
       const allLines = getFilledLines();
 
       let output = `Song Title: ${titleVal}\n`;
       output += `Math Topic: ${topicName}\n`;
+      output += `Beat or Tune Style: ${beat}\n`;
       output += `----------------------------------------\n\n`;
 
       const sections = [
@@ -907,6 +1074,481 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showToast("Song downloaded as a .txt file!");
+    }
+
+    let currentStep = 1;
+    let typedCharacters = 0;
+    let pastedCharacters = 0;
+    let largePasteCount = 0;
+    let starterCount = 0;
+    let songStudioStartedAt = Date.now();
+    let pendingPasteLength = 0;
+    let teacherSandboxUnlocked = false;
+    let teacherSubmissionRows = [];
+
+    const WIZARD_STEP_NAMES = [
+      "Student info and topic",
+      "Verse 1: The Hook",
+      "Verse 2: Math Step 1",
+      "Verse 3: Math Step 2",
+      "Verse 4: Math Step 3 and Check",
+      "Song Title and Full Preview",
+      "Originality Check and Private Submit"
+    ];
+
+    function initializeSongStudio() {
+      document.querySelectorAll(".line-starter").forEach((button) => {
+        button.addEventListener("click", () => {
+          const input = document.getElementById(button.dataset.line);
+          if (!input) return;
+          input.value = input.value.trim()
+            ? `${input.value.trim()} ${button.dataset.text}`
+            : button.dataset.text;
+          starterCount += 1;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.focus();
+        });
+      });
+
+      document.querySelectorAll(".figure-helper").forEach((button) => {
+        button.addEventListener("click", () => {
+          const firstLine = currentVerseLineIds().find((id) => !document.getElementById(id).value.trim())
+            || currentVerseLineIds()[0];
+          const input = document.getElementById(firstLine);
+          input.value = input.value.trim()
+            ? `${input.value.trim()} ${button.dataset.text}`
+            : button.dataset.text;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.focus();
+        });
+      });
+
+      document.querySelectorAll(".title-starter").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.getElementById("song-title").value = button.dataset.title;
+          updatePreview();
+        });
+      });
+
+      for (let index = 1; index <= 10; index += 1) {
+        const input = document.getElementById(`line${index}`);
+        let previousValue = input.value;
+        input.addEventListener("paste", (event) => {
+          const pasted = event.clipboardData?.getData("text") || "";
+          pendingPasteLength = pasted.length;
+          pastedCharacters += pasted.length;
+          if (pasted.length >= 80) largePasteCount += 1;
+          window.setTimeout(() => { pendingPasteLength = 0; }, 0);
+        });
+        input.addEventListener("input", () => {
+          const insertedLength = Math.max(0, input.value.length - previousValue.length);
+          typedCharacters += Math.max(0, insertedLength - pendingPasteLength);
+          pendingPasteLength = 0;
+          previousValue = input.value;
+        });
+      }
+
+      document.getElementById("song-title").addEventListener("input", updatePreview);
+      document.getElementById("beat-select").addEventListener("change", updatePreview);
+      document.querySelectorAll(".topic-btn").forEach((button) => {
+        button.addEventListener("click", () => goToStep(currentStep));
+      });
+
+      renderStepPills();
+      goToStep(1);
+    }
+
+    function currentVerseLineIds() {
+      if (currentStep === 3) return ["line3", "line4"];
+      if (currentStep === 4) return ["line5", "line6"];
+      if (currentStep === 5) return ["line7", "line8", "line9", "line10"];
+      return ["line1", "line2"];
+    }
+
+    function renderStepPills() {
+      const container = document.getElementById("step-pills-row");
+      container.replaceChildren();
+      WIZARD_STEP_NAMES.forEach((name, index) => {
+        const step = index + 1;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.step = String(step);
+        button.textContent = String(step);
+        button.title = `Step ${step}: ${name}`;
+        button.setAttribute("aria-label", `Go to step ${step}: ${name}`);
+        button.addEventListener("click", () => goToStep(step));
+        container.appendChild(button);
+      });
+    }
+
+    function goToStep(step, skipValidation = false) {
+      const target = Math.max(1, Math.min(7, Number(step)));
+      if (!Number.isInteger(target)) return;
+      if (!skipValidation && target > currentStep && currentStep === 1 && !validateStudentEntry()) return;
+      if (!skipValidation && target > currentStep && target >= 6 && !validateRequiredLyrics(target >= 7)) return;
+
+      currentStep = target;
+      const step2Visible = target >= 2 && target <= 6;
+      const step3Visible = target >= 6;
+      document.getElementById("section-step1").hidden = target !== 1;
+      document.getElementById("section-step2").hidden = !step2Visible;
+      document.getElementById("section-step3").hidden = !step3Visible;
+
+      document.querySelectorAll("[data-wizard-step]").forEach((element) => {
+        const includedSteps = element.dataset.wizardStep.split(",").map(Number);
+        const hidden = !includedSteps.includes(target);
+        element.hidden = hidden;
+        element.classList.toggle("wizard-step-hidden", hidden);
+      });
+
+      document.getElementById("wizard-step-title").textContent =
+        `Step ${target} of 7: ${WIZARD_STEP_NAMES[target - 1]}`;
+      document.getElementById("step-badge").textContent = `${target} / 7`;
+      document.getElementById("progress-fill").style.width = `${(target / 7) * 100}%`;
+      document.getElementById("step3-heading").textContent =
+        target === 6 ? "Step 6: Song Title and Full Lyrics Preview" : "Step 7: Originality Check and Private Submit";
+      document.getElementById("btn-prev-step").disabled = target === 1;
+      document.getElementById("btn-next-step").hidden = target === 7;
+      document.getElementById("btn-next-step").textContent =
+        target === 6 ? "Final Check ➡️" : "Next Step ➡️";
+      document.querySelectorAll("#step-pills-row button").forEach((button) => {
+        const active = Number(button.dataset.step) === target;
+        button.className = active
+          ? "h-8 w-8 rounded-full bg-teal-800 font-bold text-white"
+          : "h-8 w-8 rounded-full border border-slate-400 bg-white font-bold text-slate-800";
+        button.setAttribute("aria-current", active ? "step" : "false");
+      });
+      if (target >= 6) updatePreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function validateStudentEntry() {
+      const studentName = document.getElementById("student-name-input").value.trim();
+      if (!/^[A-Za-z][A-Za-z'-]{0,20} [A-Za-z]\.$/.test(studentName)) {
+        showToast("Enter only your first name and last initial (for example, Alex M.).");
+        document.getElementById("student-name-input").focus();
+        return false;
+      }
+      if (!document.getElementById("rules-pledge-checkbox").checked) {
+        showToast("Read the assignment rules and check the originality pledge to continue.");
+        document.getElementById("rules-pledge-checkbox").focus();
+        return false;
+      }
+      return true;
+    }
+
+    function validateRequiredLyrics(requireTitle = false) {
+      const missing = getFilledLines().slice(0, 8).filter((line) => !line.text);
+      if (missing.length) {
+        showToast(`Write all 8 required lines before continuing. ${missing.length} still need lyrics.`);
+        const input = document.getElementById(`line${missing[0].number}`);
+        goToStep(Math.min(5, Math.max(2, Math.ceil(missing[0].number / 2) + 1)), true);
+        input.focus();
+        return false;
+      }
+      if (requireTitle && !document.getElementById("song-title").value.trim()) {
+        goToStep(6, true);
+        showToast("Add a song title before the final originality check.");
+        document.getElementById("song-title").focus();
+        return false;
+      }
+      return true;
+    }
+
+    function showReadAlong(title, text) {
+      document.getElementById("read-along-title").textContent = title;
+      document.getElementById("read-along-text").textContent = text;
+      document.getElementById("read-along-dialog").showModal();
+    }
+
+    function showCurrentStepText() {
+      if (currentStep === 1) {
+        showReadAlong("Step 1: Rules and Topic", document.getElementById("section-step1").innerText);
+      } else if (currentStep >= 6) {
+        showReadAlong(`Step ${currentStep}: Song Preview`, buildFormattedSongText());
+      } else {
+        const selected = document.querySelector(`#section-step2 [data-wizard-step="${currentStep}"]`);
+        showReadAlong(`Step ${currentStep}: Read Along`, selected?.innerText || "");
+      }
+    }
+
+    function showRulesText() {
+      showReadAlong("Assignment Rules and Originality Pledge",
+        document.getElementById("assignment-rules-card").innerText);
+    }
+
+    function showExampleText() {
+      const example = TOPIC_DATA[currentTopicKey].example;
+      showReadAlong(example.title, example.lines.join("\n"));
+    }
+
+    function showLyricsText() {
+      showReadAlong("My Math Song Lyrics", buildFormattedSongText());
+    }
+
+    function getAuthorshipTelemetry() {
+      const total = typedCharacters + pastedCharacters;
+      return {
+        typedPct: total ? Math.round((typedCharacters / total) * 100) : 0,
+        pastedPct: total ? 100 - Math.round((typedCharacters / total) * 100) : 0,
+        largePastes: largePasteCount,
+        startersUsed: starterCount,
+        activeSeconds: Math.min(86400, Math.floor((Date.now() - songStudioStartedAt) / 1000))
+      };
+    }
+
+    async function submitSongPrivately() {
+      const status = document.getElementById("submission-status");
+      if (!validateStudentEntry() || !validateRequiredLyrics(true)) return;
+      if (!document.getElementById("final-originality-checkbox").checked) {
+        status.textContent = "Check the final originality statement before submitting.";
+        return;
+      }
+      const button = document.getElementById("submit-song-button");
+      button.disabled = true;
+      status.textContent = "Submitting privately…";
+      const formData = new FormData();
+      formData.set("csrf_token", SONG_STUDIO_CSRF);
+      formData.set("student_name", document.getElementById("student-name-input").value.trim());
+      formData.set("topic_key", currentTopicKey);
+      formData.set("song_title", document.getElementById("song-title").value.trim());
+      formData.set("lyrics", getFilledLines().map((line) => line.text).filter(Boolean).join("\n"));
+      formData.set("rules_pledged", document.getElementById("rules-pledge-checkbox").checked ? "true" : "false");
+      formData.set("originality_checked", "true");
+      formData.set("telemetry", JSON.stringify(getAuthorshipTelemetry()));
+      try {
+        const response = await fetch("/api/planet6-song-submissions", {
+          method: "POST",
+          body: formData,
+          credentials: "same-origin"
+        });
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          status.textContent = "Sign in to your student account before submitting privately. Your lyrics have not been submitted.";
+          return;
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not submit your song.");
+        status.textContent = "Your song was submitted privately to your teacher.";
+        button.textContent = "✅ Submitted Privately";
+        showToast("Your song was submitted privately.");
+      } catch (error) {
+        status.textContent = error.message || "Could not submit your song. Please try again.";
+      } finally {
+        if (button.textContent !== "✅ Submitted Privately") button.disabled = false;
+      }
+    }
+
+    function openTeacherSandbox() {
+      if (!SONG_STUDIO_TEACHER_ACCESS) return;
+      document.getElementById("teacher-pin-error").textContent = "";
+      document.getElementById("teacher-pin-input").value = "";
+      const modal = document.getElementById("teacher-pin-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.getElementById("teacher-pin-input").focus();
+    }
+
+    function closeTeacherPinModal() {
+      const modal = document.getElementById("teacher-pin-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function verifyTeacherPin() {
+      if (!SONG_STUDIO_TEACHER_ACCESS) return;
+      const formData = new FormData();
+      formData.set("csrf_token", SONG_STUDIO_CSRF);
+      formData.set("pin", document.getElementById("teacher-pin-input").value);
+      const errorText = document.getElementById("teacher-pin-error");
+      try {
+        const response = await fetch("/api/planet6-song-sandbox/unlock", {
+          method: "POST", body: formData, credentials: "same-origin"
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Teacher Sandbox unlock failed.");
+        closeTeacherPinModal();
+        teacherSandboxUnlocked = true;
+        await loadTeacherSubmissions();
+      } catch (error) {
+        errorText.textContent = error.message || "Teacher Sandbox unlock failed.";
+      }
+    }
+
+    async function loadTeacherSubmissions() {
+      const status = document.getElementById("teacher-dashboard-status");
+      status.textContent = "Loading private submissions…";
+      try {
+        const response = await fetch("/api/planet6-song-sandbox/submissions", {
+          credentials: "same-origin"
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not load submissions.");
+        teacherSandboxUnlocked = true;
+        teacherSubmissionRows = result.submissions;
+        renderTeacherSubmissions();
+        document.getElementById("teacher-dashboard-view").classList.remove("hidden");
+        status.textContent = `${teacherSubmissionRows.length} private submission(s).`;
+      } catch (error) {
+        teacherSandboxUnlocked = false;
+        status.textContent = error.message || "Could not load submissions.";
+      }
+    }
+
+    function getTeacherRubric(submission) {
+      const lyrics = submission.lyrics.toLowerCase();
+      const lines = submission.lyrics.split(/\r?\n/).filter((line) => line.trim()).length;
+      const vocabulary = new Set(
+        TOPIC_DATA[submission.topicKey].vocab.filter((word) =>
+          new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?\\b`, "i").test(lyrics)
+        )
+      ).size;
+      const figurative = [
+        /\blike\b|\bas .* as\b/i.test(lyrics),
+        /\bis a\b|\bare\b/i.test(lyrics),
+        /\ba million\b|\bthousand\b|\balways\b/i.test(lyrics)
+      ].filter(Boolean).length;
+      const points = Math.min(8, lines) + Math.min(3, vocabulary) + Math.min(3, figurative) +
+        (submission.songTitle.trim() ? 1 : 0);
+      return { lines: Math.min(8, lines), vocabulary: Math.min(3, vocabulary), figurative: Math.min(3, figurative), points };
+    }
+
+    function renderTeacherSubmissions() {
+      if (!teacherSandboxUnlocked) return;
+      const container = document.getElementById("teacher-submissions-list");
+      container.replaceChildren();
+      teacherSubmissionRows.forEach((submission) => {
+        const rubric = getTeacherRubric(submission);
+        const card = document.createElement("article");
+        card.className = "rounded-xl border-2 border-slate-300 bg-white p-4";
+        const heading = document.createElement("h3");
+        heading.className = "m-0 text-lg font-bold text-slate-900";
+        heading.textContent = `${submission.songTitle} — ${submission.studentName}`;
+        const detail = document.createElement("p");
+        detail.className = "mt-1 text-sm text-slate-700";
+        detail.textContent = `${TOPIC_DATA[submission.topicKey].name} · Submitted ${new Date(submission.submittedAt).toLocaleString()}`;
+        const rubricLine = document.createElement("p");
+        rubricLine.className = "mt-2 font-semibold text-teal-900";
+        rubricLine.textContent = `Suggested rubric check (15 points): required lines ${rubric.lines}/8 · math vocabulary ${rubric.vocabulary}/3 · figurative language ${rubric.figurative}/3 · title ${submission.songTitle.trim() ? 1 : 0}/1 · subtotal ${rubric.points}/15`;
+        const signals = document.createElement("p");
+        signals.className = "text-sm text-slate-700";
+        const telemetry = submission.telemetry || {};
+        signals.textContent = `Browser-reported writing activity: ${telemetry.typedPct ?? 0}% typed · ${telemetry.pastedPct ?? 0}% pasted · ${telemetry.largePastes ?? 0} large paste(s) · ${telemetry.startersUsed ?? 0} starter(s) used · ${telemetry.activeSeconds ?? 0}s active`;
+        const lyrics = document.createElement("pre");
+        lyrics.className = "max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm text-slate-900";
+        lyrics.textContent = submission.lyrics;
+        const actions = document.createElement("div");
+        actions.className = "flex flex-wrap items-end gap-3";
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.className = "rounded-lg border border-teal-800 bg-teal-50 px-3 py-2 font-bold text-teal-950";
+        copyButton.textContent = "Copy for Approved Originality Review";
+        copyButton.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(submission.lyrics);
+            statusTeacherMessage("Copied for manual originality review; no third-party service was contacted.");
+          } catch {
+            statusTeacherMessage("Clipboard access was unavailable. Select and copy the lyrics above.");
+          }
+        });
+        const scoreLabel = document.createElement("label");
+        scoreLabel.className = "text-sm font-bold";
+        scoreLabel.textContent = "Teacher score / 15";
+        const scoreInput = document.createElement("input");
+        scoreInput.type = "number";
+        scoreInput.min = "0";
+        scoreInput.max = "15";
+        scoreInput.value = submission.teacherScore ?? rubric.points;
+        scoreInput.className = "ml-2 w-20 rounded border border-slate-500 p-2";
+        scoreLabel.appendChild(scoreInput);
+        const noteLabel = document.createElement("label");
+        noteLabel.className = "min-w-52 flex-1 text-sm font-bold";
+        noteLabel.textContent = "Private teacher note";
+        const noteInput = document.createElement("input");
+        noteInput.type = "text";
+        noteInput.maxLength = 500;
+        noteInput.value = submission.teacherNote || "";
+        noteInput.className = "mt-1 w-full rounded border border-slate-500 p-2";
+        noteLabel.appendChild(noteInput);
+        const saveButton = document.createElement("button");
+        saveButton.type = "button";
+        saveButton.className = "rounded-lg bg-teal-800 px-3 py-2 font-bold text-white";
+        saveButton.textContent = "Save Feedback";
+        saveButton.addEventListener("click", () => saveTeacherFeedback(submission.id, scoreInput.value, noteInput.value));
+        actions.append(copyButton, scoreLabel, noteLabel, saveButton);
+        card.append(heading, detail, rubricLine, signals, lyrics, actions);
+        container.appendChild(card);
+      });
+    }
+
+    function statusTeacherMessage(message) {
+      document.getElementById("teacher-dashboard-status").textContent = message;
+    }
+
+    async function saveTeacherFeedback(submissionId, score, note) {
+      if (!teacherSandboxUnlocked) return;
+      const formData = new FormData();
+      formData.set("csrf_token", SONG_STUDIO_CSRF);
+      formData.set("score", score);
+      formData.set("note", note);
+      try {
+        const response = await fetch(`/api/planet6-song-sandbox/submissions/${submissionId}`, {
+          method: "POST", body: formData, credentials: "same-origin"
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not save teacher feedback.");
+        const submission = teacherSubmissionRows.find((row) => row.id === submissionId);
+        submission.teacherScore = Number(score);
+        submission.teacherNote = note;
+        statusTeacherMessage("Teacher feedback saved privately.");
+      } catch (error) {
+        statusTeacherMessage(error.message || "Could not save teacher feedback.");
+      }
+    }
+
+    function exportTeacherCsv() {
+      if (!teacherSandboxUnlocked) return;
+      const columns = ["studentName", "topicKey", "songTitle", "teacherScore", "teacherNote", "typedPct", "pastedPct", "largePastes", "startersUsed", "activeSeconds", "lyrics"];
+      const rows = [columns.join(",")];
+      teacherSubmissionRows.forEach((submission) => {
+        const telemetry = submission.telemetry || {};
+        const values = [
+          submission.studentName, submission.topicKey, submission.songTitle,
+          submission.teacherScore ?? "", submission.teacherNote ?? "",
+          telemetry.typedPct ?? 0, telemetry.pastedPct ?? 0, telemetry.largePastes ?? 0,
+          telemetry.startersUsed ?? 0, telemetry.activeSeconds ?? 0, submission.lyrics
+        ];
+        rows.push(values.map((value) => {
+          const safeValue = /^[=+\-@]/.test(String(value)) ? `'${value}` : value;
+          return `"${String(safeValue).replace(/"/g, '""')}"`;
+        }).join(","));
+      });
+      const blob = new Blob([rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "planet6-song-gradebook.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function lockTeacherSandbox() {
+      if (!teacherSandboxUnlocked) return;
+      const formData = new FormData();
+      formData.set("csrf_token", SONG_STUDIO_CSRF);
+      try {
+        const response = await fetch("/api/planet6-song-sandbox/lock", {
+          method: "POST", body: formData, credentials: "same-origin"
+        });
+        if (!response.ok) throw new Error("The server could not lock the Teacher Sandbox. Try again.");
+        teacherSandboxUnlocked = false;
+        teacherSubmissionRows = [];
+        document.getElementById("teacher-submissions-list").replaceChildren();
+        document.getElementById("teacher-dashboard-view").classList.add("hidden");
+        statusTeacherMessage("Teacher Sandbox locked.");
+      } catch (error) {
+        statusTeacherMessage(error.message || "Could not lock Teacher Sandbox.");
+      }
     }
 
     // Non-blocking Toast Banner

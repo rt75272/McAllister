@@ -57,7 +57,7 @@
             {% else %}
                 <span>New here? <a href="{{ url_for('account_register', next=return_to) }}">Create an account</a></span>
             {% endif %}
-            <a href="{{ url_for('pet_planet') if return_to == 'pet-planet' else (return_to or url_for('quest_map')) }}">{{ 'Back to Pet Planet' if return_to == 'pet-planet' else 'Back to learning' }}</a>
+            <a href="{{ url_for('pet_planet_meadow_builder') if return_to == 'pet-planet' else (return_to or url_for('quest_map')) }}">{{ 'Back to Pet Planet' if return_to == 'pet-planet' else 'Back to learning' }}</a>
         </div>
         {% if mode == 'register' %}
             <p class="account-privacy-note">Choose a respectful, unique login name; use a first name and last initial rather than a full name. Names displayed around the site are shortened to a first name and initials. Your password must have at least 10 characters.</p>

@@ -81,6 +81,7 @@ def test_studio_profiles_are_account_backed_anonymous_and_validate_ownership():
             patch.object(app_module, 'get_db_connection', return_value=database):
         data = appearance()
         data['gear']['hat'] = 'rookie-cap'
+        data['meadowGrid'] = {'2_3': {'type': 'tree', 'rotY': 1.5707963267948966}}
         payload = {'csrf_token': 'test-token', 'appearance': json.dumps(data)}
         assert first.post('/api/pet-studio/profile', data=payload).status_code == 403
         database.inventory[1] = {'rookie-cap'}
@@ -101,6 +102,15 @@ def test_studio_profiles_are_account_backed_anonymous_and_validate_ownership():
             'csrf_token': 'wrong', 'appearance': json.dumps(appearance()),
         }).status_code == 400
         assert first.get('/api/pet-studio/profile').json['appearance']['morph']['headScale'] == 1
+        malformed_grid = appearance()
+        malformed_grid['meadowGrid'] = {'8_0': {'type': 'bed', 'rotY': 0}}
+        assert first.post('/api/pet-studio/profile', data={
+            'csrf_token': 'test-token', 'appearance': json.dumps(malformed_grid),
+        }).status_code == 400
+        malformed_grid['meadowGrid'] = {'0_0': {'type': 'unknown', 'rotY': 0}}
+        assert first.post('/api/pet-studio/profile', data={
+            'csrf_token': 'test-token', 'appearance': json.dumps(malformed_grid),
+        }).status_code == 400
         malformed = appearance()
         malformed['gear']['hat'] = ['rookie-cap']
         assert first.post('/api/pet-studio/profile', data={

@@ -1137,7 +1137,7 @@ def test_pet_planet_guest_page_and_api_require_login():
     client = app_module.app.test_client()
     page = client.get('/pet-planet')
     assert page.status_code == 200
-    assert b'Sign in to walk around' in page.data
+    assert b'Customize an animal and decorate a meadow on this device' in page.data
     assert b'pet-land-shell' not in page.data
     assert client.get('/api/pet-planet').status_code == 302
     assert client.post('/api/pet-planet/pets/1').status_code == 302
@@ -1166,9 +1166,9 @@ def test_pet_planet_sign_in_returns_to_meadow_and_allows_legacy_passwords():
         login = client.post('/account/login?next=pet-planet', data={
             'csrf_token': csrf_token(client), 'login_name': 'Wallet Learner', 'password': 'short',
         })
-        assert login.location == '/pet-planet'
+        assert login.location == '/pet-planet-meadow-builder.html'
         assert b'3D Companion Meadow' in client.get(login.location).data
-        assert client.get('/account/login?next=pet-planet').location == '/pet-planet'
+        assert client.get('/account/login?next=pet-planet').location == '/pet-planet-meadow-builder.html'
         assert client.get('/account/login?next=https://example.com').location == '/account'
 
 
@@ -1185,7 +1185,7 @@ def test_pet_planet_registration_keeps_return_destination():
             'csrf_token': csrf_token(client), 'display_name': 'Meadow Learner',
             'password': 'a-long-example-password', 'password_confirm': 'a-long-example-password',
         })
-        assert response.location == '/pet-planet'
+        assert response.location == '/pet-planet-meadow-builder.html'
 
 
 def test_account_navigation_returns_to_current_page_and_survives_navigation():

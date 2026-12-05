@@ -1067,7 +1067,176 @@ def planet_six_mission(station):
 @app.route('/planet6-song-studio.html')
 def planet6_song_studio():
     """Song-writing station for equations and inequalities."""
-    return render_template('planet6-song-studio.html')
+    return render_template('planet6-song-studio.html', teacher_access=is_teacher_account())
+
+@app.route('/api/planet6-song-submissions', methods=['POST'])
+def create_planet6_song_submission():
+    """Save a student's FERPA-minimal song for the configured teacher."""
+    if not session.get('account_id'):
+        return redirect(url_for('account_login'))
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    student_name = request.form.get('student_name', '').strip()
+    topic_key = request.form.get('topic_key', '')
+    song_title = request.form.get('song_title', '').strip()
+    lyrics = request.form.get('lyrics', '').strip()
+    lyric_lines = [line.strip() for line in lyrics.splitlines() if line.strip()]
+    if not re.fullmatch(r"[A-Za-z][A-Za-z'-]{0,20} [A-Za-z]\.", student_name):
+        return jsonify({'error': 'Enter only your first name and last initial.'}), 400
+    if topic_key not in {'equations', 'inequalities', 'twovariable', 'semester1'}:
+        return jsonify({'error': 'Choose a valid math topic.'}), 400
+    if not song_title or len(song_title) > 60 or len(lyrics) > 5000 or not 8 <= len(lyric_lines) <= 10:
+        return jsonify({'error': 'Add a song title and 8 to 10 lyric lines before submitting.'}), 400
+    if request.form.get('rules_pledged') != 'true' or request.form.get('originality_checked') != 'true':
+        return jsonify({'error': 'Confirm the assignment rules and originality check before submitting.'}), 400
+
+    try:
+        telemetry = json.loads(request.form.get('telemetry', '{}'))
+    except (ValueError, TypeError):
+        return jsonify({'error': 'Song activity data is invalid.'}), 400
+    telemetry_keys = {'typedPct', 'pastedPct', 'largePastes', 'startersUsed', 'activeSeconds'}
+    if (
+        not isinstance(telemetry, dict)
+        or set(telemetry) not in (set(), telemetry_keys)
+        or (telemetry and any(type(telemetry[key]) is not int for key in telemetry_keys))
+        or (
+            telemetry
+            and not (
+                0 <= telemetry['typedPct'] <= 100
+                and 0 <= telemetry['pastedPct'] <= 100
+                and telemetry['typedPct'] + telemetry['pastedPct'] in {0, 100}
+                and 0 <= telemetry['largePastes'] <= 100
+                and 0 <= telemetry['startersUsed'] <= 10
+                and 0 <= telemetry['activeSeconds'] <= 86400
+            )
+        )
+    ):
+        return jsonify({'error': 'Song activity data is invalid.'}), 400
+
+    try:
+        ensure_account_tables()
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO planet6_song_submissions
+                        (account_id, student_name, section, topic_key, song_title, lyrics, telemetry)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb)
+                    RETURNING id
+                    """,
+                    (
+                        session['account_id'], student_name, None, topic_key, song_title,
+                        lyrics, json.dumps(telemetry),
+                    ),
+                )
+                submission_id = cur.fetchone()[0]
+                conn.commit()
+        return jsonify({'ok': True, 'id': submission_id}), 201
+    except Exception:
+        app.logger.exception('Failed saving Planet 6 song submission.')
+        return jsonify({'error': 'Could not submit your song. Please try again.'}), 503
+
+
+@app.route('/api/planet6-song-sandbox/unlock', methods=['POST'])
+def unlock_planet6_song_sandbox():
+    """Unlock teacher-only song records after account and configured PIN checks."""
+    if not session.get('account_id'):
+        return redirect(url_for('account_login'))
+    if not is_teacher_account():
+        abort(403)
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    configured_pin = os.environ.get('PLANET6_TEACHER_SANDBOX_PIN', '')
+    if not re.fullmatch(r'\d{6,8}', configured_pin):
+        return jsonify({'error': 'Configure a 6-to-8 digit Teacher Sandbox PIN on the server.'}), 503
+    submitted_pin = request.form.get('pin', '')
+    if not hmac.compare_digest(configured_pin, submitted_pin):
+        return jsonify({'error': 'Incorrect PIN.'}), 401
+    session['planet6_teacher_unlocked_until'] = int(time.time()) + 1800
+    return jsonify({'ok': True})
+
+
+@app.route('/api/planet6-song-sandbox/lock', methods=['POST'])
+def lock_planet6_song_sandbox():
+    if not session.get('account_id'):
+        return redirect(url_for('account_login'))
+    if not is_teacher_account():
+        abort(403)
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    session.pop('planet6_teacher_unlocked_until', None)
+    return jsonify({'ok': True})
+
+
+@app.route('/api/planet6-song-sandbox/submissions', methods=['GET'])
+def list_planet6_song_submissions():
+    if not session.get('account_id'):
+        return redirect(url_for('account_login'))
+    if not is_teacher_account() or session.get('planet6_teacher_unlocked_until', 0) <= time.time():
+        abort(403)
+    try:
+        ensure_account_tables()
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, student_name, topic_key, song_title, lyrics,
+                           telemetry, teacher_score, teacher_note, submitted_at
+                    FROM planet6_song_submissions
+                    ORDER BY submitted_at DESC
+                    LIMIT 300
+                    """
+                )
+                rows = cur.fetchall()
+        return jsonify({'submissions': [
+            {
+                'id': row[0], 'studentName': row[1], 'topicKey': row[2],
+                'songTitle': row[3], 'lyrics': row[4],
+                'telemetry': row[5] or {}, 'teacherScore': row[6],
+                'teacherNote': row[7], 'submittedAt': row[8].isoformat(),
+            }
+            for row in rows
+        ]})
+    except Exception:
+        app.logger.exception('Failed loading Planet 6 teacher submissions.')
+        return jsonify({'error': 'Could not load submissions right now.'}), 503
+
+
+@app.route('/api/planet6-song-sandbox/submissions/<int:submission_id>', methods=['POST'])
+def update_planet6_song_submission(submission_id):
+    if not session.get('account_id'):
+        return redirect(url_for('account_login'))
+    if not is_teacher_account() or session.get('planet6_teacher_unlocked_until', 0) <= time.time():
+        abort(403)
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    try:
+        score = int(request.form.get('score', ''))
+    except (TypeError, ValueError):
+        return jsonify({'error': 'Enter a whole-number score from 0 to 15.'}), 400
+    note = request.form.get('note', '').strip()
+    if not 0 <= score <= 15 or len(note) > 500:
+        return jsonify({'error': 'Score or teacher note is invalid.'}), 400
+    try:
+        ensure_account_tables()
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE planet6_song_submissions
+                    SET teacher_score = %s, teacher_note = %s
+                    WHERE id = %s
+                    RETURNING id
+                    """,
+                    (score, note, submission_id),
+                )
+                if cur.fetchone() is None:
+                    return jsonify({'error': 'Submission not found.'}), 404
+                conn.commit()
+        return jsonify({'ok': True})
+    except Exception:
+        app.logger.exception('Failed updating Planet 6 teacher feedback.')
+        return jsonify({'error': 'Could not save teacher feedback.'}), 503
 
 @app.route('/star-bridge-puzzle-quest.html')
 def star_bridge_puzzle_quest():
@@ -1084,11 +1253,16 @@ def planet_hub(planet_id):
 @app.route('/pet-land')
 def pet_land():
     """Keep old Character Port links working at the unified shop."""
-    return redirect(url_for('pet_planet', view='shop'))
+    return redirect(url_for('pet_planet_meadow_builder', view='shop'))
 
 @app.route('/pet-planet')
 def pet_planet():
     """The companion studio, shop, and shared meadow."""
+    return render_template('pet_planet.html', prize_gear=PRIZE_GEAR, prize_ticket_cost=PRIZE_TICKET_COST)
+
+@app.route('/pet-planet-meadow-builder.html')
+def pet_planet_meadow_builder():
+    """Unified account-backed companion studio, shop, meadow, and grid builder."""
     return render_template('pet_planet.html', prize_gear=PRIZE_GEAR, prize_ticket_cost=PRIZE_TICKET_COST)
 
 @app.route('/planet-polus')
@@ -1352,6 +1526,34 @@ def ensure_account_tables():
                     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                     last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 )
+                """
+            )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS planet6_song_submissions (
+                    id BIGSERIAL PRIMARY KEY,
+                    account_id INTEGER NOT NULL REFERENCES learning_accounts(id) ON DELETE CASCADE,
+                    student_name TEXT NOT NULL,
+                    section TEXT CHECK (section IN (
+                        'Section 1 (9:00 AM)', 'Section 2 (10:00 AM)', 'Section 3 (11:00 AM)'
+                    )),
+                    topic_key TEXT NOT NULL,
+                    song_title TEXT NOT NULL,
+                    lyrics TEXT NOT NULL,
+                    telemetry JSONB NOT NULL DEFAULT '{}'::jsonb,
+                    teacher_score INTEGER CHECK (teacher_score BETWEEN 0 AND 15),
+                    teacher_note TEXT NOT NULL DEFAULT '',
+                    submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
+            cur.execute(
+                "ALTER TABLE planet6_song_submissions ALTER COLUMN section DROP NOT NULL"
+            )
+            cur.execute(
+                """
+                CREATE INDEX IF NOT EXISTS planet6_song_submissions_created_idx
+                ON planet6_song_submissions (submitted_at DESC)
                 """
             )
             cur.execute(
@@ -1780,7 +1982,7 @@ def account_auth_destination():
     """Return to the requested local page or the account dashboard."""
     destination = safe_account_return_to(request.args.get('next'))
     if destination == 'pet-planet':
-        return url_for('pet_planet')
+        return url_for('pet_planet_meadow_builder')
     return destination or url_for('account_dashboard')
 
 
@@ -2469,9 +2671,13 @@ def pet_planet_state():
 
 def valid_pet_studio_appearance(appearance):
     """Validate the bounded, non-identifying data stored for a studio companion."""
-    if not isinstance(appearance, dict) or set(appearance) != {
+    required_keys = {
         'species', 'color', 'eyeStyle', 'noseStyle', 'mouthStyle', 'morph', 'gear', 'section',
-    }:
+    }
+    if (
+        not isinstance(appearance, dict)
+        or set(appearance) not in (required_keys, required_keys | {'meadowGrid'})
+    ):
         return False
     if (
         not isinstance(appearance['species'], str)
@@ -2494,7 +2700,7 @@ def valid_pet_studio_appearance(appearance):
     if any(type(value) not in (int, float) or not 0.6 <= value <= 1.5 for value in morph.values()):
         return False
     gear = appearance['gear']
-    return (
+    valid_gear = (
         isinstance(gear, dict)
         and set(gear) == set(PET_STUDIO_GEAR)
         and all(
@@ -2502,6 +2708,28 @@ def valid_pet_studio_appearance(appearance):
             for slot, value in gear.items()
         )
     )
+    if not valid_gear:
+        return False
+    if 'meadowGrid' not in appearance:
+        return True
+
+    grid = appearance['meadowGrid']
+    if not isinstance(grid, dict) or len(grid) > 64:
+        return False
+    allowed_decor = {'bed', 'bowls', 'flowers', 'stones', 'hoop', 'lantern', 'tree'}
+    allowed_rotations = (0, math.pi / 2, math.pi, 3 * math.pi / 2)
+    for cell, entry in grid.items():
+        if not isinstance(cell, str) or not re.fullmatch(r'[0-7]_[0-7]', cell):
+            return False
+        if (
+            not isinstance(entry, dict)
+            or set(entry) != {'type', 'rotY'}
+            or entry['type'] not in allowed_decor
+            or type(entry['rotY']) not in (int, float)
+            or not any(abs(entry['rotY'] - rotation) < 1e-6 for rotation in allowed_rotations)
+        ):
+            return False
+    return True
 
 
 @app.route('/api/pet-studio/profile', methods=['GET', 'POST'])

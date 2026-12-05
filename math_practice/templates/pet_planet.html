@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Pet Planet &amp; Companion Studio{% endblock %}
+{% block title %}Pet Planet: 3D Animal Avatar &amp; Cozy Meadow Builder{% endblock %}
 {% block extra_styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pet_planet.css') }}">
 {% endblock %}
@@ -9,8 +9,8 @@
         <div class="planet-intro">
             <a class="back-to-space" href="{{ url_for('quest_map') }}">← Space Flight</a>
             <p class="eyebrow">A little world with a lot of heart</p>
-            <h1>Pet Planet &amp;<br><span>Companion Studio</span> <span aria-hidden="true">🐾</span></h1>
-            <p>Customize your companion, visit the shop, and meet pets in the meadow.</p>
+            <h1>Pet Planet: 3D Animal Avatar &amp; Cozy Meadow Builder <span aria-hidden="true">🐾</span></h1>
+            <p>Customize your companion, visit the shop, walk in the meadow, and build an 8x8 cozy grid.</p>
             <div class="intro-tags" aria-label="Pet Planet activities"><span>✦ Meet</span><span>✦ Play</span><span>✦ Adopt</span></div>
         </div>
         <div class="planet-art" aria-hidden="true">
@@ -38,8 +38,10 @@
         {% if current_account_name %}
         <button type="button" data-studio-view="meadow">Walk in the 3D Meadow</button>
         <button type="button" data-studio-view="wardrobe">Customize My Animal</button>
-        {% endif %}
-        {% if current_account_name %}
+        <button type="button" data-studio-view="shop">Gear &amp; Mutation Shop</button>
+        {% else %}
+        <button type="button" data-studio-view="guest-meadow">Walk in Guest Meadow</button>
+        <button type="button" data-studio-view="guest-studio">Customize Locally</button>
         <button type="button" data-studio-view="shop">Gear &amp; Mutation Shop</button>
         {% endif %}
     </nav>
@@ -56,18 +58,63 @@
     </details>
     {% endif %}
     {% if not current_account_name %}
-    <section class="planet-panel welcome">
+    <section id="studio-view-welcome" class="planet-panel welcome studio-view">
         <h2>Walk and play in the 3D meadow</h2>
-        <p>Sign in to walk around, customize an animal's species, color, face and features, and save your companion. You will return here after signing in.</p>
+        <p>Customize an animal and decorate a meadow on this device, or sign in to sync your companion, coins, and saved meadow across devices.</p>
         <p>The new Gear &amp; Mutation Shop is available after signing in.</p>
         <a class="planet-link" href="{{ url_for('account_login', next='pet-planet') }}">Log in</a>
         <a class="planet-link" href="{{ url_for('account_register', next='pet-planet') }}">Create an account</a>
+        <button type="button" data-studio-view="guest-studio">Try the local builder</button>
         <div class="welcome-highlights" aria-label="Things to do">
             <div><span aria-hidden="true">🌼</span><strong>Explore the meadow</strong><small>Meet everyone's pets</small></div>
             <div><span aria-hidden="true">🎾</span><strong>Make a friend</strong><small>Share pats and playtime</small></div>
             <div><span aria-hidden="true">🏡</span><strong>Grow your family</strong><small>Adopt your own companions</small></div>
         </div>
     </section>
+    <div id="studio-view-guest-studio" class="studio-view" hidden>
+        <section class="planet-panel" aria-labelledby="guest-studio-heading">
+            <h2 id="guest-studio-heading">Guest Animal Builder</h2>
+            <p>Your companion and meadow are saved only in this browser. Sign in to save them to your account and sync across devices.</p>
+            <div id="guest-pet-viewport" class="studio-viewport" aria-label="3D guest animal preview"></div>
+            <div class="studio-fields">
+                <label>Species <select id="guest-species"><option value="cat">Cat</option><option value="dog">Dog</option><option value="lizard">Lizard</option><option value="rabbit">Rabbit</option><option value="axolotl">Axolotl</option></select></label>
+                <label>Coat color <input id="guest-color" type="color" value="#f97316"></label>
+                <label>Eyes <select id="guest-eyes"><option value="button">Button</option><option value="starry">Starry</option><option value="sleepy">Sleepy</option><option value="happy">Happy</option><option value="googly">Googly</option></select></label>
+                <label>Nose <select id="guest-nose"><option value="triangle">Triangle</option><option value="round">Round</option><option value="snout">Snout</option><option value="heart">Heart</option></select></label>
+                <label>Mouth <select id="guest-mouth"><option value="smile">Smile</option><option value="cat">Cat</option><option value="beak">Beak</option><option value="whiskers">Whiskers</option></select></label>
+                <label>Head size <input id="guest-head" type="range" min="0.7" max="1.5" step="0.05" value="1"></label>
+                <label>Body chonk <input id="guest-body" type="range" min="0.7" max="1.5" step="0.05" value="1"></label>
+                <label>Ears / crest / gills <input id="guest-ears" type="range" min="0.5" max="1.8" step="0.05" value="1"></label>
+                <label>Tail length <input id="guest-tail" type="range" min="0.5" max="1.8" step="0.05" value="1"></label>
+                <label>Eye spacing / size <input id="guest-eye-scale" type="range" min="0.7" max="1.5" step="0.05" value="1"></label>
+            </div>
+            <div class="studio-actions">
+                <button type="button" id="guest-save">Save on this device</button>
+                <button type="button" id="guest-view-meadow">Walk and Decorate</button>
+            </div>
+            <p id="guest-studio-status" role="status" aria-live="polite">Adjust your animal, then save it on this device.</p>
+        </section>
+    </div>
+    <div id="studio-view-guest-meadow" class="studio-view" hidden>
+        <section class="planet-panel" aria-labelledby="guest-meadow-heading">
+            <h2 id="guest-meadow-heading">Guest Cozy Meadow</h2>
+            <p>Use W A S D or the arrow keys to walk. Drag to steer the camera. Choose an item, then select a tile to place, rotate with R, or erase it. Progress stays in this browser.</p>
+            <div id="guest-meadow-viewport" class="studio-viewport meadow-world" tabindex="0" aria-label="Guest 3D meadow. Use W A S D or arrow keys to walk and drag to steer the camera."></div>
+            <div class="studio-fields">
+                <label>Decor item <select id="guest-decor-item">
+                    <option value="bed">Pet bed</option><option value="bowls">Food stand</option>
+                    <option value="flowers">Flower patch</option><option value="stones">Stepping stones</option>
+                    <option value="hoop">Agility hoop</option><option value="lantern">Lantern</option>
+                    <option value="tree">Blossom tree</option><option value="eraser">Remove item</option>
+                </select></label>
+                <button type="button" id="guest-decor-rotate">Rotate (<span id="guest-decor-angle">0</span>°)</button>
+                <button type="button" id="guest-save-meadow">Save Meadow</button>
+            </div>
+            <div id="guest-meadow-grid" class="guest-meadow-grid" aria-label="8 by 8 meadow placement grid"></div>
+            <p id="guest-meadow-status" role="status" aria-live="polite">Meadow ready.</p>
+            <button type="button" data-studio-view="guest-studio">Back to Animal Builder</button>
+        </section>
+    </div>
     {% else %}
     <div id="studio-view-wardrobe" class="studio-view" hidden>
     <section class="planet-panel" aria-labelledby="studio-heading">
@@ -138,6 +185,27 @@
         <div id="meadow-stage" class="meadow-stage">
             <p id="meadow-stage-hud" class="meadow-stage-hud"></p>
             <div id="studio-meadow-viewport" class="studio-viewport meadow-world" tabindex="0" aria-label="Walkable 3D meadow. Use W A S D to walk, arrow keys to turn, E to wave nearby, and drag to look around."></div>
+            <section class="meadow-settings" aria-labelledby="meadow-grid-heading">
+                <h3 id="meadow-grid-heading">8x8 Cozy Meadow Grid</h3>
+                <p>Turn on Decorate Grid Mode, choose an item, and click a tile to place it. Press R or use Rotate to turn the selected item.</p>
+                <div class="studio-actions">
+                    <button type="button" id="meadow-decorate-toggle" aria-pressed="false">Decorate Grid Mode: Off</button>
+                    <label>Selected item
+                        <select id="meadow-decor-item">
+                            <option value="bed">Pet bed</option>
+                            <option value="bowls">Food and water stand</option>
+                            <option value="flowers">Flower patch</option>
+                            <option value="stones">Stepping stones</option>
+                            <option value="hoop">Agility hoop</option>
+                            <option value="lantern">Lantern</option>
+                            <option value="tree">Blossom tree</option>
+                            <option value="eraser">Remove item</option>
+                        </select>
+                    </label>
+                    <button type="button" id="meadow-decor-rotate">Rotate (<span id="meadow-decor-angle">0</span>°)</button>
+                </div>
+                <p id="meadow-decor-status" role="status" aria-live="polite">Grid decoration is off.</p>
+            </section>
             <div class="meadow-bot-shortcut">
                 <button type="button" id="meadow-open-bot">Get a bot</button>
                 <p id="meadow-bot-game-status" role="status" aria-live="polite">A free friend for your adventure!</p>
@@ -342,5 +410,8 @@
 <script src="{{ url_for('static', filename='js/pet/pet_playground.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pet/pet_planet.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pet/pet_rewards.js') }}"></script>
+{% else %}
+<script src="{{ url_for('static', filename='js/pet/pet_studio_models.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pet/pet_studio_guest.js') }}"></script>
 {% endif %}
 {% endblock %}

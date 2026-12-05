@@ -28,7 +28,7 @@ class LocalAssets(HTMLParser):
 @pytest.mark.parametrize('path', [
     '/quest-map', '/math-games', '/math-practice', '/math_adventure', '/galactic-animal-rescue',
     '/expression-comparison', '/earth-science-planet', '/ela-games',
-    '/game-planet', '/pet-planet', '/about', '/semester-1/planet-6', '/dnd-planet',
+    '/game-planet', '/pet-planet', '/pet-planet-meadow-builder.html', '/about', '/semester-1/planet-6', '/dnd-planet',
     '/solar-system', '/fable-quest', '/starlight-maze',
     '/planet6-song-studio.html', '/star-bridge-puzzle-quest.html', '/planet-polus-studio.html', '/planet-polus',
     *[f'/quest-map/planet/{planet}' for planet in range(1, 11)],
@@ -102,7 +102,34 @@ def test_song_studio_station_navigation():
     assert 'Read Page Aloud' not in studio
     assert 'Listen to Steps' not in studio
     assert 'Listen to My Song' not in studio
-    assert 'id="beat-select"' not in studio
+    assert 'id="beat-select"' in studio
+    assert 'Step 1 of 7' in studio
+    assert 'id="rules-pledge-checkbox"' in studio
+    assert 'id="final-originality-checkbox"' in studio
+    assert 'id="student-section-select"' not in studio
+    assert 'Class Section' not in studio
+    assert '📖 Read Step Text' in studio
+    assert '🔊 Read This Step Aloud' not in studio
+
+
+def test_pet_land_legacy_route_and_new_builder_route_share_one_destination():
+    client = app.test_client()
+    legacy = client.get('/pet-land')
+    assert legacy.status_code == 302
+    assert legacy.headers['Location'] == '/pet-planet-meadow-builder.html?view=shop'
+    guest_builder = client.get('/pet-planet-meadow-builder.html')
+    assert guest_builder.status_code == 200
+    assert b'id="guest-pet-viewport"' in guest_builder.data
+    assert b'id="guest-meadow-grid"' in guest_builder.data
+    assert b'pet_studio_guest.js' in guest_builder.data
+    with client.session_transaction() as state:
+        state['account_id'] = 1
+        state['account_name'] = 'Space L.'
+    builder = client.get('/pet-planet-meadow-builder.html').get_data(as_text=True)
+    assert 'Pet Planet: 3D Animal Avatar &amp; Cozy Meadow Builder' in builder
+    assert 'id="meadow-decorate-toggle"' in builder
+    assert 'id="meadow-decor-item"' in builder
+    assert 'href="/quest-map"' in builder
 
 
 def test_vault_guide_displays_equations_without_formatting_markers():
@@ -182,7 +209,11 @@ def test_site_sources_only_offer_requested_math_read_aloud():
     for source in sources:
         text = source.read_text(encoding='utf-8')
         assert not playback.search(text), str(source)
-        if source not in {root / 'static/js/pet/pet_studio.js', root / 'templates/dnd_planet.html', root / 'static/js/games/star_bridge_page.js'}:
+        if source not in {
+            root / 'static/js/pet/pet_studio.js',
+            root / 'templates/dnd_planet.html',
+            root / 'static/js/games/star_bridge_page.js',
+        }:
             assert not re.search(r'\b(?:speechSynthesis|SpeechSynthesisUtterance)\b', text), str(source)
 
     client = app.test_client()
