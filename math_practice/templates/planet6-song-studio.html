@@ -595,6 +595,32 @@
         </div>
       </div>
 
+      <section data-wizard-step="6" class="mb-6 rounded-2xl border-2 border-teal-800 bg-[#eef6f7] p-5" aria-labelledby="video-studio-heading">
+        <h3 id="video-studio-heading" class="m-0 text-xl font-bold text-teal-950">Option A: Built-In Music Video Studio</h3>
+        <p class="mt-2 text-slate-800">Record animated lyric slides with a simple backing beat. This studio records the page only. It does not use your camera or microphone. Your browser will save a WebM or MP4 video.</p>
+        <canvas id="song-video-canvas" width="1280" height="720" class="my-4 block w-full rounded-xl border-2 border-slate-700 bg-[#0b1026]" role="img" aria-label="Animated preview of your math song video"></canvas>
+        <p id="song-video-preview-status" role="status" aria-live="polite" class="text-sm text-slate-700">Your song video preview will appear here.</p>
+        <div class="flex flex-wrap gap-3">
+          <button type="button" id="start-song-video" onclick="startSongVideoRecording()" class="rounded-xl bg-teal-800 px-5 py-3 font-bold text-white">Record My Video</button>
+          <button type="button" id="stop-song-video" onclick="stopSongVideoRecording()" disabled class="rounded-xl border-2 border-slate-500 bg-white px-5 py-3 font-bold text-slate-900 disabled:opacity-50">Stop Recording</button>
+          <a id="download-song-video" class="hidden rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white" download>Download My Video</a>
+        </div>
+        <p id="song-video-status" role="status" aria-live="polite" class="mb-0 mt-3 font-semibold text-slate-800"></p>
+      </section>
+
+      <section data-wizard-step="6" class="mb-6 rounded-2xl border-2 border-amber-700 bg-[#fef6e8] p-5" aria-labelledby="external-video-heading">
+        <h3 id="external-video-heading" class="m-0 text-lg font-bold text-amber-950">Option B: Use Another Video Tool</h3>
+        <p class="mb-0 mt-2 text-slate-800">You may also create your music video in Canva, Clipchamp, WeVideo, iMovie, or Chrome Music Lab. Export the finished video as an MP4, MOV, or WebM file. Do not share a public video link.</p>
+      </section>
+
+      <section data-wizard-step="7" class="mb-6 rounded-2xl border-2 border-emerald-800 bg-emerald-50 p-5" aria-labelledby="canvas-turn-in-heading">
+        <h3 id="canvas-turn-in-heading" class="m-0 text-xl font-bold text-emerald-950">Canvas Turn-In: Submit Two Things</h3>
+        <ol class="mb-0 mt-3 list-decimal space-y-3 pl-6 text-slate-900">
+          <li><strong>Your music video file:</strong> Upload the MP4, MOV, or WebM file from either video option directly to this Canvas assignment using File Upload or Canvas Studio. Do not submit a public YouTube or social media link.</li>
+          <li><strong>Your song lyrics:</strong> Attach the downloaded .txt lyrics file, or use Copy Lyrics for Canvas and paste the lyrics into Canvas Text Entry so Mrs. McAllister can read and grade your verses.</li>
+        </ol>
+      </section>
+
       <!-- Export / Copy Actions -->
       <div data-wizard-step="7" class="mb-6 rounded-xl border-2 border-amber-600 bg-[#fef6e8] p-4">
         <h3 class="m-0 font-bold text-amber-950">Final Originality Check</h3>
@@ -604,6 +630,9 @@
         </label>
       </div>
       <div data-wizard-step="7" class="flex flex-wrap items-center gap-4">
+        <button type="button" onclick="readMySongAloud()" class="rounded-xl border-2 border-teal-900 bg-white px-5 py-3.5 font-bold text-teal-950">Read My Song Aloud</button>
+        <button type="button" onclick="stopReadingMySong()" class="rounded-xl border-2 border-slate-600 bg-white px-5 py-3.5 font-bold text-slate-900">Stop Reading</button>
+        <span id="song-speech-status" role="status" aria-live="polite" class="font-semibold text-slate-800"></span>
         <button type="button" id="submit-song-button" onclick="submitSongPrivately()" class="inline-flex items-center gap-2 rounded-xl border-2 border-emerald-950 bg-emerald-700 px-6 py-3.5 font-bold text-white hover:bg-emerald-600">
           🚀 Submit Privately to Teacher
         </button>
@@ -621,7 +650,7 @@
           onclick="downloadSongTxt()"
           class="inline-flex items-center gap-2 rounded-xl bg-slate-800 px-5 py-3.5 text-base font-bold text-white border-2 border-slate-950 hover:bg-slate-700 shadow-md transition cursor-pointer"
         >
-          <span aria-hidden="true">💾</span> Download as .txt File
+          <span aria-hidden="true">💾</span> Download .txt Lyrics File
         </button>
       </div>
     </section>
@@ -953,6 +982,7 @@
       const previewContainer = document.getElementById("preview-lyrics");
       if (nonEmptyLines.length === 0) {
         previewContainer.innerHTML = '<p class="italic text-slate-500">Your lyrics will appear here as you type in Step 2...</p>';
+        drawSongVideoFrame();
         return;
       }
 
@@ -986,6 +1016,7 @@
           previewContainer.appendChild(block);
         }
       });
+      drawSongVideoFrame();
     }
 
     // Build clean plain-text version of song for Canvas paste or .txt download
@@ -1076,6 +1107,245 @@
       showToast("Song downloaded as a .txt file!");
     }
 
+    let songVideoRecorder = null;
+    let songVideoChunks = [];
+    let songVideoCaptureStream = null;
+    let songVideoAudioContext = null;
+    let songVideoAudioDestination = null;
+    let songVideoBeatTimer = null;
+    let songVideoAnimationTimer = null;
+    let songVideoStartedAt = 0;
+    let songVideoLastSlide = -1;
+    let songVideoUrl = null;
+
+    function drawSongVideoFrame() {
+      const canvas = document.getElementById("song-video-canvas");
+      if (!canvas) return;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        document.getElementById("song-video-preview-status").textContent =
+          "Video preview is not available in this browser. You can use Option B.";
+        return;
+      }
+
+      const { width, height } = canvas;
+      const lines = getFilledLines().filter((line) => line.text).map((line) => line.text);
+      const title = document.getElementById("song-title").value.trim() || "My Math Song";
+      const totalSlides = lines.length + 1;
+      const slide = songVideoRecorder && songVideoRecorder.state === "recording"
+        ? Math.floor((Date.now() - songVideoStartedAt) / 3500) % totalSlides
+        : 0;
+
+      context.fillStyle = "#0b1026";
+      context.fillRect(0, 0, width, height);
+      for (let index = 0; index < 36; index += 1) {
+        context.fillStyle = index % 3 === 0 ? "#fbbf24" : "#cbd5e1";
+        context.globalAlpha = 0.45 + ((index * 7) % 5) / 10;
+        context.beginPath();
+        context.arc((index * 139 + 51) % width, (index * 83 + 27) % height, index % 4 === 0 ? 3 : 2, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.globalAlpha = 1;
+      context.fillStyle = "#fdfbf7";
+      context.fillRect(105, 75, 1070, 570);
+      context.strokeStyle = "#1f5a64";
+      context.lineWidth = 10;
+      context.strokeRect(105, 75, 1070, 570);
+
+      context.textAlign = "center";
+      context.fillStyle = "#1f5a64";
+      context.font = "700 30px Lexend, Arial, sans-serif";
+      context.fillText("PLANET 6  |  MATH SONG STUDIO", width / 2, 145);
+      context.fillStyle = "#1e293b";
+      let titleFontSize = 50;
+      context.font = `700 ${titleFontSize}px Lexend, Arial, sans-serif`;
+      while (context.measureText(title).width > 940 && titleFontSize > 30) {
+        titleFontSize -= 2;
+        context.font = `700 ${titleFontSize}px Lexend, Arial, sans-serif`;
+      }
+      context.fillText(title, width / 2, 230);
+
+      const slideText = slide === 0
+        ? (lines.length ? "Ready to solve it? Let the math beat begin!" : "Add your lyrics to build your video.")
+        : lines[slide - 1];
+      context.fillStyle = "#1e293b";
+      context.font = "600 48px Lexend, Arial, sans-serif";
+      const words = slideText.split(/\s+/);
+      const wrapped = [];
+      let row = "";
+      words.forEach((word) => {
+        const candidate = row ? `${row} ${word}` : word;
+        if (row && context.measureText(candidate).width > 900) {
+          wrapped.push(row);
+          row = word;
+        } else {
+          row = candidate;
+        }
+      });
+      if (row) wrapped.push(row);
+      const lineHeight = 64;
+      const firstY = height / 2 + ((wrapped.length - 1) * lineHeight) / 2;
+      wrapped.forEach((text, index) => context.fillText(text, width / 2, firstY + (index - (wrapped.length - 1)) * lineHeight));
+
+      context.fillStyle = "#c9681e";
+      context.font = "700 26px Lexend, Arial, sans-serif";
+      context.fillText(slide === 0 ? "Original lyrics. Real math. Your voice." : `LYRIC ${slide} OF ${lines.length}`, width / 2, 575);
+
+      if (slide !== songVideoLastSlide) {
+        songVideoLastSlide = slide;
+        document.getElementById("song-video-preview-status").textContent =
+          slide === 0 ? `Video title slide: ${title}` : `Video lyric ${slide} of ${lines.length}: ${slideText}`;
+      }
+    }
+
+    function playSongVideoBeat() {
+      if (!songVideoAudioContext || songVideoAudioContext.state !== "running") return;
+      const oscillator = songVideoAudioContext.createOscillator();
+      const gain = songVideoAudioContext.createGain();
+      const now = songVideoAudioContext.currentTime;
+      oscillator.type = "sine";
+      oscillator.frequency.value = 110;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      oscillator.connect(gain);
+      gain.connect(songVideoAudioDestination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.17);
+    }
+
+    function finishSongVideoRecording() {
+      clearInterval(songVideoBeatTimer);
+      clearInterval(songVideoAnimationTimer);
+      songVideoBeatTimer = null;
+      songVideoAnimationTimer = null;
+      songVideoCaptureStream?.getTracks().forEach((track) => track.stop());
+      songVideoCaptureStream = null;
+
+      if (songVideoAudioContext && songVideoAudioContext.state !== "closed") {
+        const context = songVideoAudioContext;
+        songVideoAudioContext = null;
+        context.close().catch(() => {
+          document.getElementById("song-video-status").textContent =
+            "The video was saved, but the audio session could not close cleanly.";
+        });
+      }
+      songVideoAudioDestination = null;
+
+      if (songVideoChunks.length) {
+        const mimeType = songVideoRecorder.mimeType || "video/webm";
+        const extension = mimeType.includes("mp4") ? "mp4" : "webm";
+        const blob = new Blob(songVideoChunks, { type: mimeType });
+        if (songVideoUrl) URL.revokeObjectURL(songVideoUrl);
+        songVideoUrl = URL.createObjectURL(blob);
+        const link = document.getElementById("download-song-video");
+        const titleSlug = (document.getElementById("song-title").value.trim() || "my-math-song")
+          .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "my-math-song";
+        link.href = songVideoUrl;
+        link.download = `${titleSlug}-video.${extension}`;
+        link.textContent = `Download My Video (.${extension})`;
+        link.classList.remove("hidden");
+        document.getElementById("song-video-status").textContent =
+          `Your video is ready. Download the .${extension} file, then upload it directly to Canvas.`;
+      }
+
+      document.getElementById("start-song-video").disabled = false;
+      document.getElementById("stop-song-video").disabled = true;
+      songVideoRecorder = null;
+      songVideoLastSlide = -1;
+      drawSongVideoFrame();
+    }
+
+    async function startSongVideoRecording() {
+      if (!validateRequiredLyrics(true)) return;
+      const canvas = document.getElementById("song-video-canvas");
+      const status = document.getElementById("song-video-status");
+      if (!canvas.captureStream || !window.MediaRecorder) {
+        status.textContent = "Video recording is not supported in this browser. Please use Option B.";
+        return;
+      }
+
+      try {
+        const audioContextClass = window.AudioContext || window.webkitAudioContext;
+        const audioTracks = [];
+        if (audioContextClass) {
+          songVideoAudioContext = new audioContextClass();
+          await songVideoAudioContext.resume();
+          songVideoAudioDestination = songVideoAudioContext.createMediaStreamDestination();
+          audioTracks.push(...songVideoAudioDestination.stream.getAudioTracks());
+        }
+        songVideoCaptureStream = canvas.captureStream(30);
+        songVideoCaptureStream = new MediaStream([
+          ...songVideoCaptureStream.getVideoTracks(),
+          ...audioTracks
+        ]);
+
+        const mimeTypes = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+        const supportedMimeType = typeof MediaRecorder.isTypeSupported === "function"
+          ? mimeTypes.find((type) => MediaRecorder.isTypeSupported(type))
+          : undefined;
+        songVideoRecorder = new MediaRecorder(
+          songVideoCaptureStream,
+          supportedMimeType ? { mimeType: supportedMimeType } : undefined
+        );
+        songVideoChunks = [];
+        songVideoRecorder.addEventListener("dataavailable", (event) => {
+          if (event.data.size) songVideoChunks.push(event.data);
+        });
+        songVideoRecorder.addEventListener("stop", finishSongVideoRecording, { once: true });
+        songVideoRecorder.start();
+        songVideoStartedAt = Date.now();
+        songVideoLastSlide = -1;
+        songVideoAnimationTimer = window.setInterval(drawSongVideoFrame, 1000 / 30);
+        if (songVideoAudioContext) {
+          playSongVideoBeat();
+          songVideoBeatTimer = window.setInterval(playSongVideoBeat, 500);
+        }
+        document.getElementById("start-song-video").disabled = true;
+        document.getElementById("stop-song-video").disabled = false;
+        document.getElementById("download-song-video").classList.add("hidden");
+        status.textContent = songVideoAudioContext
+          ? "Recording animated lyrics and a backing beat. Press Stop Recording when you are done."
+          : "Recording animated lyrics without audio. Press Stop Recording when you are done.";
+      } catch (error) {
+        finishSongVideoRecording();
+        status.textContent = `Could not start video recording: ${error.message || "Your browser blocked the recording."} Please use Option B.`;
+      }
+    }
+
+    function stopSongVideoRecording() {
+      if (songVideoRecorder && songVideoRecorder.state !== "inactive") {
+        document.getElementById("stop-song-video").disabled = true;
+        songVideoRecorder.stop();
+      }
+    }
+
+    function readMySongAloud() {
+      const status = document.getElementById("song-speech-status");
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        status.textContent = "Read aloud is not supported in this browser.";
+        return;
+      }
+      const text = buildFormattedSongText();
+      if (!getFilledLines().some((line) => line.text)) {
+        status.textContent = "Add at least one lyric line before reading your song aloud.";
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.onend = () => { status.textContent = "Song read aloud is complete."; };
+      utterance.onerror = () => { status.textContent = "The browser could not read this song aloud."; };
+      status.textContent = "Reading your song aloud.";
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function stopReadingMySong() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      document.getElementById("song-speech-status").textContent = "Reading stopped.";
+    }
+
     let currentStep = 1;
     let typedCharacters = 0;
     let pastedCharacters = 0;
@@ -1092,8 +1362,8 @@
       "Verse 2: Math Step 1",
       "Verse 3: Math Step 2",
       "Verse 4: Math Step 3 and Check",
-      "Song Title and Full Preview",
-      "Originality Check and Private Submit"
+      "Song Title and Music Video Studio",
+      "Canvas Turn-In and Final Check"
     ];
 
     function initializeSongStudio() {
@@ -1184,6 +1454,10 @@
     function goToStep(step, skipValidation = false) {
       const target = Math.max(1, Math.min(7, Number(step)));
       if (!Number.isInteger(target)) return;
+      if (songVideoRecorder && songVideoRecorder.state === "recording" && target !== currentStep) {
+        showToast("Stop your video recording before changing steps.");
+        return;
+      }
       if (!skipValidation && target > currentStep && currentStep === 1 && !validateStudentEntry()) return;
       if (!skipValidation && target > currentStep && target >= 6 && !validateRequiredLyrics(target >= 7)) return;
 
@@ -1206,7 +1480,7 @@
       document.getElementById("step-badge").textContent = `${target} / 7`;
       document.getElementById("progress-fill").style.width = `${(target / 7) * 100}%`;
       document.getElementById("step3-heading").textContent =
-        target === 6 ? "Step 6: Song Title and Full Lyrics Preview" : "Step 7: Originality Check and Private Submit";
+        target === 6 ? "Step 6: Song Title and Music Video Studio" : "Step 7: Canvas Turn-In and Final Check";
       document.getElementById("btn-prev-step").disabled = target === 1;
       document.getElementById("btn-next-step").hidden = target === 7;
       document.getElementById("btn-next-step").textContent =
@@ -1423,7 +1697,7 @@
         card.className = "rounded-xl border-2 border-slate-300 bg-white p-4";
         const heading = document.createElement("h3");
         heading.className = "m-0 text-lg font-bold text-slate-900";
-        heading.textContent = `${submission.songTitle} — ${submission.studentName}`;
+        heading.textContent = `${submission.songTitle}: ${submission.studentName}`;
         const detail = document.createElement("p");
         detail.className = "mt-1 text-sm text-slate-700";
         detail.textContent = `${TOPIC_DATA[submission.topicKey].name} · Submitted ${new Date(submission.submittedAt).toLocaleString()}`;

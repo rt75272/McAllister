@@ -110,6 +110,15 @@ def test_song_studio_station_navigation():
     assert 'Class Section' not in studio
     assert '📖 Read Step Text' in studio
     assert '🔊 Read This Step Aloud' not in studio
+    assert 'Option A: Built-In Music Video Studio' in studio
+    assert 'Option B: Use Another Video Tool' in studio
+    assert 'MediaRecorder' in studio
+    assert 'Canvas Turn-In: Submit Two Things' in studio
+    assert 'File Upload or Canvas Studio' in studio
+    assert 'Download .txt Lyrics File' in studio
+    assert 'Read My Song Aloud' in studio
+    assert '—' not in studio
+    assert '–' not in studio
 
 
 def test_pet_land_legacy_route_and_new_builder_route_share_one_destination():
@@ -198,9 +207,10 @@ def test_polus_paint_studio_navigation():
     assert 'Apply Design to Canvas' in studio
 
 
-def test_site_sources_only_offer_requested_math_read_aloud():
+def test_site_audio_playback_is_limited_to_requested_features():
     root = Path(__file__).resolve().parents[1]
     sources = list((root / 'templates').rglob('*.html')) + list((root / 'static').rglob('*.js'))
+    song_studio = root / 'templates/planet6-song-studio.html'
     playback = re.compile(
         r'<audio\b|new\s+Audio\s*\(|\b(?:webkitAudioContext|AudioContext|'
         r'createOscillator|createBufferSource)\b',
@@ -208,11 +218,18 @@ def test_site_sources_only_offer_requested_math_read_aloud():
     )
     for source in sources:
         text = source.read_text(encoding='utf-8')
+        if source == song_studio:
+            assert 'MediaRecorder' in text
+            assert 'startSongVideoRecording()' in text
+            assert 'new Audio(' not in text
+            assert '<audio' not in text
+            continue
         assert not playback.search(text), str(source)
         if source not in {
             root / 'static/js/pet/pet_studio.js',
             root / 'templates/dnd_planet.html',
             root / 'static/js/games/star_bridge_page.js',
+            song_studio,
         }:
             assert not re.search(r'\b(?:speechSynthesis|SpeechSynthesisUtterance)\b', text), str(source)
 
