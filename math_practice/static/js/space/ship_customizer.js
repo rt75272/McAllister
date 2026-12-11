@@ -161,6 +161,7 @@
 			+ '#ship-custom input,#ship-custom select{width:115px;max-width:100%;margin:0;color:#102238;background:#fff}'
 			+ '#ship-custom input[type=color]{height:24px;padding:0;border:0;background:none}'
 			+ '#ship-custom input[type=range]{height:24px;min-height:0;padding:0;border:0;background:transparent}'
+			+ '#ship-custom .sc-presets{display:flex;gap:8px}#ship-custom .sc-presets button{flex:1;min-width:0}#ship-custom button:disabled{opacity:.5;cursor:not-allowed}'
 			+ '#ship-custom .sc-photo-label{display:block}#ship-custom input[type=file]{display:block;width:100%;margin-top:5px;font:inherit}'
 			+ '#ship-custom .sc-preview{width:64px;height:64px;object-fit:cover;border:2px solid #d9e8f8;border-radius:6px}#ship-custom .sc-preview[hidden]{display:none}'
 			+ '#ship-custom .sc-note,#ship-custom .sc-status{margin:0;color:#d9e8f8;line-height:1.4}#ship-custom .sc-status:not(:empty){padding:6px;border-left:3px solid #67e8f9}'
@@ -170,6 +171,8 @@
 		const panel = document.createElement('div');
 		panel.id = 'ship-custom';
 		panel.innerHTML = '<button type="button" class="sc-toggle" aria-expanded="false" aria-controls="ship-custom-fields">🚀 Customize Ship</button><div class="sc-fields" id="ship-custom-fields">'
+			+ '<div class="sc-presets" role="group" aria-label="Ship presets"><button type="button" class="sc-previous" disabled>Previous preset</button><button type="button" class="sc-next">Next random preset</button></div>'
+			+ '<p class="sc-note">Browse random designs, then adjust any option. Your photo stays on your ship.</p>'
 			+ '<label>Style<select data-k="style"><option value="jet">Jet</option><option value="rocket">Rocket</option><option value="saucer">Saucer</option><option value="shuttle">Shuttle</option><option value="interceptor">Interceptor</option><option value="explorer">Explorer</option></select></label>'
 			+ '<label>Body<input data-k="body" type="color"></label>'
 			+ '<label>Wings / accent<input data-k="wings" type="color"></label>'
@@ -181,15 +184,59 @@
 			+ '<img class="sc-preview" alt="Photo skin preview" hidden>'
 			+ '<button type="button" class="sc-remove">Remove photo</button>'
 			+ '<button type="button" class="sc-reset">Reset ship and photo</button><p class="sc-status" role="status" aria-live="polite"></p></div>';
-		document.body.appendChild(panel);
+		const flightActions = document.getElementById?.('flight-actions');
+		if (flightActions) {
+			flightActions.appendChild(panel);
+		} else {
+			document.body.appendChild(panel);
+		}
 
 		const status = panel.querySelector('.sc-status');
 		status.textContent = initialError;
 		const inputs = panel.querySelectorAll('[data-k]');
 		const sync = () => inputs.forEach((el) => { el.value = prefs[el.dataset.k]; });
+		const snapshot = () => Object.fromEntries(Array.from(inputs, (el) => [el.dataset.k, prefs[el.dataset.k]]));
+		const presets = [snapshot()];
+		let presetIndex = 0;
+		const previous = panel.querySelector('.sc-previous');
+		const next = panel.querySelector('.sc-next');
+		const updatePrevious = () => { previous.disabled = presetIndex === 0; };
+		const showPreset = () => {
+			Object.assign(prefs, presets[presetIndex]);
+			sync();
+			updatePrevious();
+			onChange(status, prefs.photo ? 'Preset applied. Your photo still covers the body and wings.' : 'Preset applied.');
+		};
+		previous.addEventListener('click', () => {
+			if (presetIndex > 0) {
+				presetIndex--;
+				showPreset();
+			}
+		});
+		next.addEventListener('click', () => {
+			if (presetIndex === presets.length - 1) {
+				const preset = {};
+				inputs.forEach((el) => {
+					if (el.type === 'color') {
+						preset[el.dataset.k] = '#' + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, '0');
+					} else if (el.type === 'range') {
+						const min = Number(el.min), step = Number(el.step);
+						const steps = Math.round((Number(el.max) - min) / step);
+						preset[el.dataset.k] = Number((min + Math.floor(Math.random() * (steps + 1)) * step).toFixed(2));
+					} else {
+						preset[el.dataset.k] = el.options[Math.floor(Math.random() * el.options.length)].value;
+					}
+				});
+				presets.push(preset);
+			}
+			presetIndex++;
+			showPreset();
+		});
 		sync();
 		inputs.forEach((el) => el.addEventListener('input', () => {
 			prefs[el.dataset.k] = el.dataset.k === 'size' ? parseFloat(el.value) : el.value;
+			presets.splice(presetIndex + 1);
+			presets[presetIndex] = snapshot();
 			onChange(status);
 		}));
 		['keydown', 'click'].forEach((type) => panel.addEventListener(type, (event) => event.stopPropagation()));
@@ -211,6 +258,9 @@
 		panel.querySelector('.sc-reset').addEventListener('click', () => {
 			Object.assign(prefs, defaults);
 			sync();
+			presets.splice(0, presets.length, snapshot());
+			presetIndex = 0;
+			updatePrevious();
 			onRemove(status, 'Ship and photo reset.');
 		});
 		return { status, preview: panel.querySelector('.sc-preview') };

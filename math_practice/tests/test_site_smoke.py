@@ -89,6 +89,19 @@ def test_unknown_planets_return_to_quest_map(planet):
     assert response.headers['Location'] == '/quest-map'
 
 
+def test_quest_map_flight_hud_keeps_navigation_and_controls_grouped():
+    page = app.test_client().get('/quest-map').get_data(as_text=True)
+
+    assert '<header class="space-topbar">' in page
+    assert 'id="flight-actions" aria-label="Space navigation"' in page
+    assert 'id="open-planet-directory"' in page
+    assert 'id="scan-nearby-planets"' in page
+    assert '<details class="hud-element wood-hud-panel controls-panel">' in page
+    assert 'class="console-quick">WASD · Space · Shift · Enter' in page
+    assert 'aria-label="Touch flight controls"' in page
+    assert 'id="speed-meter"' in page
+
+
 def test_song_studio_station_navigation():
     client = app.test_client()
     station = client.get('/semester-1/planet-6').get_data(as_text=True)

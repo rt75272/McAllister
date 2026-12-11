@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '../static/js/space/ship_customizer.js'), 'utf8');
 
-function setup(saved) {
+function setup(saved, random = Math.random) {
     let stored = saved ? JSON.stringify(saved) : null;
     let failSave = false;
     let crop;
@@ -23,10 +23,15 @@ function setup(saved) {
     const inputs = ['style', 'body', 'wings', 'exhaust', 'size', 'markings'].map(key => {
         const element = new Element();
         element.dataset.k = key;
+        element.type = ['body', 'wings', 'exhaust'].includes(key) ? 'color' : key === 'size' ? 'range' : 'select-one';
+        if (key === 'style') element.options = ['jet', 'rocket', 'saucer', 'shuttle', 'interceptor', 'explorer'].map(value => ({ value }));
+        if (key === 'markings') element.options = ['none', 'stripes', 'chevrons'].map(value => ({ value }));
+        if (key === 'size') Object.assign(element, { min: '.6', max: '2.5', step: '.1' });
         controls[key] = element;
         return element;
     });
-    for (const name of ['toggle', 'photo', 'remove', 'reset', 'status', 'preview']) controls[name] = new Element();
+    for (const name of ['toggle', 'photo', 'remove', 'reset', 'status', 'preview', 'previous', 'next']) controls[name] = new Element();
+    controls.previous.disabled = true;
     const panel = new Element();
     let panelOpen = false;
     panel.classList = { toggle: () => { panelOpen = !panelOpen; return panelOpen; } };
@@ -108,13 +113,75 @@ function setup(saved) {
     };
     const window = {};
     const flightCanvas = { focus() { this.focused = true; } };
-    vm.runInNewContext(source, { window, document, THREE, localStorage, Image, FileReader, console: { error: (...args) => errors.push(args) } });
+    const math = Object.create(Math);
+    math.random = random;
+    vm.runInNewContext(source, { window, document, THREE, localStorage, Image, FileReader, Math: math, console: { error: (...args) => errors.push(args) } });
     window.initShipCustomizer(ship, flightCanvas);
     return {
         controls, panel, flightCanvas, ship, saved: () => JSON.parse(stored),
         crop: () => crop, errors, failSave: value => { failSave = value; }
     };
 }
+
+test('random presets update all controls, persist and can be browsed in both directions', () => {
+    let randomValue = 0.25;
+    const state = setup({ style: 'rocket', photo: 'data:image/png;base64,test' }, () => randomValue);
+    assert.equal(state.controls.previous.disabled, true);
+    state.controls.next.fire('click');
+    const first = state.saved();
+    assert.equal(first.style, 'rocket');
+    assert.equal(first.body, '#400000');
+    assert.equal(first.wings, '#400000');
+    assert.equal(first.exhaust, '#400000');
+    assert.equal(first.markings, 'none');
+    assert.equal(first.size, 1.1);
+    assert.equal(first.photo, 'data:image/png;base64,test');
+    assert.equal(state.controls.body.value, first.body);
+    assert.equal(state.ship.scale.value, first.size);
+    assert.match(state.controls.status.textContent, /photo still covers/);
+    assert.equal(state.controls.previous.disabled, false);
+
+    randomValue = 0.75;
+    state.controls.next.fire('click');
+    const second = state.saved();
+    assert.equal(second.style, 'interceptor');
+    assert.equal(second.markings, 'chevrons');
+    assert.equal(second.size, 2.1);
+    state.controls.previous.fire('click');
+    assert.deepEqual(state.saved(), first);
+    state.controls.next.fire('click');
+    assert.deepEqual(state.saved(), second);
+    state.controls.previous.fire('click');
+    state.controls.previous.fire('click');
+    assert.equal(state.controls.previous.disabled, true);
+    assert.equal(state.saved().style, 'rocket');
+    assert.equal(state.saved().photo, first.photo);
+});
+
+test('manual changes branch preset history and reset restores the original design', () => {
+    const state = setup(null, () => 0.25);
+    state.controls.next.fire('click');
+    state.controls.next.fire('click');
+    state.controls.previous.fire('click');
+    state.controls.body.value = '#abcdef';
+    state.controls.body.fire('input');
+    state.controls.next.fire('click');
+    state.controls.previous.fire('click');
+    assert.equal(state.saved().body, '#abcdef');
+    state.controls.reset.fire('click');
+    assert.equal(state.controls.previous.disabled, true);
+    assert.equal(state.saved().style, 'jet');
+    assert.equal(state.saved().photo, '');
+});
+
+test('preset changes report storage failures without overwriting the saved design', () => {
+    const state = setup({ style: 'jet' }, () => 0.75);
+    state.failSave(true);
+    state.controls.next.fire('click');
+    assert.equal(state.controls.style.value, 'interceptor');
+    assert.equal(state.saved().style, 'jet');
+    assert.match(state.controls.status.textContent, /Could not save/);
+});
 
 test('closing the customizer returns focus to flight and key releases reach flight controls', () => {
     const { controls, panel, flightCanvas } = setup();
