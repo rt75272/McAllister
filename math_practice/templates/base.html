@@ -24,7 +24,7 @@
     <!-- Page Content -->
     {% block content %}{% endblock %}
 
-    {% include "_account_navigation.html" %}
+    {% block account_navigation %}{% include "_account_navigation.html" %}{% endblock %}
 
     {% if current_account_name %}
         <script>window.accountCoinContext = {{ {'csrfToken': csrf_token}|tojson }};</script>

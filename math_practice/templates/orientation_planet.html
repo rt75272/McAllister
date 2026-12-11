@@ -11,8 +11,8 @@
     body {
         display: block;
         width: 100%;
-        background: #05030d;
-        color: #e0e0ed;
+        background: radial-gradient(ellipse at 50% 0, #142d48 0, #0b1429 38%, #060c1b 100%);
+        color: #eaf2ff;
         font-family: 'Lexend', 'Quicksand', 'Inter', sans-serif;
         min-height: 100vh;
         margin: 0;
@@ -23,48 +23,68 @@
         scrollbar-gutter: stable;
     }
 
+    body > #account-navigation {
+        position: static;
+        width: max-content;
+        max-width: calc(100% - 32px);
+        margin: 14px 16px 0 auto;
+        overflow-x: auto;
+    }
+
+    body > #account-navigation a,
+    body > #account-navigation button {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
     .main-container {
         width: 100%;
-        max-width: 900px;
+        max-width: 1000px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 20px 24px 100px;
         box-sizing: border-box;
     }
 
     .nav-header {
-        display: flex;
+        position: static;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-        justify-content: space-between;
-        margin-bottom: 8px;
-        flex-wrap: wrap;
-        gap: 12px;
+        gap: 18px 12px;
+        margin: 0 0 8px;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
     }
 
-    .home-btn {
-        background: linear-gradient(to right, #1e293b, #334155);
-        border: 2px solid #8b5a2b;
-        color: #e0e0ed;
+    .nav-header .home-btn {
+        justify-self: start;
+        box-sizing: border-box;
+        background: rgba(15, 34, 57, .9);
+        border: 1px solid #476987;
+        color: #f1f8ff;
         font-weight: 700;
-        padding: 10px 18px;
-        border-radius: 12px;
+        padding: 10px 16px;
+        border-radius: 14px;
         text-decoration: none;
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        transition: all 0.2s ease;
+        gap: 8px;
+        transition: background-color .2s ease, border-color .2s ease;
     }
 
-    .home-btn:hover {
-        background: #475569;
+    .nav-header .home-btn:hover {
+        background: #1d405c;
+        border-color: #7dd3fc;
     }
 
     .game-title {
-        font-size: 1.8rem;
-        font-weight: 900;
-        text-align: center;
-        background: linear-gradient(to right, #38bdf8, #6366f1, #a855f7);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        font-size: clamp(1.7rem, 4vw, 2.5rem);
+        font-weight: 700;
+        color: #f8fbff;
         margin: 0;
     }
 
@@ -72,38 +92,38 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        background: rgba(30, 41, 59, 0.85);
-        border: 2.5px solid #8b5a2b;
-        padding: 8px 16px;
-        border-radius: 12px;
+        background: rgba(37, 37, 39, .85);
+        border: 1px solid rgba(251, 191, 36, .5);
+        padding: 10px 16px;
+        border-radius: 14px;
         font-weight: 700;
-        color: #f3f4f6;
+        color: #fef3c7;
+        white-space: nowrap;
     }
 
     .module-tag {
-        text-align: center;
         font-size: 0.85em;
-        color: #94a3b8;
+        color: #b6cbe0;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         font-weight: 700;
-        margin: 0 0 20px;
+        margin: 0 0 24px;
     }
 
     .glass-station-panel {
-        background: rgba(26, 26, 46, 0.85);
-        border: 4px solid #8b5a2b;
+        background: rgba(14, 30, 50, .94);
+        border: 1px solid rgba(125, 211, 252, .32);
         border-radius: 24px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, .24);
         backdrop-filter: blur(10px);
-        padding: 24px;
+        padding: clamp(20px, 3vw, 28px);
         margin-bottom: 20px;
     }
 
     .intro-panel h2 {
         margin-top: 0;
         font-size: 1.2rem;
-        color: #38bdf8;
+        color: #bae6fd;
     }
 
     .intro-panel p {
@@ -116,29 +136,30 @@
         padding: 0;
         margin: 12px 0 0;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
         gap: 10px;
     }
 
     .intro-list li {
-        background: rgba(15, 23, 42, 0.7);
-        border: 1px solid #334155;
-        border-radius: 10px;
-        padding: 10px 14px;
+        background: rgba(5, 18, 35, .72);
+        border: 1px solid rgba(148, 181, 218, .24);
+        border-radius: 14px;
+        padding: 12px 14px;
         font-size: 0.9em;
     }
 
     .wood-hud-panel {
-        background: rgba(30, 41, 59, 0.85);
-        border: 4px solid #8b5a2b;
-        border-radius: 20px;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.05);
+        background: rgba(14, 30, 50, .96);
+        border: 1px solid rgba(125, 211, 252, .32);
+        border-radius: 24px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, .24);
         backdrop-filter: blur(10px);
-        padding: 24px;
+        padding: clamp(20px, 3vw, 28px);
     }
 
     .quiz-panel {
-        max-width: 700px;
+        box-sizing: border-box;
+        width: 100%;
         margin-left: auto;
         margin-right: auto;
     }
@@ -147,12 +168,14 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 16px;
         margin-bottom: 14px;
     }
 
     .quiz-progress {
         font-weight: 700;
-        color: #38bdf8;
+        color: #7dd3fc;
         font-size: 0.85em;
         text-transform: uppercase;
         letter-spacing: 0.06em;
@@ -160,7 +183,7 @@
 
     .quiz-score-tag {
         font-size: 0.75em;
-        color: #94a3b8;
+        color: #b6cbe0;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
@@ -180,20 +203,22 @@
         margin-bottom: 16px;
     }
 
-    .quiz-option-btn {
+    button.quiz-option-btn {
+        width: 100%;
+        margin: 0;
         text-align: left;
-        background: rgba(15, 23, 42, 0.75);
-        border: 2px solid #334155;
-        color: #e2e8f0;
-        padding: 12px 16px;
+        background: #142a42;
+        border: 1px solid #49637d;
+        color: #f1f5f9;
+        padding: 13px 16px;
         border-radius: 12px;
         font-size: 0.95em;
         font-family: inherit;
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: background-color .15s ease, border-color .15s ease;
     }
 
-    .quiz-option-btn:hover:not(:disabled) {
+    button.quiz-option-btn:hover:not(:disabled) {
         border-color: #38bdf8;
         background: rgba(56, 189, 248, 0.1);
     }
@@ -202,12 +227,12 @@
         cursor: default;
     }
 
-    .quiz-option-btn.correct {
+    button.quiz-option-btn.correct {
         border-color: #34d399;
         background: rgba(16, 185, 129, 0.18);
     }
 
-    .quiz-option-btn.incorrect {
+    button.quiz-option-btn.incorrect {
         border-color: #f87171;
         background: rgba(248, 113, 113, 0.18);
     }
@@ -231,6 +256,11 @@
         text-decoration: none;
     }
 
+    button.submit-btn {
+        margin: 0;
+        background: linear-gradient(to right, #0879af, #4358c7);
+    }
+
     .submit-btn:hover, .quiz-next-btn:hover, .continue-btn:hover {
         background: linear-gradient(to right, #0284c7, #4f46e5);
     }
@@ -239,7 +269,7 @@
         display: none;
     }
 
-    .secondary-btn {
+    button.secondary-btn {
         background: rgba(51, 65, 85, 0.8);
         border: 2px solid #475569;
         color: #e2e8f0;
@@ -248,6 +278,7 @@
         font-weight: 700;
         font-size: 0.95em;
         cursor: pointer;
+        margin: 0;
     }
 
     .results-title {
@@ -282,7 +313,7 @@
         display: block;
         text-align: center;
         margin-top: 20px;
-        color: #64748b;
+        color: #b6cbe0;
         font-size: 0.85em;
         text-decoration: none;
     }
@@ -292,16 +323,24 @@
         text-decoration: underline;
     }
 
+    .home-btn:focus-visible, .quiz-option-btn:focus-visible,
+    .submit-btn:focus-visible, .secondary-btn:focus-visible, .skip-link:focus-visible {
+        outline: 3px solid #fbbf24;
+        outline-offset: 3px;
+    }
+
     @media (max-width: 640px) {
-        .nav-header {
-            flex-direction: column;
-            text-align: center;
-        }
+        .main-container { padding: 16px 16px 100px; }
+        .nav-header { gap: 16px 8px; }
+        .nav-header .home-btn, .coins-box { padding: 9px 11px; font-size: .8rem; }
+        .game-title { font-size: 1.65rem; }
+        .quiz-header-row { align-items: flex-start; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
+{% include "_account_navigation.html" %}
 <div class="main-container">
     <!-- Header -->
     <div class="nav-header">
@@ -359,6 +398,8 @@
     <a href="{{ url_for('quest_map') }}" class="skip-link">Skip for now &rarr; Return to Quest Map</a>
 </div>
 {% endblock %}
+
+{% block account_navigation %}{% endblock %}
 
 {% block extra_scripts %}
 <script>

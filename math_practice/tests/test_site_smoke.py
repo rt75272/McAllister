@@ -26,7 +26,7 @@ class LocalAssets(HTMLParser):
 
 
 @pytest.mark.parametrize('path', [
-    '/quest-map', '/math-games', '/math-practice', '/math_adventure', '/galactic-animal-rescue',
+    '/quest-map', '/orientation', '/math-games', '/math-practice', '/math_adventure', '/galactic-animal-rescue',
     '/expression-comparison', '/earth-science-planet', '/ela-games',
     '/game-planet', '/pet-planet', '/pet-planet-meadow-builder.html', '/about', '/semester-1/planet-6', '/dnd-planet',
     '/solar-system', '/fable-quest', '/starlight-maze',
@@ -100,6 +100,20 @@ def test_quest_map_flight_hud_keeps_navigation_and_controls_grouped():
     assert 'class="console-quick">WASD · Space · Shift · Enter' in page
     assert 'aria-label="Touch flight controls"' in page
     assert 'id="speed-meter"' in page
+
+
+@pytest.mark.parametrize('signed_in', [False, True])
+def test_orientation_account_navigation_precedes_page_content(signed_in):
+    client = app.test_client()
+    if signed_in:
+        with client.session_transaction() as state:
+            state['account_id'] = 1
+            state['account_name'] = 'Space L.'
+    page = client.get('/orientation').get_data(as_text=True)
+    assert page.count('id="account-navigation"') == 1
+    assert page.index('id="account-navigation"') < page.index('class="main-container"')
+    assert ('Space L.' if signed_in else '>Log in</a>') in page
+    assert 'id="quiz-container"' in page
 
 
 def test_song_studio_station_navigation():
