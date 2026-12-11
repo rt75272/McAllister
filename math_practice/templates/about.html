@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}About - Mrs. McAllister & Mrs. Sweeneys' Learning Center{% endblock %}
+{% block title %}About - Mrs. McAllister's Learning Center{% endblock %}
 
 {% block extra_styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -54,11 +54,12 @@
             margin-top: 0.5rem;
         }
         .about-section {
+            display: flow-root;
             line-height: 1.8;
             color: var(--ink);
             margin-bottom: 1.5rem;
         }
-        .about-section h3 {
+        .about-section h2 {
             font-size: 1.5rem;
             color: var(--cyan);
             margin-top: 2rem;
@@ -68,6 +69,10 @@
         }
         .about-section p {
             color: var(--muted) !important;
+        }
+        .about-section a {
+            color: var(--cyan);
+            overflow-wrap: anywhere;
         }
         .about-section ul {
             list-style: none;
@@ -151,7 +156,7 @@
                 max-width: 220px;
                 margin: 0 auto 1rem auto !important;
             }
-            .about-section h3 {
+            .about-section h2 {
                 font-size: 1.2rem;
             }
         }
@@ -166,19 +171,37 @@
             <p class="about-subtitle">Fun, Engaging, and Educational Games for Students</p>
         </div>
 
-        <div class="about-section">
-            <p>Welcome! This site is a thoughtfully curated collection of interactive math and English Language Arts (ELA) games. Our mission is to make learning an exciting and visually engaging experience for every student.</p>
-            <img src="{{ url_for('static', filename='img/jolynne.jpg') }}" alt="Mrs. McAllister" style="float:right; width:200px; margin:0 0 1rem 1rem; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
-            <h3>Our Educational Goals</h3>
-            <ul>
-                <li>To provide enjoyable, bite-sized activities that reinforce core academic skills.</li>
-                <li>To offer progressively challenging levels, allowing learners to grow at their own pace.</li>
-                <li>To deliver instant, constructive feedback that encourages practice and mastery.</li>
-            </ul>
+        <section class="about-section">
+            <h2>About the Website</h2>
+            <p>Welcome to the Learning Center! Explore interactive math, English Language Arts (ELA), and science activities through games, planet hubs, and the 3D Quest Map. The site gives students opportunities to practice skills, explore, and learn at their own pace.</p>
+        </section>
 
-            <h3>How to Get Started</h3>
-            <p>Simply choose a game from the home page to begin your learning adventure. Each game includes simple, clear instructions to get you started right away.</p>
-        </div>
+        <section class="about-section">
+            <h2>How to Play</h2>
+            <ul>
+                <li>From the Quest Map, select <strong>Find a planet</strong> and choose Visit to go directly to a destination, or Track to fly toward it.</li>
+                <li>Fly with WASD or the arrow keys, Space, and Shift. When you are near a planet, press Enter or select the landing button. Touch controls are available on supported devices.</li>
+                <li>Choose an activity or station and follow its instructions. Practice, try again, and explore other games when you are ready.</li>
+                <li>Sign in to save supported progress and scores to your account and see the leaderboards.</li>
+            </ul>
+        </section>
+
+        <section class="about-section">
+            <h2>About Mrs. McAllister</h2>
+            <img src="{{ url_for('static', filename='img/jolynne.jpg') }}" alt="Mrs. McAllister" style="float:right; width:200px; margin:0 0 1rem 1rem; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+            <p>Mrs. McAllister is the teacher behind this learning center. Her classroom activities include sixth-grade math, learning adventures, and the Baking Club. Students can ask her for help with their learning or school questions.</p>
+        </section>
+
+        <section class="about-section">
+            <h2>Links</h2>
+            <ul>
+                <li><a href="https://artificial-intelligence-giqh.onrender.com/">AI</a></li>
+                <li><a href="https://github.com/rt75272">GitHub</a></li>
+                <li><a href="https://www.linkedin.com/in/ryan42-p42-t42/">LinkedIn</a></li>
+                <li><a href="https://mcallister2.onrender.com/">McAllister</a></li>
+                <li><a href="https://www.strava.com/athletes/174640473">Strava</a></li>
+            </ul>
+        </section>
 
         <div class="credits">
             <p><strong>Built with:</strong> Python, Flask, HTML/CSS, and JavaScript.</p>

@@ -81,6 +81,7 @@ A comprehensive web-based learning and practice platform featuring interactive m
 - **Pinball Arcade** - Physics pinball score chaser.
 
 ### 🤖 Student Support & Accessibility
+- **About** - The account navigation links to a guide to the Learning Center, Quest Map controls, Mrs. McAllister, and related websites. The link is available to guests and signed-in learners.
 - **Gemini AI Helper Chatbot** - Safe student coaching chatbot powered by Google Gemini 2.5 Flash with local FAQ fast-path.
 - **Dyslexia-Friendly Typography** - Lexend font family, high-contrast panels, and left-aligned text blocks.
 - **Floating Scientific Calculator** - Draggable, responsive calculator accessible on all activity pages.

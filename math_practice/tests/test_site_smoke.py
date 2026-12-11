@@ -25,6 +25,37 @@ class LocalAssets(HTMLParser):
             self.urls.add(urlsplit(url).path)
 
 
+@pytest.mark.parametrize('signed_in', [False, True])
+def test_landing_navigation_links_to_about(signed_in):
+    client = app.test_client()
+    if signed_in:
+        with client.session_transaction() as state:
+            state['account_id'] = 1
+            state['account_name'] = 'Space L.'
+    page = client.get('/', follow_redirects=True).get_data(as_text=True)
+    navigation = page.split('<nav id="account-navigation"', 1)[1].split('</nav>', 1)[0]
+
+    assert '<a href="/about">About</a>' in navigation
+    if signed_in:
+        assert navigation.index('>Leaderboards</a>') < navigation.index('>About</a>') < navigation.index('>Log out</button>')
+
+
+def test_about_page_explains_site_and_links_to_requested_resources():
+    response = app.test_client().get('/about')
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    for heading in ('About the Website', 'How to Play', 'About Mrs. McAllister', 'Links'):
+        assert f'<h2>{heading}</h2>' in page
+    for url in (
+        'https://artificial-intelligence-giqh.onrender.com/',
+        'https://github.com/rt75272',
+        'https://www.linkedin.com/in/ryan42-p42-t42/',
+        'https://mcallister2.onrender.com/',
+        'https://www.strava.com/athletes/174640473',
+    ):
+        assert f'href="{url}"' in page
+
+
 @pytest.mark.parametrize('path', [
     '/quest-map', '/orientation', '/math-games', '/math-practice', '/math_adventure', '/galactic-animal-rescue',
     '/expression-comparison', '/earth-science-planet', '/ela-games',

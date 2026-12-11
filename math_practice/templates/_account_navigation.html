@@ -44,6 +44,7 @@
         {% if teacher_access %}<a href="{{ url_for('teacher_students') }}">Teacher View</a>{% endif %}
         <a href="{{ url_for('pet_planet_meadow_builder') }}">Pet Planet &amp; Cozy Meadow Builder</a>
         <a href="{{ url_for('leaderboards') }}">Leaderboards</a>
+        <a href="{{ url_for('about') }}">About</a>
         <form method="post" action="{{ url_for('account_logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button type="submit">Log out</button>
@@ -51,5 +52,6 @@
     {% else %}
         <a href="{{ url_for('account_login', next=account_return_to) }}">Log in</a>
         <a href="{{ url_for('account_register', next=account_return_to) }}">Sign up</a>
+        <a href="{{ url_for('about') }}">About</a>
     {% endif %}
 </nav>
