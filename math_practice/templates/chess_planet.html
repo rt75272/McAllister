@@ -16,7 +16,11 @@
     html { min-height:100%; background:var(--chess-ink); }
     body { min-height:100vh; margin:0; padding:0; color:#f4f2e8 !important; background:radial-gradient(ellipse at 78% 4%,rgba(116,154,96,.2),transparent 30rem),radial-gradient(rgba(255,255,255,.1) .7px,transparent .7px) 0 0 / 29px 29px,var(--chess-ink); font-family:'Lexend',sans-serif; letter-spacing:0; }
     [hidden] { display:none !important; }
-    .chess-shell { max-width:1300px; margin:0 auto; padding:18px 28px 48px; }
+    body #account-navigation { position:relative; top:auto; right:auto; width:max-content; margin:10px 12px 0 auto; }
+    body .calculator-toggle:not(.positioned) { position:static; width:44px; height:44px; min-width:44px; min-height:44px; margin:10px 12px 0; }
+    body #chatbot-container:not(.positioned) { position:static; margin:0 12px 20px; }
+    .chess-shell { box-sizing:border-box; max-width:1300px; margin:0 auto; padding:18px 28px 110px; }
+    .chess-shell *, .chess-shell *::before, .chess-shell *::after { box-sizing:border-box; }
     .chess-topbar { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:4px 0 20px; }
     .chess-topbar a { color:#f4f2e8; font-size:.9rem; font-weight:700; text-decoration:none; }
     .chess-topbar a:hover { color:var(--chess-brass); }
@@ -28,25 +32,32 @@
     .chess-planet-mark::before { content:""; position:absolute; inset:26px -15px; border:4px solid rgba(216,183,107,.84); border-radius:50%; transform:rotate(-24deg); }
     .chess-planet-mark::after { content:"♞"; position:absolute; inset:0; display:grid; place-items:center; color:#e9e2c9; font-size:2.5rem; text-shadow:0 2px 8px #15231c; }
     .chess-layout { display:grid; grid-template-columns:minmax(0,1fr) 320px; align-items:start; gap:16px; }
-    .chess-panel { border:1px solid rgba(216,183,107,.2); border-radius:7px; background:linear-gradient(145deg,rgba(31,53,44,.97),rgba(19,38,32,.98)); box-shadow:0 18px 48px rgba(0,0,0,.2); }
+    .chess-panel { min-width:0; border:1px solid rgba(216,183,107,.28); border-radius:16px; background:linear-gradient(145deg,rgba(39,66,53,.98),rgba(16,35,30,.98)); box-shadow:0 18px 48px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.07); }
     .board-panel { padding:20px; }
     .board-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
     .board-heading h2, .side-panel h2 { margin:0; color:#f4f2e8; font-size:1rem; }
     .turn-pill { padding:7px 10px; border:1px solid rgba(216,183,107,.35); border-radius:4px; color:var(--chess-brass); font-size:.75rem; font-weight:700; }
     .board-area { width:min(100%, min(66vh, 650px)); margin:0 auto; padding:10px; border:1px solid #a07c45; border-radius:5px; background:linear-gradient(145deg,#684a2e,#39291e); box-shadow:0 12px 30px rgba(0,0,0,.33),inset 0 1px rgba(255,255,255,.16); }
     .chess-board { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); aspect-ratio:1; overflow:hidden; border:1px solid rgba(19,28,21,.42); }
-    .square { position:relative; display:grid; min-width:0; aspect-ratio:1; place-items:center; padding:0; border:0; color:#19251d; cursor:pointer; }
+    .square { position:relative; display:grid; width:100%; height:100%; min-width:0; min-height:0; margin:0; aspect-ratio:1; place-items:center; padding:0; border:0; border-radius:0; color:#19251d; cursor:pointer; }
     .square.light { background:#e9dfc7; }
     .square.dark { background:#66845b; }
     .square:hover { filter:brightness(1.08); }
     .square.selected { z-index:1; box-shadow:inset 0 0 0 4px #e3ba58; }
     .square.last-move { background-image:linear-gradient(rgba(237,200,94,.34),rgba(237,200,94,.34)); }
     .square.in-check { background-image:linear-gradient(rgba(194,67,55,.72),rgba(194,67,55,.72)); }
+    .square.hint-from { box-shadow:inset 0 0 0 4px #21a6cf; }
+    .square.hint-to { box-shadow:inset 0 0 0 4px #f7c747; }
+    .square.hint-to::after { content:""; position:absolute; inset:5px; border:3px solid #fff6a6; border-radius:50%; pointer-events:none; animation:hint-pulse 1.2s ease-in-out infinite alternate; }
+    @keyframes hint-pulse { from { transform:scale(.62); opacity:.45; } to { transform:scale(1); opacity:1; } }
     .square.legal::before { content:""; position:absolute; width:24%; aspect-ratio:1; border-radius:50%; background:rgba(27,45,34,.36); }
     .square.legal.capture::before { width:76%; border:4px solid rgba(146,53,41,.76); background:transparent; }
     .piece-glyph { position:relative; z-index:1; color:#f6f1de; font-family:'DejaVu Sans','Noto Sans Symbols 2',serif; font-size:2.65rem; line-height:1; text-shadow:0 2px 1px rgba(15,26,18,.84),0 0 2px #17221b; user-select:none; }
-    .square.light .piece-glyph { color:#fffaf0; }
-    .square.dark .piece-glyph { color:#fbf6e8; }
+    .piece-glyph.white { color:#fffdf1; text-shadow:0 2px 2px #17221b, 0 0 3px #17221b; }
+    .piece-glyph.black { color:#171c1b; text-shadow:0 1px 1px #fff, 0 0 3px #fff; }
+    .square.last-move .piece-glyph { animation:piece-arrive .32s ease-out; }
+    @keyframes piece-arrive { from { transform:scale(.7) translateY(-12%); opacity:.5; } to { transform:scale(1) translateY(0); opacity:1; } }
+    .square:focus-visible, .chess-button:focus-visible, .difficulty-button:focus-visible { outline:3px solid #fff; outline-offset:-3px; z-index:3; }
     .coord { position:absolute; z-index:2; left:4px; top:3px; color:rgba(30,43,31,.65); font-size:.57rem; font-weight:700; line-height:1; }
     .square.dark .coord { color:rgba(250,244,222,.76); }
     .board-foot { display:flex; justify-content:space-between; margin-top:10px; color:var(--chess-muted); font-size:.7rem; }
@@ -65,6 +76,16 @@
     .chess-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:12px; }
     .chess-button.primary { border-color:#a9c77a; color:#15271d; background:#b5d186; }
     .chess-button.secondary { background:transparent; }
+    .mode-switch { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:12px 0; }
+    .mode-switch button[aria-pressed="true"] { border-color:var(--chess-brass); color:#ffe8a4; background:#3b3c2d; }
+    .live-controls { display:grid; gap:8px; margin-top:12px; }
+    .live-controls input { width:100%; min-width:0; padding:10px; border:1px solid #8da597; border-radius:5px; background:#10251f; color:white; font:inherit; font-size:.75rem; }
+    .coach-copy { color:#d5e4d1 !important; font-size:.78rem; line-height:1.55; }
+    .coach-copy strong { color:#ffe8a4; }
+    .coach-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+    .coach-actions .chess-button { margin:0; }
+    .rules-list { padding-left:1.2rem; }
+    .rules-list li { margin-bottom:.65rem; }
     .captured-block { display:grid; gap:7px; margin-top:15px; }
     .captured-row { display:grid; grid-template-columns:86px 1fr; gap:8px; align-items:center; padding-top:8px; border-top:1px solid rgba(230,235,215,.1); }
     .captured-row span:first-child { color:var(--chess-muted); font-size:.68rem; }
@@ -81,15 +102,17 @@
     .promotion-box h2 { margin:0 0 14px; color:#f4f2e8; font-size:1rem; }
     .promotion-options { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
     .promotion-choice { aspect-ratio:1; border:1px solid rgba(230,235,215,.19); border-radius:5px; background:#293e33; color:#fff8e6; font-family:'DejaVu Sans','Noto Sans Symbols 2',serif; font-size:2rem; cursor:pointer; }
+    .promotion-choice.black { color:#171c1b; text-shadow:0 1px 1px #fff,0 0 3px #fff; }
     .promotion-choice:hover { border-color:var(--chess-brass); background:#3b4a38; }
     @media (max-width:900px) { .chess-layout { grid-template-columns:minmax(0,1fr) 280px; } .piece-glyph { font-size:2.2rem; } }
     @media (max-width:700px) {
-        .chess-shell { padding:12px 14px 32px; }
+        .chess-shell { padding:12px 14px 110px; }
         .chess-layout { grid-template-columns:1fr; }
         .board-area { width:min(100%, 64vh); }
         .side-column { grid-template-columns:repeat(2,minmax(0,1fr)); }
         .piece-glyph { font-size:1.9rem; }
     }
+    @media (prefers-reduced-motion:reduce) { .square.last-move .piece-glyph, .square.hint-to::after { animation:none; } }
     @media (max-width:480px) {
         .chess-hero h1 { font-size:2rem; }
         .chess-planet-mark { flex-basis:72px; width:72px; height:72px; }
@@ -99,17 +122,134 @@
         .piece-glyph { font-size:1.45rem; }
         .coord { left:2px; top:2px; font-size:.45rem; }
     }
+
+    :root {
+        --chess-ink:#080e20;
+        --chess-deep:#101a35;
+        --chess-moss:#354b79;
+        --chess-leaf:#8de5ef;
+        --chess-brass:#a5eaf7;
+        --chess-paper:#f2f6ff;
+        --chess-muted:#aabbd8;
+    }
+    html { background:var(--chess-ink); }
+    body {
+        color:#eef5ff !important;
+        background:
+            radial-gradient(ellipse at 12% 2%,rgba(103,87,220,.25),transparent 35rem),
+            radial-gradient(ellipse at 91% 30%,rgba(44,150,197,.16),transparent 32rem),
+            radial-gradient(rgba(196,222,255,.25) .8px,transparent 1px) 0 0 / 43px 43px,
+            #080e20;
+    }
+    .chess-shell { max-width:1370px; }
+    .chess-topbar { padding-bottom:24px; }
+    .chess-topbar a {
+        padding:9px 14px; border:1px solid rgba(164,199,255,.2); border-radius:999px;
+        background:rgba(21,34,64,.6); color:#dceaff; transition:background .2s,border-color .2s;
+    }
+    .chess-topbar a:hover { color:#fff; border-color:#83def4; background:#24385e; }
+    .chess-hero {
+        position:relative; overflow:hidden; min-height:190px; margin-bottom:22px; padding:32px 38px;
+        border:1px solid rgba(157,188,255,.2); border-radius:24px;
+        background:linear-gradient(112deg,rgba(32,43,91,.96),rgba(17,45,73,.9) 72%,rgba(23,65,84,.8));
+        box-shadow:0 20px 55px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.09);
+    }
+    .chess-hero::before {
+        content:""; position:absolute; width:270px; height:270px; right:6%; top:-150px;
+        border:1px solid rgba(165,234,247,.16); border-radius:50%; pointer-events:none;
+        box-shadow:0 0 0 36px rgba(165,234,247,.025),0 0 0 72px rgba(165,234,247,.025);
+    }
+    .chess-kicker { color:#8de5ef; letter-spacing:.16em; }
+    .chess-hero h1 { margin:10px 0; color:#f7faff; font-size:clamp(2.4rem,4vw,3.8rem); letter-spacing:-.045em; }
+    .chess-hero p { color:#c1d3ed !important; }
+    .chess-planet-mark {
+        flex-basis:112px; width:112px; height:112px;
+        background:radial-gradient(circle at 30% 25%,#d1f6ff 0 3%,#77d6e8 8%,#5775d1 42%,#24235c 75%);
+        box-shadow:inset -17px -14px 22px rgba(6,12,43,.5),0 0 40px rgba(107,201,246,.3);
+    }
+    .chess-planet-mark::before { border-color:rgba(167,235,255,.8); }
+    .chess-planet-mark::after { color:#f5fbff; text-shadow:0 2px 8px #11173a; }
+    .chess-layout { grid-template-columns:minmax(0,1fr) minmax(290px,340px); gap:20px; }
+    .chess-panel {
+        border-color:rgba(157,188,255,.19); border-radius:20px;
+        background:linear-gradient(145deg,rgba(27,39,73,.96),rgba(15,25,48,.98));
+        box-shadow:0 18px 48px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.06);
+    }
+    .board-panel { padding:24px; }
+    .board-heading { margin-bottom:20px; }
+    .board-heading h2, .side-panel h2 { color:#f4f8ff; font-size:1.04rem; letter-spacing:-.015em; }
+    .turn-pill { border-color:rgba(141,229,239,.3); border-radius:999px; background:rgba(88,194,225,.1); color:#9ce8f4; }
+    .board-area {
+        padding:12px; border:1px solid #536a98; border-radius:12px;
+        background:linear-gradient(145deg,#34466e,#172341);
+        box-shadow:0 16px 35px rgba(2,7,23,.4),inset 0 1px rgba(255,255,255,.18);
+    }
+    .chess-board { border-color:rgba(5,15,37,.55); border-radius:4px; }
+    .square.light { background:#e4ebf6; }
+    .square.dark { background:#738bad; }
+    .square:hover { filter:brightness(1.1); }
+    .square.selected { box-shadow:inset 0 0 0 4px #b58bff; }
+    .square.last-move { background-image:linear-gradient(rgba(139,121,247,.3),rgba(139,121,247,.3)); }
+    .square.in-check { background-image:linear-gradient(rgba(217,70,97,.7),rgba(217,70,97,.7)); }
+    .square.legal::before { background:rgba(17,37,70,.42); }
+    .square.legal.capture::before { border-color:#b64360; background:transparent; }
+    .square.hint-from { box-shadow:inset 0 0 0 4px #08a1ca; }
+    .square.hint-to { box-shadow:inset 0 0 0 4px #ffd45e; }
+    .coord { color:rgba(21,39,69,.8); }
+    .square.dark .coord { color:#f0f7ff; }
+    .board-foot { margin-top:14px; color:#b9c9e2; font-size:.73rem; }
+    .side-column { gap:16px; }
+    .side-panel { padding:20px; }
+    .opponent-piece { border-color:rgba(155,195,255,.25); border-radius:12px; color:#e4f5ff; background:#283d66; }
+    .opponent-info strong { color:#f4f8ff; }
+    .game-status { color:#c4d5eb !important; }
+    .difficulty-button, .chess-button {
+        border-color:rgba(159,191,239,.24); border-radius:10px; color:#eaf3ff; background:#263b61;
+        transition:background .2s,border-color .2s,transform .2s;
+    }
+    .chess-shell button:not(.square) { margin:0; }
+    .chess-button:hover:not(:disabled), .difficulty-button:hover:not(:disabled) { border-color:#9ae6f5; background:#314d79; }
+    .difficulty-button[aria-pressed="true"], .mode-switch button[aria-pressed="true"] { border-color:#a9a0ff; color:#fff; background:#514b94; }
+    .chess-button.primary { border-color:#8ce5f4; color:#092138; background:#8ce5f4; }
+    .chess-button.primary:hover:not(:disabled) { border-color:#c3f6ff; color:#092138; background:#b3f2fa; }
+    .chess-button.secondary { background:transparent; }
+    .live-controls input { border-color:#718caf; border-radius:10px; background:#101e39; }
+    .coach-copy { color:#cfddf1 !important; }
+    .coach-copy strong { color:#a5eaf7; }
+    #coachToggle { margin-top:12px; }
+    .history-panel, .captured-row, .move-list th, .move-list td { border-color:rgba(176,202,240,.12); }
+    .move-list th { background:#1a2a4a; }
+    .promotion-box { border-color:rgba(157,188,255,.35); border-radius:18px; background:#162441; }
+    .promotion-choice { border-color:rgba(159,191,239,.24); background:#263b61; }
+    .promotion-choice:hover { border-color:#8de5ef; background:#314d79; }
+    @media (max-width:900px) { .chess-layout { grid-template-columns:minmax(0,1fr) 280px; } }
+    @media (max-width:700px) {
+        .chess-layout { grid-template-columns:1fr; }
+        .chess-hero { min-height:0; padding:24px; }
+        .board-panel { padding:16px; }
+    }
+    @media (max-width:480px) {
+        .chess-hero { gap:14px; padding:22px 18px; border-radius:18px; }
+        .chess-hero h1 { font-size:2.2rem; }
+        .chess-planet-mark { flex-basis:68px; width:68px; height:68px; }
+        .board-area { padding:6px; }
+        .side-panel { padding:16px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+        .chess-topbar a, .chess-button, .difficulty-button { transition:none; }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
+{% include "_account_navigation.html" %}
 <main class="chess-shell">
     <nav class="chess-topbar" aria-label="Planet navigation">
         <a href="{{ url_for('quest_map') }}">← Quest Map</a>
         <a href="{{ url_for('math_games') }}">Math Games</a>
     </nav>
     <header class="chess-hero">
-        <div><div class="chess-kicker">Single-player strategy · Chess Nebula</div><h1>Chess Planet</h1><p>Take the White pieces and challenge the planet’s chess engine.</p></div>
+        <div><div class="chess-kicker">Strategy among the stars</div><h1>Chess Planet</h1><p>Play Orion or invite a friend. Learn one move at a time.</p></div>
         <div class="chess-planet-mark" aria-hidden="true"></div>
     </header>
 
@@ -117,17 +257,32 @@
         <section class="chess-panel board-panel" aria-label="Chess game board">
             <div class="board-heading"><h2 id="boardTitle">White to move</h2><span id="turnPill" class="turn-pill">YOUR TURN</span></div>
             <div class="board-area"><div id="chessBoard" class="chess-board" role="grid" aria-label="Chess board"></div></div>
-            <div class="board-foot"><span>♙ You · White</span><span>Black · Computer ♟</span></div>
+            <div class="board-foot"><span id="whiteLabel">♙ White · You</span><span id="blackLabel">Black · Orion ♟</span></div>
         </section>
 
         <aside class="side-column">
             <section class="chess-panel side-panel">
-                <h2>Computer opponent</h2>
+                <h2>Choose your game</h2>
+                <div class="mode-switch" role="group" aria-label="Game mode">
+                    <button id="computerMode" class="chess-button" type="button" aria-pressed="true">Play Orion</button>
+                    <button id="liveMode" class="chess-button" type="button" aria-pressed="false">Play a friend</button>
+                </div>
+                <div id="computerControls">
                 <div class="opponent"><div class="opponent-piece" aria-hidden="true">♞</div><div class="opponent-info"><strong>Orion</strong><span>Chess Planet navigator</span></div></div>
                 <div class="chess-kicker">Strength</div>
                 <div class="difficulty-switch" role="group" aria-label="Computer strength">
                     <button type="button" class="difficulty-button" data-difficulty="casual" aria-pressed="true">Casual</button>
                     <button type="button" class="difficulty-button" data-difficulty="focused" aria-pressed="false">Focused</button>
+                </div>
+                </div>
+                <div id="liveControls" class="live-controls" hidden>
+                    <p class="coach-copy">Create a game and share its private link with one friend. Games expire after seven days of inactivity.</p>
+                    <button id="createGame" class="chess-button primary" type="button">Create live game</button>
+                    <label for="inviteLink">Invite link</label>
+                    <input id="inviteLink" type="text" readonly placeholder="Create a game to get a link">
+                    <button id="copyLink" class="chess-button secondary" type="button" disabled>Copy invite link</button>
+                    <button id="joinGame" class="chess-button primary" type="button" hidden>Join invited game</button>
+                    <p id="liveStatus" class="coach-copy" role="status" aria-live="polite"></p>
                 </div>
                 <p id="gameStatus" class="game-status" role="status" aria-live="polite">Your move. Select a piece, then a highlighted square.</p>
                 <div class="chess-actions">
@@ -135,9 +290,32 @@
                     <button id="newGameButton" class="chess-button primary" type="button">New game</button>
                 </div>
                 <div class="captured-block" aria-label="Captured pieces">
-                    <div class="captured-row"><span>You captured</span><span id="capturedByWhite" class="captured-pieces"></span></div>
-                    <div class="captured-row"><span>Orion captured</span><span id="capturedByBlack" class="captured-pieces"></span></div>
+                    <div class="captured-row"><span>White captured</span><span id="capturedByWhite" class="captured-pieces"></span></div>
+                    <div class="captured-row"><span>Black captured</span><span id="capturedByBlack" class="captured-pieces"></span></div>
                 </div>
+            </section>
+            <section class="chess-panel side-panel">
+                <h2>Chess coach</h2>
+                <button id="coachToggle" class="chess-button" type="button" aria-pressed="false">Turn learning mode on</button>
+                <p id="coachText" class="coach-copy" aria-live="polite">Turn on learning mode for piece lessons and move tips.</p>
+                <div id="coachActions" class="coach-actions" hidden>
+                    <button id="suggestMove" class="chess-button" type="button">Suggest a move</button>
+                    <button id="playSuggestion" class="chess-button primary" type="button" disabled>Play suggestion</button>
+                </div>
+                <p id="suggestionText" class="coach-copy" role="status" aria-live="polite" hidden></p>
+                <details class="coach-copy">
+                    <summary>How to play: rules and pieces</summary>
+                    <p>Each player starts with 16 pieces. White moves first, then players alternate. Select one of your pieces and a highlighted square. You may capture an enemy piece by moving onto its square, but you cannot capture your own pieces or move through pieces (except with a knight). Files are labeled a–h and ranks 1–8.</p>
+                    <ul class="rules-list">
+                        <li><strong>Pawn:</strong> Moves one empty square forward, or two empty squares on its first move. It captures one square diagonally forward, not straight ahead. When an enemy pawn moves two squares past your pawn, you may capture it <em>en passant</em> as if it moved only one square; this must be your very next move. On reaching the far rank, choose a queen, rook, bishop, or knight as its promotion.</li>
+                        <li><strong>Knight:</strong> Jumps in an L: two squares horizontally and one vertically, or two vertically and one horizontally. It can jump over other pieces.</li>
+                        <li><strong>Bishop:</strong> Moves any number of clear squares diagonally.</li>
+                        <li><strong>Rook:</strong> Moves any number of clear squares horizontally or vertically.</li>
+                        <li><strong>Queen:</strong> Moves any number of clear squares horizontally, vertically, or diagonally.</li>
+                        <li><strong>King:</strong> Moves one square in any direction, but never into check. To castle, move the king two squares toward a rook; the rook moves beside it. Neither piece may have moved, the squares between them must be empty, and the king cannot be in check, pass through check, or end in check.</li>
+                    </ul>
+                    <p><strong>Winning and draws:</strong> Check means your king is attacked; your next move must remove the threat. Checkmate ends the game when the king is in check and no legal move escapes it. Stalemate is a draw when the player to move has no legal move but is not in check. A draw can also occur by repetition, the fifty-move rule, or insufficient material.</p>
+                </details>
             </section>
             <section class="chess-panel side-panel">
                 <h2>Move record</h2>
@@ -152,6 +330,8 @@
 </div>
 {% endblock %}
 
+{% block account_navigation %}{% endblock %}
+
 {% block extra_scripts %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
@@ -159,7 +339,7 @@
     'use strict';
     const SAVE_KEY = 'chess_planet_single_v1';
     const pieceGlyphs = {
-        wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙',
+        wk: '♚', wq: '♛', wr: '♜', wb: '♝', wn: '♞', wp: '♟',
         bk: '♚', bq: '♛', br: '♜', bb: '♝', bn: '♞', bp: '♟'
     };
     const pieceValues = { p: 100, n: 320, b: 335, r: 500, q: 900, k: 20000 };
@@ -169,6 +349,25 @@
     let computerThinking = false;
     let difficulty = 'casual';
     let pendingPromotion = null;
+    let mode = 'computer';
+    let liveId = new URLSearchParams(location.search).get('game');
+    let liveColor = null;
+    let liveJoined = false;
+    let liveBusy = false;
+    let coach = false;
+    let suggestion = null;
+    let suggestionThinking = false;
+    let suggestionVersion = 0;
+    let pollTimer = null;
+    const csrfToken = {{ csrf_token|tojson }};
+    const lessons = {
+        p: 'Pawns move forward one square (or two on their first move) and capture diagonally. They can promote on the far rank.',
+        n: 'Knights jump in an L shape: two squares in one direction and one sideways. They can jump over pieces.',
+        b: 'Bishops move diagonally any number of clear squares.',
+        r: 'Rooks move horizontally or vertically any number of clear squares.',
+        q: 'The queen moves horizontally, vertically, or diagonally any number of clear squares.',
+        k: 'The king moves one square in any direction, but never into check. Castling can also protect your king.'
+    };
     const board = document.getElementById('chessBoard');
     const $ = (id) => document.getElementById(id);
 
@@ -194,15 +393,14 @@
     }
 
     function renderBoard() {
-        const boardState = game.board();
         const lastMove = game.history({ verbose: true }).slice(-1)[0];
         board.innerHTML = '';
         for (let row = 0; row < 8; row += 1) {
-            const rank = 8 - row;
+            const rank = liveColor === 'b' && mode === 'live' ? row + 1 : 8 - row;
             for (let fileIndex = 0; fileIndex < 8; fileIndex += 1) {
-                const file = 'abcdefgh'[fileIndex];
+                const file = (liveColor === 'b' && mode === 'live' ? 'hgfedcba' : 'abcdefgh')[fileIndex];
                 const squareName = `${file}${rank}`;
-                const piece = boardState[row][fileIndex];
+                const piece = game.get(squareName);
                 const square = document.createElement('button');
                 square.type = 'button';
                 square.className = `square ${(row + fileIndex) % 2 === 0 ? 'light' : 'dark'}`;
@@ -210,10 +408,13 @@
                 square.setAttribute('role', 'gridcell');
                 const targetMove = legalMoves.find((move) => move.to === squareName);
                 const pieceDescription = piece ? `${piece.color === 'w' ? 'White' : 'Black'} ${piece.type === 'n' ? 'knight' : ({ p: 'pawn', r: 'rook', b: 'bishop', q: 'queen', k: 'king' })[piece.type]}` : 'empty';
-                const turnHint = piece?.color === 'w' && game.turn() === 'w' && !computerThinking ? ', your piece' : '';
+                const turnHint = piece?.color === playerColor() && game.turn() === playerColor() && !computerThinking ? ', your piece' : '';
                 const targetHint = targetMove ? ', legal destination' : '';
-                square.setAttribute('aria-label', `${squareName}, ${pieceDescription}${turnHint}${targetHint}`);
+                const coachHint = suggestion?.from === squareName ? ', suggested piece' : suggestion?.to === squareName ? ', suggested destination' : '';
+                square.setAttribute('aria-label', `${squareName}, ${pieceDescription}${turnHint}${targetHint}${coachHint}`);
                 if (selectedSquare === squareName) square.classList.add('selected');
+                if (suggestion?.from === squareName) square.classList.add('hint-from');
+                if (suggestion?.to === squareName) square.classList.add('hint-to');
                 if (lastMove && (lastMove.from === squareName || lastMove.to === squareName)) square.classList.add('last-move');
                 if (targetMove) {
                     square.classList.add('legal');
@@ -222,7 +423,7 @@
                 if (piece && piece.type === 'k' && piece.color === game.turn() && game.in_check()) square.classList.add('in-check');
                 if (piece) {
                     const glyph = document.createElement('span');
-                    glyph.className = 'piece-glyph';
+                    glyph.className = `piece-glyph ${piece.color === 'w' ? 'white' : 'black'}`;
                     glyph.textContent = pieceGlyphs[`${piece.color}${piece.type}`];
                     square.append(glyph);
                 }
@@ -271,7 +472,7 @@
         const pill = $('turnPill');
         const status = $('gameStatus');
         if (game.in_checkmate()) {
-            const winner = game.turn() === 'w' ? 'Orion wins by checkmate.' : 'You win by checkmate!';
+            const winner = `${game.turn() === 'w' ? 'Black' : 'White'} wins by checkmate!`;
             status.textContent = winner;
             pill.textContent = 'CHECKMATE';
             $('boardTitle').textContent = 'Game over';
@@ -279,6 +480,16 @@
             status.textContent = game.in_stalemate() ? 'Stalemate. The game is a draw.' : 'Draw. Start a new game to play again.';
             pill.textContent = 'DRAW';
             $('boardTitle').textContent = 'Game drawn';
+        } else if (mode === 'live' && (!liveColor || !liveJoined)) {
+            status.textContent = liveColor ? 'Waiting for your friend to join.' : 'Create or join a live game to play.';
+            pill.textContent = 'LIVE GAME';
+            $('boardTitle').textContent = 'Waiting for players';
+        } else if (mode === 'live') {
+            const myTurn = game.turn() === liveColor;
+            const side = game.turn() === 'w' ? 'White' : 'Black';
+            status.textContent = game.in_check() ? `${side} is in check. ${myTurn ? 'Find a safe move.' : 'Waiting for your friend.'}` : myTurn ? 'Your move. Select a piece, then a highlighted square.' : 'Waiting for your friend to move.';
+            pill.textContent = myTurn ? 'YOUR TURN' : 'FRIEND’S TURN';
+            $('boardTitle').textContent = `${side} to move`;
         } else if (computerThinking) {
             status.textContent = 'Orion is considering a move…';
             pill.textContent = 'ORION THINKING';
@@ -296,12 +507,15 @@
             pill.textContent = 'ORION';
             $('boardTitle').textContent = 'Black to move';
         }
+        $('undoButton').hidden = mode === 'live';
+        $('newGameButton').hidden = mode === 'live';
         $('undoButton').disabled = computerThinking || game.history().length === 0;
         $('newGameButton').disabled = computerThinking;
         document.querySelectorAll('.difficulty-button').forEach((button) => {
             button.disabled = computerThinking || game.history().length > 0;
             button.setAttribute('aria-pressed', String(button.dataset.difficulty === difficulty));
         });
+        updateCoachControls();
     }
 
     function render() {
@@ -331,12 +545,45 @@
         const choices = legalMoves.filter((move) => move.to === to);
         if (!choices.length) return false;
         if (choices.some((move) => move.promotion)) {
+            clearSuggestion();
             pendingPromotion = { from, to };
+            renderBoard();
             showPromotionChoices();
+            renderStatus();
             return true;
         }
-        finishPlayerMove(game.move({ from, to }));
+        submitMove(from, to);
         return true;
+    }
+
+    function playerColor() {
+        return mode === 'live' ? liveColor : 'w';
+    }
+
+    async function submitMove(from, to, promotion) {
+        clearSuggestion();
+        if (mode === 'computer') {
+            finishPlayerMove(game.move({ from, to, promotion }));
+            return;
+        }
+        pendingPromotion = null;
+        $('promotionShade').hidden = true;
+        liveBusy = true;
+        renderBoard();
+        renderStatus();
+        try {
+            const state = await liveRequest(liveId, { action: 'move', move: from + to + (promotion || '') });
+            if (mode !== 'live' || state.id !== liveId) return;
+            applyLiveState(state);
+            $('liveStatus').textContent = 'Move sent.';
+        } catch (error) {
+            liveBusy = false;
+            await refreshLive();
+            $('liveStatus').textContent = error.message;
+        } finally {
+            liveBusy = false;
+            renderStatus();
+        }
     }
 
     function showPromotionChoices() {
@@ -345,12 +592,11 @@
         ['q', 'r', 'b', 'n'].forEach((type) => {
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = 'promotion-choice';
+            button.className = `promotion-choice ${playerColor() === 'b' ? 'black' : 'white'}`;
             button.setAttribute('aria-label', `Promote to ${({ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' })[type]}`);
-            button.textContent = pieceGlyphs[`w${type}`];
+            button.textContent = pieceGlyphs[`${playerColor()}${type}`];
             button.addEventListener('click', () => {
-                const move = game.move({ ...pendingPromotion, promotion: type });
-                finishPlayerMove(move);
+                submitMove(pendingPromotion.from, pendingPromotion.to, type);
             });
             options.append(button);
         });
@@ -359,12 +605,13 @@
     }
 
     function onSquareClick(squareName) {
-        if (computerThinking || game.game_over() || game.turn() !== 'w') return;
+        if (computerThinking || liveBusy || pendingPromotion || game.game_over() || game.turn() !== playerColor() || (mode === 'live' && !liveJoined)) return;
         const piece = game.get(squareName);
         if (selectedSquare && tryMove(selectedSquare, squareName)) return;
-        if (piece && piece.color === 'w') {
+        if (piece && piece.color === playerColor()) {
             selectedSquare = squareName;
             legalMoves = game.moves({ square: squareName, verbose: true });
+            if (coach) $('coachText').textContent = `${lessons[piece.type]} Highlighted squares are legal moves. ${legalMoves.length ? 'Look for a safe square and consider what your opponent can do next.' : 'This piece has no legal moves right now.'}`;
         } else {
             selectedSquare = null;
             legalMoves = [];
@@ -412,6 +659,76 @@
         return best;
     }
 
+    function canUseCoach() {
+        return coach && !suggestionThinking && !computerThinking && !pendingPromotion && !liveBusy &&
+            !game.game_over() && game.turn() === playerColor() && (mode !== 'live' || liveJoined);
+    }
+
+    function updateCoachControls() {
+        $('coachActions').hidden = !coach;
+        $('suggestionText').hidden = !coach;
+        $('suggestMove').disabled = !canUseCoach();
+        $('playSuggestion').disabled = !canUseCoach() || !suggestion;
+    }
+
+    function clearSuggestion() {
+        suggestionVersion += 1;
+        suggestion = null;
+        suggestionThinking = false;
+        $('suggestionText').textContent = coach ? 'Ask for a suggestion on your turn. The coach looks one reply ahead, so its choice is not always the best move.' : '';
+        updateCoachControls();
+    }
+
+    function suggestNextMove() {
+        if (!canUseCoach()) return;
+        clearSuggestion();
+        suggestionThinking = true;
+        const version = suggestionVersion;
+        const fen = game.fen();
+        const gameMode = mode;
+        const gameId = liveId;
+        const color = playerColor();
+        $('suggestionText').textContent = 'The coach is considering your moves…';
+        updateCoachControls();
+        window.setTimeout(() => {
+            if (version !== suggestionVersion || !coach || mode !== gameMode || liveId !== gameId || playerColor() !== color || game.fen() !== fen) return;
+            const position = new Chess(fen);
+            const candidates = position.moves({ verbose: true });
+            let bestScore = color === 'w' ? -Infinity : Infinity;
+            let bestMove = null;
+            let bestCentrality = -Infinity;
+            for (const move of candidates) {
+                position.move(move);
+                const score = search(position, 1, -Infinity, Infinity);
+                position.undo();
+                const centrality = 7 - Math.abs('abcdefgh'.indexOf(move.to[0]) - 3.5) - Math.abs(Number(move.to[1]) - 4.5);
+                if (!bestMove || (color === 'w' ? score > bestScore : score < bestScore) ||
+                    (score === bestScore && centrality > bestCentrality)) {
+                    bestScore = score;
+                    bestMove = move;
+                    bestCentrality = centrality;
+                }
+            }
+            suggestionThinking = false;
+            suggestion = bestMove;
+            if (suggestion) {
+                const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+                const detail = suggestion.san.includes('#') ? ' This move gives checkmate.' :
+                    suggestion.san.includes('+') ? ' This move gives check.' :
+                    suggestion.captured ? ` This move captures a ${names[suggestion.captured]}.` :
+                    suggestion.flags.includes('k') || suggestion.flags.includes('q') ? ' This move castles.' : '';
+                const promotion = suggestion.promotion ? ` and promote to a ${names[suggestion.promotion]}` : '';
+                $('suggestionText').textContent = `Suggested: move your ${names[suggestion.piece]} from ${suggestion.from} to ${suggestion.to}${promotion} (${suggestion.san}).${detail} The coach looks one reply ahead; its choice is not guaranteed to be best.`;
+                selectedSquare = null;
+                legalMoves = [];
+                renderBoard();
+            } else {
+                $('suggestionText').textContent = 'No legal move is available.';
+            }
+            updateCoachControls();
+        }, 30);
+    }
+
     function makeComputerMove() {
         if (game.game_over() || game.turn() !== 'b') {
             computerThinking = false;
@@ -445,6 +762,7 @@
     }
 
     function startNewGame() {
+        clearSuggestion();
         game.reset();
         selectedSquare = null;
         legalMoves = [];
@@ -455,8 +773,151 @@
         render();
     }
 
+    async function liveRequest(id, fields) {
+        const options = fields ? { method: 'POST', body: new URLSearchParams({ ...fields, csrf_token: csrfToken }) } : {};
+        const response = await fetch(id ? `/api/chess/games/${encodeURIComponent(id)}` : '/api/chess/games', options);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Live chess request failed. Please try again.');
+        return data;
+    }
+
+    function applyLiveState(state) {
+        const history = game.history({ verbose: true }).map((move) => move.from + move.to + (move.promotion || ''));
+        if (liveColor && state.id === liveId && state.moves.length < history.length) return;
+        const previous = history.join(',');
+        const colorChanged = liveColor !== state.color;
+        const gameChanged = liveId !== state.id;
+        liveId = state.id;
+        liveColor = state.color;
+        const changed = gameChanged || previous !== state.moves.join(',') || liveJoined !== state.joined;
+        liveJoined = state.joined;
+        if (changed) {
+            clearSuggestion();
+            const updated = new Chess();
+            for (const move of state.moves) {
+                if (!updated.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: move.slice(4) || undefined })) throw new Error('Could not load the live game.');
+            }
+            game = updated;
+            selectedSquare = null;
+            legalMoves = [];
+        }
+        const url = new URL(location.href);
+        url.searchParams.set('game', liveId);
+        $('inviteLink').value = url.href;
+        $('copyLink').disabled = false;
+        $('joinGame').hidden = true;
+        $('whiteLabel').textContent = `♙ White · ${liveColor === 'w' ? 'You' : 'Friend'}`;
+        $('blackLabel').textContent = `Black · ${liveColor === 'b' ? 'You' : 'Friend'} ♟`;
+        if (changed || colorChanged) render();
+    }
+
+    async function refreshLive() {
+        if (mode !== 'live' || !liveId || !liveColor || liveBusy) return;
+        try {
+            const state = await liveRequest(liveId);
+            if (mode !== 'live' || state.id !== liveId) return;
+            applyLiveState(state);
+            $('liveStatus').textContent = state.joined ? 'Connected to your game.' : 'Share the link and wait for your friend.';
+        } catch (error) {
+            $('liveStatus').textContent = `${error.message} Retrying…`;
+        }
+    }
+
+    function setMode(next) {
+        if (computerThinking) return;
+        clearSuggestion();
+        mode = next;
+        clearInterval(pollTimer);
+        selectedSquare = null;
+        legalMoves = [];
+        pendingPromotion = null;
+        $('promotionShade').hidden = true;
+        $('computerMode').setAttribute('aria-pressed', String(mode === 'computer'));
+        $('liveMode').setAttribute('aria-pressed', String(mode === 'live'));
+        $('computerControls').hidden = mode !== 'computer';
+        $('liveControls').hidden = mode !== 'live';
+        if (mode === 'computer') {
+            liveColor = null;
+            liveJoined = false;
+            game = new Chess();
+            restoreGame();
+            $('whiteLabel').textContent = '♙ White · You';
+            $('blackLabel').textContent = 'Black · Orion ♟';
+            if (game.turn() === 'b' && !game.game_over()) {
+                computerThinking = true;
+                window.setTimeout(makeComputerMove, 180);
+            }
+        } else {
+            game = new Chess();
+            liveColor = null;
+            liveJoined = false;
+            $('joinGame').hidden = !liveId;
+            $('liveStatus').textContent = liveId ? 'Join this invitation to play, or create a new game.' : '';
+            pollTimer = window.setInterval(refreshLive, 2000);
+        }
+        render();
+    }
+
+    $('computerMode').addEventListener('click', () => setMode('computer'));
+    $('liveMode').addEventListener('click', () => setMode('live'));
+    $('createGame').addEventListener('click', async () => {
+        clearSuggestion();
+        $('createGame').disabled = true;
+        liveBusy = true;
+        renderStatus();
+        try {
+            const state = await liveRequest(null, {});
+            if (mode !== 'live') return;
+            applyLiveState(state);
+            $('liveStatus').textContent = 'Share the link and wait for your friend.';
+        } catch (error) {
+            $('liveStatus').textContent = error.message;
+        } finally {
+            $('createGame').disabled = false;
+            liveBusy = false;
+            renderStatus();
+        }
+    });
+    $('joinGame').addEventListener('click', async () => {
+        $('joinGame').disabled = true;
+        try {
+            const state = await liveRequest(liveId, { action: 'join' });
+            if (mode !== 'live') return;
+            applyLiveState(state);
+            $('liveStatus').textContent = 'Connected to your game.';
+        } catch (error) {
+            $('liveStatus').textContent = error.message;
+        } finally {
+            $('joinGame').disabled = false;
+        }
+    });
+    $('copyLink').addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText($('inviteLink').value);
+            $('liveStatus').textContent = 'Invite link copied.';
+        } catch (_) {
+            $('inviteLink').select();
+            $('liveStatus').textContent = 'Select and copy the invite link above.';
+        }
+    });
+    $('coachToggle').addEventListener('click', () => {
+        coach = !coach;
+        clearSuggestion();
+        $('coachToggle').setAttribute('aria-pressed', String(coach));
+        $('coachToggle').textContent = coach ? 'Turn learning mode off' : 'Turn learning mode on';
+        $('coachText').textContent = coach ? 'Select one of your pieces to learn how it moves. White moves first; protect your king and try to control the center.' : 'Turn on learning mode for piece lessons and move tips.';
+        renderBoard();
+    });
+    $('suggestMove').addEventListener('click', suggestNextMove);
+    $('playSuggestion').addEventListener('click', () => {
+        if (!canUseCoach() || !suggestion) return;
+        const { from, to, promotion } = suggestion;
+        submitMove(from, to, promotion);
+    });
+
     function undoTurn() {
         if (computerThinking || game.history().length === 0) return;
+        clearSuggestion();
         if (game.turn() === 'w') game.undo();
         if (game.turn() === 'b') game.undo();
         selectedSquare = null;
@@ -475,8 +936,12 @@
     $('newGameButton').addEventListener('click', startNewGame);
 
     restoreGame();
-    render();
-    if (game.turn() === 'b' && !game.game_over()) {
+    if (liveId) {
+        setMode('live');
+    } else {
+        render();
+    }
+    if (!liveId && game.turn() === 'b' && !game.game_over()) {
         computerThinking = true;
         renderStatus();
         window.setTimeout(makeComputerMove, 180);

@@ -3,6 +3,7 @@
 {% block title %}The 3D Quest Map - Mrs. McAllister's Learning Center{% endblock %}
 
 {% block extra_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/space_radio.css') }}">
     <style>
         body {
             display: block;
@@ -82,7 +83,8 @@
             grid-area: actions;
             justify-self: center;
             display: flex;
-            flex-wrap: nowrap;
+            flex-wrap: wrap;
+            justify-content: center;
             align-items: center;
             gap: 8px;
             width: fit-content;
@@ -561,7 +563,7 @@
                 border-radius: 18px;
             }
             .flight-actions > .home-btn { width: 100%; min-height: 42px; padding: 8px; font-size: .72rem; }
-            #flight-actions #ship-custom { grid-column: 1 / -1; }
+            #flight-actions #ship-custom { grid-column: auto; }
             .flight-console-dock { display: none; }
             .flight-guide { right: 10px; bottom: 238px; width: min(270px, calc(100vw - 20px)); }
             .flight-guide p { margin: 5px 0; }
@@ -609,6 +611,7 @@
             </a>
             <button type="button" id="open-planet-directory" class="home-btn">🪐 Find a planet</button>
             <button type="button" id="scan-nearby-planets" class="home-btn">📡 Scan nearby</button>
+            <button type="button" id="open-space-radio" class="home-btn">🚀 Ship radio</button>
         </nav>
 
         <div class="hud-element text-center hud-brand">
@@ -703,6 +706,8 @@
     </div>
 </div>
 
+{% include "_space_radio.html" %}
+
 <div id="junk-quiz-modal" class="junk-quiz-modal text-slate-100">
     <div class="flex items-start justify-between gap-3">
         <div>
@@ -725,6 +730,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="{{ url_for('static', filename='js/space/ship_customizer.js') }}"></script>
     <script src="{{ url_for('static', filename='js/space/volcanic_planet.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/space/flight_physics.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/space/space_visuals.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/space/comet.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/space/space_traffic.js') }}"></script>
     <script>
         // Data configuration: Curriculum planets orbiting in space.
         const allPlanetsData = [
@@ -883,7 +892,7 @@
         }
 
         // Three.js and Flight Engine
-        let scene, camera, renderer, raycaster, mouse, planetField, asteroidBelt;
+        let scene, camera, renderer, raycaster, mouse, planetField, asteroidBelt, comet, traffic;
         let ship, shipModel, shipExhaust;
         let planets = [];
         let spaceJunk = [];
@@ -948,14 +957,9 @@
         
         let shipVelocity = new THREE.Vector3();
         let shipRotationY = 0;
-        const forwardAxis = new THREE.Vector3(0, 0, -1);
-        const backwardAxis = new THREE.Vector3(0, 0, 1);
-        const upAxis = new THREE.Vector3(0, 1, 0);
-        const maxSpeed = 0.6;
-        const acceleration = 0.018;
-        const drag = 0.98;
-        const coastDrag = 0.94;
-        const rotationSpeed = 0.05;
+        const flightPhysics = createSpaceFlight(THREE);
+        const spaceVisuals = createSpaceVisuals(THREE);
+        const { maxSpeed, rotationSpeed } = flightPhysics;
         const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
         const minimumFrameInterval = 1000 / 60;
         let lastFrameTime = 0;
@@ -1333,41 +1337,14 @@
             shipExhaust.visible = false;
         }
 
-        function createShipExhaust() {
-            const exhaust = new THREE.Group();
-            const outer = new THREE.Mesh(
-                new THREE.ConeGeometry(0.3, 1.25, 12),
-                new THREE.MeshBasicMaterial({ color: 0xff6b1a })
-            );
-            outer.rotation.x = Math.PI / 2;
-            outer.position.z = 0.625;
-            const core = new THREE.Mesh(
-                new THREE.ConeGeometry(0.16, 0.9, 12),
-                new THREE.MeshBasicMaterial({ color: 0xffe26b })
-            );
-            core.rotation.x = Math.PI / 2;
-            core.position.z = 0.45;
-            exhaust.add(outer, core);
-            exhaust.visible = false;
-            return exhaust;
-        }
-
-        function updateShipExhaust(exhaust, modelScale, accelerating, now, reducedMotion) {
-            exhaust.visible = accelerating;
-            if (!accelerating) return;
-            const flicker = reducedMotion ? 1 : 0.9 + 0.1 * Math.sin(now * 0.025);
-            exhaust.position.z = 0.8 * modelScale;
-            exhaust.scale.set(modelScale, modelScale, modelScale * flicker);
-        }
-
         function advanceDisplacedAsteroid(asteroid, frameScale) {
             asteroid.position.addScaledVector(asteroid.velocity, frameScale);
             asteroid.velocity.multiplyScalar(Math.pow(0.985, frameScale));
         }
 
-        function disruptAsteroid(asteroid, start, end, velocity, shipRadius) {
-            if (velocity.lengthSq() < 0.0004) {
-                asteroid.contact = false;
+        function disruptAsteroid(asteroid, start, end, velocity, shipRadius, actor = 'player', minimumSpeed = 0.02) {
+            if (velocity.lengthSq() < minimumSpeed * minimumSpeed) {
+                asteroid.contacts.delete(actor);
                 return;
             }
             collisionPath.subVectors(end, start);
@@ -1377,15 +1354,21 @@
             collisionNormal.copy(collisionOffset).addScaledVector(collisionPath, -fraction);
             const radius = shipRadius + 0.24 * asteroid.scale;
             if (collisionNormal.lengthSq() > radius * radius) {
-                asteroid.contact = false;
+                asteroid.contacts.delete(actor);
                 return;
             }
-            if (asteroid.contact) return;
-            asteroid.contact = true;
+            if (asteroid.contacts.has(actor)) return;
+            asteroid.contacts.add(actor);
             asteroid.displaced = true;
             if (collisionNormal.lengthSq() < 0.000001) collisionNormal.copy(velocity);
             collisionNormal.normalize();
             asteroid.velocity.addScaledVector(velocity, 1.5).addScaledVector(collisionNormal, 0.08);
+        }
+
+        function disruptAsteroidsForTraffic(index, start, end, velocity) {
+            beltAsteroids.forEach((asteroid) => disruptAsteroid(asteroid, start, end, velocity, 1.1, index, 0.002));
+            planets.forEach((planet) => planet.asteroidMeshes.forEach((asteroid) =>
+                disruptAsteroid(asteroid, start, end, velocity, 1.1, index, 0.002)));
         }
 
         function updatePlanetAsteroids(planet, planetX, planetZ, frameScale) {
@@ -1535,21 +1518,9 @@
             const sunGeo = new THREE.SphereGeometry(3.5, 32, 24);
             const sunMat = new THREE.MeshBasicMaterial({ color: 0xffc45c, wireframe: false });
             const sunMesh = new THREE.Mesh(sunGeo, sunMat);
-            const glowCanvas = document.createElement('canvas');
-            glowCanvas.width = glowCanvas.height = 128;
-            const glowContext = glowCanvas.getContext('2d');
-            const glowGradient = glowContext.createRadialGradient(64, 64, 8, 64, 64, 64);
-            glowGradient.addColorStop(0, 'rgba(255, 215, 130, .65)');
-            glowGradient.addColorStop(.45, 'rgba(255, 170, 72, .24)');
-            glowGradient.addColorStop(1, 'rgba(255, 170, 72, 0)');
-            glowContext.fillStyle = glowGradient;
-            glowContext.fillRect(0, 0, 128, 128);
-            const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-                map: new THREE.CanvasTexture(glowCanvas), transparent: true, depthWrite: false
-            }));
-            sunGlow.scale.set(12, 12, 1);
-            sunMesh.add(sunGlow);
+            sunMesh.add(spaceVisuals.sunGlow());
             scene.add(sunMesh);
+            comet = SpaceComet.create(THREE, scene);
 
             // 5. Starfield background
             const starsGeo = new THREE.BufferGeometry();
@@ -1571,31 +1542,7 @@
                 metalness: 0.02
             });
             const regularPlanets = planetsData.filter((data) => !data.blackHole && !data.isSun && !data.volcanic);
-            // A seamless procedural surface keeps the planets textured without external image requests.
-            const surfaceCanvas = document.createElement('canvas');
-            surfaceCanvas.width = 512;
-            surfaceCanvas.height = 256;
-            const surfaceContext = surfaceCanvas.getContext('2d');
-            const surface = surfaceContext.createImageData(surfaceCanvas.width, surfaceCanvas.height);
-            for (let y = 0; y < surfaceCanvas.height; y += 1) {
-                const latitude = (y / (surfaceCanvas.height - 1) - 0.5) * Math.PI;
-                for (let x = 0; x < surfaceCanvas.width; x += 1) {
-                    const longitude = x / surfaceCanvas.width * Math.PI * 2;
-                    const terrain = Math.sin(longitude * 3 + Math.sin(latitude * 5)) * Math.cos(latitude * 4)
-                        + 0.45 * Math.sin(longitude * 7 - latitude * 8)
-                        + 0.2 * Math.cos(longitude * 15 + latitude * 13);
-                    const ice = Math.max(0, (Math.abs(latitude) - 1.15) * 1.6);
-                    const shade = Math.min(255, 115 + Math.max(0, terrain) * 55 + ice * 75);
-                    const offset = (y * surfaceCanvas.width + x) * 4;
-                    surface.data[offset] = shade;
-                    surface.data[offset + 1] = Math.min(255, shade * 1.05);
-                    surface.data[offset + 2] = Math.min(255, shade * 1.12);
-                    surface.data[offset + 3] = 255;
-                }
-            }
-            surfaceContext.putImageData(surface, 0, 0);
-            const surfaceTexture = new THREE.CanvasTexture(surfaceCanvas);
-            surfaceTexture.encoding = THREE.sRGBEncoding;
+            const surfaceTexture = spaceVisuals.planetTexture();
             const planetGeometry = new THREE.SphereGeometry(1, 32, 24);
             const planetMaterial = new THREE.MeshStandardMaterial({
                 color: 0xffffff,
@@ -1619,7 +1566,7 @@
                     scale: 0.45 + Math.random() * 1.1,
                     rotationX: Math.random() * Math.PI, rotationY: Math.random() * Math.PI, rotationZ: Math.random() * Math.PI,
                     position: new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius),
-                    velocity: new THREE.Vector3(), displaced: false, contact: false
+                    velocity: new THREE.Vector3(), displaced: false, contacts: new Set()
                 };
                 asteroid.position.y = asteroid.yOffset;
                 beltAsteroids.push(asteroid);
@@ -1666,14 +1613,7 @@
                 } else if (data.volcanic) {
                     planetMesh = VolcanicPlanet.create(data.size);
                 } else if (data.blackHole) {
-                    const planetGeo = new THREE.SphereGeometry(data.size, 28, 20);
-                    const planetMat = new THREE.MeshStandardMaterial({
-                        color: 0x010208,
-                        flatShading: true,
-                        roughness: 1,
-                        metalness: 0
-                    });
-                    planetMesh = new THREE.Mesh(planetGeo, planetMat);
+                    planetMesh = spaceVisuals.portal(data.size, "{{ url_for('static', filename='img/black_hole_portal.svg') }}");
                 } else {
                     instanceIndex = regularPlanetIndex;
                     planetField.setColorAt(instanceIndex, new THREE.Color(data.color));
@@ -1681,32 +1621,6 @@
                     regularPlanetIndex += 1;
                 }
 
-                if (data.blackHole) {
-                    // Rasterize the SVG before uploading it to WebGL, preserving its transparent edges.
-                    new THREE.ImageLoader().load("{{ url_for('static', filename='img/black_hole_portal.svg') }}", (image) => {
-                        const canvas = document.createElement('canvas');
-                        canvas.width = canvas.height = 512;
-                        const context = canvas.getContext('2d');
-                        if (!context) {
-                            console.error('Unable to render the black hole portal texture.');
-                            return;
-                        }
-                        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                        const portalTexture = new THREE.CanvasTexture(canvas);
-                        portalTexture.encoding = THREE.sRGBEncoding;
-                        const portalHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-                            map: portalTexture,
-                            transparent: true,
-                            depthWrite: false,
-                            opacity: 0.96
-                        }));
-                        portalHalo.scale.set(data.size * 4.7, data.size * 4.7, 1);
-                        planetMesh.add(portalHalo);
-                    }, undefined, (error) => console.error('Unable to load the black hole portal texture.', error));
-                    const portalGlow = new THREE.PointLight(0x60a5fa, 1.35, 12);
-                    planetMesh.add(portalGlow);
-                }
-                
                 // Starting angles distributed
                 const startingAngle = data.startAngle ?? ((data.orbitSlot ?? index) * Math.PI * 2) / originalOrbitCount;
                 planetPosition.set(
@@ -1759,7 +1673,7 @@
                             position: new THREE.Vector3(),
                             velocity: new THREE.Vector3(),
                             displaced: false,
-                            contact: false
+                            contacts: new Set()
                         });
                     }
                 }
@@ -1834,10 +1748,16 @@
             shipModel = new THREE.Group();
             ship.add(shipModel);
             initShipCustomizer(shipModel, renderer.domElement);
-            shipExhaust = createShipExhaust();
+            shipExhaust = spaceVisuals.exhaust();
             ship.add(shipExhaust);
 
             ship.position.set(0, 0, 14); // Start just outside the Sun's landing range
+            traffic = createSpaceTraffic(THREE, scene, ship, document.getElementById('space-radio'), () => {
+                clearTouchFlight();
+                keys = {};
+                shipVelocity.set(0, 0, 0);
+            });
+            document.getElementById('open-space-radio').addEventListener('click', () => traffic.open());
             scene.add(ship);
 
             // Setup camera starting point behind ship
@@ -1847,7 +1767,7 @@
             window.addEventListener('keydown', handleFlightArrowKey, true);
             window.addEventListener('keydown', (e) => {
                 if (flightArrowKeys.has(e.key)) return;
-                if (document.getElementById('planet-directory').open ||
+                if (document.querySelector('dialog[open]') ||
                     (e.target instanceof Element && e.target.closest('input, textarea, select, button, a, [contenteditable="true"]'))) return;
                 if (e.key === ' ') {
                     e.preventDefault();
@@ -1932,16 +1852,6 @@
             const junkMeshes = spaceJunk.map((junk) => junk.mesh);
             const junkIntersects = raycaster.intersectObjects(junkMeshes);
 
-            if (junkIntersects.length > 0) {
-                const clickedMesh = junkIntersects[0].object;
-                const clickedJunk = spaceJunk.find((junk) => junk.mesh === clickedMesh);
-                if (clickedJunk) {
-                    openJunkQuiz(clickedJunk);
-                    return;
-                }
-
-            }
-
             // Check batched planet instances and the separate black-hole portal.
             planetRaySphere.radius = 0;
             let clickedPlanet = null;
@@ -1963,6 +1873,21 @@
                 const portalHit = raycaster.intersectObject(blackHole.mesh);
                 if (portalHit.length && portalHit[0].distance * portalHit[0].distance < closestPlanetHit) {
                     clickedPlanet = blackHole;
+                    closestPlanetHit = portalHit[0].distance * portalHit[0].distance;
+                }
+            }
+            const botHit = traffic.hit(raycaster);
+            const junkHit = junkIntersects[0];
+            const otherDistance = Math.min(closestPlanetHit, junkHit ? junkHit.distance ** 2 : Infinity);
+            if (botHit && botHit.distance ** 2 < otherDistance) {
+                traffic.open(botHit.index);
+                return;
+            }
+            if (junkHit && junkHit.distance ** 2 < closestPlanetHit) {
+                const clickedJunk = spaceJunk.find((junk) => junk.mesh === junkHit.object);
+                if (clickedJunk) {
+                    openJunkQuiz(clickedJunk);
+                    return;
                 }
             }
             if (clickedPlanet) {
@@ -2011,6 +1936,7 @@
             lastFrameTime = now;
             const frameScale = deltaSeconds * 60;
 
+            comet.update(deltaSeconds);
             beltAsteroids.forEach((asteroid, index) => {
                 if (asteroid.displaced) {
                     advanceDisplacedAsteroid(asteroid, frameScale);
@@ -2081,7 +2007,7 @@
             const goBackward = Boolean(keys['s'] || keys['arrowdown'] || touchFlightActive('back'));
             const goUp = Boolean(keys[' '] || touchFlightActive('rise'));
             const goDown = Boolean(keys.shift || touchFlightActive('descend'));
-            const paused = document.getElementById('planet-directory').open || activeJunkQuiz !== null;
+            const paused = Boolean(document.querySelector('dialog[open]')) || activeJunkQuiz !== null;
             const manualInput = steerLeft || steerRight || goForward || goBackward || goUp || goDown;
             if (autopilotActive && manualInput && !paused) {
                 autopilotActive = false;
@@ -2109,24 +2035,13 @@
                     console.error('Autopilot destination is unavailable.');
                     updateAutopilotStatus();
                 }
-                const turnDirection = Number(steerLeft) - Number(steerRight);
-                const rotationDelta = turnDirection * rotationSpeed * frameScale;
-                shipRotationY += rotationDelta;
-                if (rotationDelta !== 0) shipVelocity.applyAxisAngle(upAxis, rotationDelta * 0.75);
-                if (goForward) {
-                    const forwardVec = forwardAxis.clone().applyAxisAngle(upAxis, shipRotationY);
-                    shipVelocity.addScaledVector(forwardVec, acceleration * frameScale);
-                } else if (goBackward) {
-                    const backwardVec = backwardAxis.clone().applyAxisAngle(upAxis, shipRotationY);
-                    shipVelocity.addScaledVector(backwardVec, acceleration * 0.5 * frameScale);
-                }
-                if (goUp) shipVelocity.y += acceleration * frameScale;
-                if (goDown) shipVelocity.y -= acceleration * frameScale;
-                const isThrusting = goForward || goBackward || goUp || goDown;
-                shipVelocity.multiplyScalar(Math.pow(isThrusting ? drag : coastDrag, frameScale));
+                shipRotationY = flightPhysics.manual(shipVelocity, shipRotationY, {
+                    left: steerLeft, right: steerRight, forward: goForward,
+                    back: goBackward, rise: goUp, descend: goDown
+                }, frameScale);
             }
             ship.rotation.y = shipRotationY;
-            updateShipExhaust(shipExhaust, shipModel.scale.x, autopilotThrust || (!autopilotActive && goForward), now, reducedMotionQuery.matches);
+            spaceVisuals.updateExhaust(shipExhaust, shipModel.scale.x, autopilotThrust || (!autopilotActive && goForward), now, reducedMotionQuery.matches);
 
             // Velocity clamping
             if (shipVelocity.length() > maxSpeed) {
@@ -2137,6 +2052,7 @@
             shipPreviousPosition.copy(ship.position);
             ship.position.addScaledVector(shipVelocity, frameScale);
             ship.position.y = THREE.MathUtils.clamp(ship.position.y, -28, 35);
+            traffic.update(deltaSeconds, shipRotationY, disruptAsteroidsForTraffic);
             const shipRadius = 0.8 * shipModel.scale.x;
             beltAsteroids.forEach((asteroid) => disruptAsteroid(asteroid, shipPreviousPosition, ship.position, shipVelocity, shipRadius));
             planets.forEach((planet) => planet.asteroidMeshes.forEach((asteroid) =>

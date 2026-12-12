@@ -32,7 +32,7 @@ const { disruptAsteroid, advanceDisplacedAsteroid, updatePlanetAsteroids } = vm.
 );
 
 function asteroid(x, y, z) {
-    return { position: new Vector(x, y, z), velocity: new Vector(), scale: 1, contact: false, displaced: false };
+    return { position: new Vector(x, y, z), velocity: new Vector(), scale: 1, contacts: new Set(), displaced: false };
 }
 
 test('a moving ship sweeps into an asteroid and sends it forward only once per contact', () => {
@@ -50,7 +50,7 @@ test('a moving ship sweeps into an asteroid and sends it forward only once per c
     assert.ok(rock.position.x > 0);
     assert.ok(rock.velocity.x < initialSpeed);
     disruptAsteroid(rock, new Vector(5, 0, 0), new Vector(6, 0, 0), velocity, 0.8);
-    assert.equal(rock.contact, false);
+    assert.equal(rock.contacts.has('player'), false);
     disruptAsteroid(rock, start, end, velocity, 0.8);
     assert.ok(rock.velocity.x > initialSpeed);
 });
@@ -78,4 +78,19 @@ test('near misses and stationary ships do not displace asteroids', () => {
     rock.position.set(0, 0, 0);
     disruptAsteroid(rock, new Vector(), new Vector(), new Vector(), 0.8);
     assert.equal(rock.displaced, false);
+});
+
+test('computer ships move asteroids without resetting other ships’ collision contacts', () => {
+    const rock = asteroid(0, 0, 0);
+    const start = new Vector(-2, 0, 0);
+    const end = new Vector(2, 0, 0);
+    const velocity = new Vector(0.01, 0, 0);
+    disruptAsteroid(rock, start, end, velocity, 1.1, 0, 0.002);
+    assert.equal(rock.displaced, true);
+    const firstImpact = rock.velocity.x;
+    disruptAsteroid(rock, new Vector(5, 0, 0), new Vector(6, 0, 0), velocity, 1.1, 1, 0.002);
+    disruptAsteroid(rock, start, end, velocity, 1.1, 0, 0.002);
+    assert.equal(rock.velocity.x, firstImpact);
+    disruptAsteroid(rock, start, end, velocity, 1.1, 1, 0.002);
+    assert.ok(rock.velocity.x > firstImpact);
 });

@@ -1,0 +1,22 @@
+<dialog id="space-radio" class="space-radio" aria-labelledby="space-radio-title">
+    <header>
+        <div><p class="space-radio-kicker">FRIENDLY SPACE TRAFFIC</p><h2 id="space-radio-title">Ship radio</h2></div>
+        <button type="button" id="space-radio-close" aria-label="Close ship radio">Close</button>
+    </header>
+    <p>These are friendly computer pilots. Choose a ship or click one in space.</p>
+    <fieldset class="space-radio-pilots">
+        <legend>Choose pilot</legend>
+        <div id="space-radio-pilots"></div>
+    </fieldset>
+    <p id="space-radio-escort"></p>
+    <div class="space-radio-actions">
+        <button type="button" id="space-radio-signal">Send a signal</button>
+        <button type="button" id="space-radio-follow">Invite to escort</button>
+        <button type="button" id="space-radio-challenge">Space challenge</button>
+    </div>
+    <div id="space-radio-quiz" hidden>
+        <p id="space-radio-question"></p>
+        <div id="space-radio-answers" class="space-radio-actions"></div>
+    </div>
+    <p id="space-radio-message" role="status" aria-live="polite"></p>
+</dialog>

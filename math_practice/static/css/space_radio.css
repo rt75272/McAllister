@@ -1,0 +1,31 @@
+.space-radio {
+    box-sizing: border-box;
+    width: min(520px, calc(100vw - 24px));
+    max-height: min(80vh, 680px);
+    overflow: auto;
+    padding: 20px;
+    color: #eaf5ff;
+    background: #07162b;
+    border: 1px solid #5685aa;
+    border-radius: 18px;
+    box-shadow: 0 18px 55px #000b;
+    font: 14px/1.5 Lexend, sans-serif;
+}
+.space-radio::backdrop { background: rgba(2, 6, 23, .78); }
+.space-radio header { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.space-radio h2 { margin: 0; color: #f0f9ff; font-size: 1.35rem; }
+.space-radio p { margin: 10px 0; font-size: 1em; }
+.space-radio .space-radio-kicker { margin: 0; color: #67e8f9; font-size: .7rem; font-weight: 800; letter-spacing: .1em; }
+.space-radio-pilots { margin: 12px 0; padding: 0; border: 0; }
+.space-radio-pilots legend { margin-bottom: 6px; font-weight: 700; }
+#space-radio-pilots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+#space-radio-pilots label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 9px; box-sizing: border-box; border: 1px solid #5685aa; border-radius: 9px; background: #102c48; cursor: pointer; }
+#space-radio-pilots input { flex: 0 0 auto; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; appearance: auto; accent-color: #67e8f9; }
+.space-radio-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.space-radio button { width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 8px 12px; color: #effaff; background: #153a5b; border: 1px solid #5793b7; border-radius: 10px; font: 700 .8rem Lexend, sans-serif; cursor: pointer; }
+.space-radio button:hover { background: #215779; }
+.space-radio button:focus-visible, .space-radio input:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+#space-radio-message { min-height: 1.5em; color: #a5f3fc; }
+@media (max-height: 500px) {
+    .space-radio { padding: 12px; max-height: calc(100vh - 16px); }
+}

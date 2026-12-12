@@ -7,6 +7,7 @@ License-File: LICENSE.md
 Requires-Dist: flask==2.3.3
 Requires-Dist: gunicorn>=25.1.0
 Requires-Dist: psycopg2-binary>=2.9.9
+Requires-Dist: python-chess<2,>=1.999
 Provides-Extra: test
 Requires-Dist: pytest<10,>=8; extra == "test"
 Dynamic: license-file

@@ -28,6 +28,7 @@ from urllib import error, request as urllib_request
 
 from flask import Flask, abort, flash, render_template, request, jsonify, session, redirect, url_for
 import psycopg2
+import chess
 
 import adaptive_difficulty as adaptive
 
@@ -645,8 +646,105 @@ def moth_camouflage():
 
 @app.route('/chess-planet', methods=['GET'])
 def chess_planet():
-    """Single-player chess game against a computer opponent."""
+    """Chess against the computer or an invited player."""
     return render_template('chess_planet.html')
+
+
+@app.route('/api/chess/games', methods=['POST'])
+def create_chess_game():
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    game_id = secrets.token_urlsafe(24)
+    player_id = session.get('chess_player') or secrets.token_urlsafe(24)
+    try:
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                ensure_chess_games_table(cur)
+                cur.execute("DELETE FROM chess_games WHERE updated_at < NOW() - INTERVAL '7 days'")
+                cur.execute(
+                    "INSERT INTO chess_games (id, white_player) VALUES (%s, %s)",
+                    (game_id, player_id),
+                )
+            conn.commit()
+    except (psycopg2.Error, RuntimeError):
+        app.logger.exception('Failed to create chess game.')
+        return jsonify(error='Live chess is temporarily unavailable.'), 503
+    session['chess_player'] = player_id
+    return jsonify(id=game_id, color='w', moves=[], joined=False)
+
+
+def ensure_chess_games_table(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS chess_games (
+            id TEXT PRIMARY KEY,
+            white_player TEXT NOT NULL,
+            black_player TEXT,
+            moves JSONB NOT NULL DEFAULT '[]'::jsonb,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    """)
+
+
+@app.route('/api/chess/games/<game_id>', methods=['GET', 'POST'])
+def chess_game(game_id):
+    if not re.fullmatch(r'[A-Za-z0-9_-]{32}', game_id):
+        abort(404)
+    if request.method == 'POST' and not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    action = request.form.get('action') if request.method == 'POST' else None
+    if request.method == 'POST' and action not in {'join', 'move'}:
+        return jsonify(error='Invalid action.'), 400
+    player_id = session.get('chess_player')
+    try:
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                ensure_chess_games_table(cur)
+                cur.execute(
+                    "SELECT white_player, black_player, moves FROM chess_games "
+                    "WHERE id = %s AND updated_at >= NOW() - INTERVAL '7 days' FOR UPDATE",
+                    (game_id,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    return jsonify(error='Game not found or expired.'), 404
+                white, black, moves = row
+                if action == 'join' and (not player_id or player_id not in (white, black)):
+                    if black:
+                        return jsonify(error='This game already has two players.'), 409
+                    player_id = player_id or secrets.token_urlsafe(24)
+                    black = player_id
+                    cur.execute("UPDATE chess_games SET black_player = %s, updated_at = NOW() WHERE id = %s", (black, game_id))
+                    session['chess_player'] = player_id
+                color = 'w' if player_id and player_id == white else 'b' if player_id and player_id == black else None
+                if not color:
+                    return jsonify(error='Join this game to play.'), 403
+                if action == 'move':
+                    if not black:
+                        return jsonify(error='Waiting for the other player.'), 409
+                    position = chess.Board()
+                    for previous in moves:
+                        position.push_uci(previous)
+                    if (position.is_game_over() or position.is_repetition(3)
+                            or position.is_fifty_moves() or position.turn != (color == 'w')):
+                        return jsonify(error='It is not your turn or the game is over.'), 409
+                    try:
+                        move = chess.Move.from_uci(request.form.get('move', ''))
+                    except ValueError:
+                        return jsonify(error='Invalid move.'), 400
+                    if move not in position.legal_moves:
+                        return jsonify(error='That move is not legal.'), 400
+                    moves.append(move.uci())
+                    cur.execute(
+                        "UPDATE chess_games SET moves = %s::jsonb, updated_at = NOW() WHERE id = %s",
+                        (json.dumps(moves), game_id),
+                    )
+            conn.commit()
+    except (psycopg2.Error, RuntimeError):
+        app.logger.exception('Failed to load chess game.')
+        return jsonify(error='Live chess is temporarily unavailable.'), 503
+    response = jsonify(id=game_id, color=color, moves=moves, joined=bool(black))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 @app.route('/context-clues', methods=['GET'])
 def context_clues():
