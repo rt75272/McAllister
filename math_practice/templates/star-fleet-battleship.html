@@ -527,6 +527,15 @@
     .live-class-card { margin-bottom: 16px; }
     .live-class-card input { width: min(100%, 580px); padding: 8px; font: inherit; }
     .live-vote-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    .answer-feedback {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 2px solid #b91c1c;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 0 0 14px;
+      font-weight: 700;
+    }
 
     /* Equation Challenge Modal */
     .modal-backdrop {
@@ -682,20 +691,20 @@
       <span class="privacy-badge">Screen-Share Privacy Shield</span>
       <h2 id="privacy-title" style="margin-top: 0;">Secret Fleet Deployment</h2>
       <p id="privacy-desc" style="font-size: 1.05rem;">
-        Pause screen sharing (or have the opposing squadron look away) while <strong>Team A</strong> secretly places their 3 starships on the 7x7 radar grid.
+        Pause screen sharing (or have the opposing squadron look away) while <strong>Team 1</strong> secretly places their 3 starships on the 7x7 radar grid.
       </p>
       <div class="country-choices">
-        <label for="country-team-a">Team A country
+        <label for="country-team-a">Team 1 country
           <select id="country-team-a"></select>
         </label>
-        <label for="country-team-b">Team B country
+        <label for="country-team-b">Team 2 country
           <select id="country-team-b"></select>
         </label>
       </div>
       <p style="font-size: 0.9rem; margin: 8px 0;">Choose different countries for historical ship names. Ship sizes and roles are for this game, not historical comparisons.</p>
       <p id="country-feedback" role="status" style="color: #991b1b; font-weight: 700;"></p>
       <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;">
-        <button id="open-secret-setup-btn" class="primary-btn" type="button">Open Team A Secret Radar</button>
+        <button id="open-secret-setup-btn" class="primary-btn" type="button">Open Team 1 Secret Radar</button>
         <button id="quick-auto-both-btn" class="pill-btn" type="button">Quick Auto-Deploy Both Fleets</button>
       </div>
     </section>
@@ -705,7 +714,7 @@
       <div class="setup-layout">
         <div class="cream-card">
           <div id="setup-team-banner" class="team-banner-a">
-            <h2 id="setup-team-heading" style="margin: 0; font-size: 1.25rem;">Team A: Secret Fleet Placement</h2>
+            <h2 id="setup-team-heading" style="margin: 0; font-size: 1.25rem;">Team 1: Secret Fleet Placement</h2>
             <p style="margin: 4px 0 0 0; font-size: 0.92rem;">Click any radar square to place the selected ship. Use Rotate to switch Horizontal or Vertical.</p>
           </div>
           <div class="radar-wrap">
@@ -734,17 +743,18 @@
     <!-- MAIN BATTLE SCREEN (SCREEN-SHARE SAFE) -->
     <section id="battle-view" class="hidden">
       <div class="battle-header">
-        <div id="turn-banner" class="turn-indicator turn-a">Active Turn: Team A (Click Team B's Radar to Fire!)</div>
+        <div id="turn-banner" class="turn-indicator turn-a">Active Turn: Team 1 (Click Team 2's Radar to Fire!)</div>
         <div class="controls-row">
           <button id="read-status-btn" class="pill-btn" type="button">Read Status Aloud</button>
         </div>
       </div>
 
+      <p id="answer-feedback" class="answer-feedback" role="status" hidden></p>
       <div class="boards-grid">
         <!-- TEAM A FLEET CARD -->
         <div id="card-team-a" class="cream-card fleet-card team-a-card">
           <div class="fleet-header">
-            <input id="name-team-a" class="team-name-input" type="text" value="Solar Squadron (Team A)" aria-label="Team A Name" />
+            <input id="name-team-a" class="team-name-input" type="text" value="Solar Squadron (Team 1)" aria-label="Team 1 Name" />
             <strong id="hull-text-a" style="color: var(--team-a);">Hull Integrity: 9 / 9</strong>
           </div>
           <p id="fleet-country-a" style="margin: 0 0 8px; font-weight: 700; color: var(--team-a);"></p>
@@ -752,7 +762,7 @@
             <div id="hull-bar-a" class="hull-bar-fill" style="width: 100%; background: var(--team-a);"></div>
           </div>
           <div class="radar-wrap">
-            <div id="radar-grid-a" class="radar-grid" aria-label="Team A Radar Grid"></div>
+            <div id="radar-grid-a" class="radar-grid" aria-label="Team 1 Radar Grid"></div>
           </div>
           <div id="ship-pills-a" class="ship-status-pills"></div>
         </div>
@@ -760,7 +770,7 @@
         <!-- TEAM B FLEET CARD -->
         <div id="card-team-b" class="cream-card fleet-card team-b-card active-target">
           <div class="fleet-header">
-            <input id="name-team-b" class="team-name-input" type="text" value="Nebula Fleet (Team B)" aria-label="Team B Name" />
+            <input id="name-team-b" class="team-name-input" type="text" value="Nebula Fleet (Team 2)" aria-label="Team 2 Name" />
             <strong id="hull-text-b" style="color: var(--team-b);">Hull Integrity: 9 / 9</strong>
           </div>
           <p id="fleet-country-b" style="margin: 0 0 8px; font-weight: 700; color: var(--team-b);"></p>
@@ -768,7 +778,7 @@
             <div id="hull-bar-b" class="hull-bar-fill" style="width: 100%; background: var(--team-b);"></div>
           </div>
           <div class="radar-wrap">
-            <div id="radar-grid-b" class="radar-grid" aria-label="Team B Radar Grid"></div>
+            <div id="radar-grid-b" class="radar-grid" aria-label="Team 2 Radar Grid"></div>
           </div>
           <div id="ship-pills-b" class="ship-status-pills"></div>
         </div>
@@ -792,7 +802,7 @@
         <span id="modal-target-badge" class="privacy-badge" style="margin: 0;">Target Locked: C4</span>
         <button id="read-eq-btn" class="pill-btn" type="button">Read Equation Aloud</button>
       </div>
-      <h3 id="modal-team-prompt" style="margin: 12px 0 4px 0;">Team A: Solve for x to Fire Torpedo!</h3>
+      <h3 id="modal-team-prompt" style="margin: 12px 0 4px 0;">Team 1: Solve for x to Fire Torpedo!</h3>
       <p id="modal-category-label" style="margin: 0; font-size: 0.9rem; color: #475569;">Category: Unit 6 One-Step Equation</p>
 
       <div id="equation-text" class="equation-display">x + 7 = 15</div>
@@ -906,6 +916,7 @@
       turn: "A", // "A" or "B"
       gameOver: false,
       successfulHits: 0,
+      answerFeedback: "",
       pendingShot: null, // { targetTeam, coord, eqObj, cellEl }
       fleets: {
         A: { ships: [], shots: {} }, // shots: { "B3": "hit" | "miss" }
@@ -1105,6 +1116,10 @@
     }
 
     // --- SECRET FLEET PLACEMENT LOGIC ---
+    function teamLabel(team) {
+      return team === "A" ? "Team 1" : "Team 2";
+    }
+
     function countryForTeam(team) {
       return document.getElementById(`country-team-${team.toLowerCase()}`).value;
     }
@@ -1185,15 +1200,15 @@
       const openBtn = document.getElementById("open-secret-setup-btn");
 
       if (team === "A") {
-        titleEl.textContent = "Step 1: Team A Secret Fleet Setup";
+        titleEl.textContent = "Step 1: Team 1 Secret Fleet Setup";
         descEl.innerHTML =
-          "Pause screen sharing (or have Team B look away) while <strong>Team A</strong> secretly places their 3 ships on the radar grid.";
-        openBtn.textContent = "Open Team A Secret Radar";
+          "Pause screen sharing (or have Team 2 look away) while <strong>Team 1</strong> secretly places their 3 ships on the radar grid.";
+        openBtn.textContent = "Open Team 1 Secret Radar";
       } else {
-        titleEl.textContent = "Step 2: Team B Secret Fleet Setup";
+        titleEl.textContent = "Step 2: Team 2 Secret Fleet Setup";
         descEl.innerHTML =
-          "Team A's fleet is locked and hidden! Now have Team A look away while <strong>Team B</strong> secretly places their 3 ships.";
-        openBtn.textContent = "Open Team B Secret Radar";
+          "Team 1's fleet is locked and hidden! Now have Team 1 look away while <strong>Team 2</strong> secretly places their 3 ships.";
+        openBtn.textContent = "Open Team 2 Secret Radar";
       }
       if (team === "A") {
         gameState.pendingShot = null;
@@ -1215,10 +1230,10 @@
       const heading = document.getElementById("setup-team-heading");
       if (setupPhaseTeam === "A") {
         banner.className = "team-banner-a";
-        heading.textContent = `Team A: ${countryForTeam("A")} Secret Fleet Placement`;
+        heading.textContent = `Team 1: ${countryForTeam("A")} Secret Fleet Placement`;
       } else {
         banner.className = "team-banner-b";
-        heading.textContent = `Team B: ${countryForTeam("B")} Secret Fleet Placement`;
+        heading.textContent = `Team 2: ${countryForTeam("B")} Secret Fleet Placement`;
       }
 
       renderShipList();
@@ -1348,6 +1363,7 @@
       gameState.turn = "A";
       gameState.gameOver = false;
       gameState.successfulHits = 0;
+      gameState.answerFeedback = "";
       gameState.fleets.A.shots = {};
       gameState.fleets.B.shots = {};
       revealAllShips = false;
@@ -1356,7 +1372,7 @@
       const logBox = document.getElementById("story-entries");
       logBox.innerHTML = "";
       addStoryLog(
-        "Both squadrons have locked in their secret coordinates! Screen share is safe. Team A takes the first shot at Team B's radar."
+        "Both squadrons have locked in their secret coordinates! Screen share is safe. Team 1 takes the first shot at Team 2's radar."
       );
 
       renderBattleBoards();
@@ -1371,8 +1387,12 @@
     }
 
     function renderBattleBoards() {
-      const teamAName = document.getElementById("name-team-a").value || "Team A";
-      const teamBName = document.getElementById("name-team-b").value || "Team B";
+      const teamAName = document.getElementById("name-team-a").value || "Team 1";
+      const teamBName = document.getElementById("name-team-b").value || "Team 2";
+
+      const feedback = document.getElementById("answer-feedback");
+      feedback.textContent = gameState.answerFeedback;
+      feedback.hidden = !gameState.answerFeedback;
 
       const turnBanner = document.getElementById("turn-banner");
       const cardA = document.getElementById("card-team-a");
@@ -1464,11 +1484,13 @@
     function openEquationModal(targetTeam, coord, cellEl) {
       const eqObj = EQUATION_POOL[Math.floor(Math.random() * EQUATION_POOL.length)];
       gameState.pendingShot = { targetTeam, coord, eqObj, cellEl };
+      gameState.answerFeedback = "";
+      document.getElementById("answer-feedback").hidden = true;
 
       const activeTeamName =
         gameState.turn === "A"
-          ? document.getElementById("name-team-a").value || "Team A"
-          : document.getElementById("name-team-b").value || "Team B";
+          ? document.getElementById("name-team-a").value || "Team 1"
+          : document.getElementById("name-team-b").value || "Team 2";
 
       document.getElementById("modal-target-badge").textContent = `Target Locked: ${coord}`;
       document.getElementById("modal-team-prompt").textContent = `${activeTeamName}: Solve for x to Fire!`;
@@ -1522,14 +1544,16 @@
       const activeTeam = gameState.turn;
       const activeTeamName =
         activeTeam === "A"
-          ? document.getElementById("name-team-a").value || "Team A"
-          : document.getElementById("name-team-b").value || "Team B";
+          ? document.getElementById("name-team-a").value || "Team 1"
+          : document.getElementById("name-team-b").value || "Team 2";
       const targetTeamName =
         targetTeam === "A"
-          ? document.getElementById("name-team-a").value || "Team A"
-          : document.getElementById("name-team-b").value || "Team B";
+          ? document.getElementById("name-team-a").value || "Team 1"
+          : document.getElementById("name-team-b").value || "Team 2";
 
       const isCorrect = Math.abs(studentVal - eqObj.ans) < 0.015;
+      gameState.answerFeedback = isCorrect ? "" :
+        `Incorrect answer for ${activeTeamName.slice(0, 80)}. For ${eqObj.eq}, the correct answer is x = ${eqObj.ans}.`;
 
       if (isCorrect) {
         const targetFleet = gameState.fleets[targetTeam];
@@ -1581,11 +1605,11 @@
           const damagedCell = ownUnhitCells[Math.floor(Math.random() * ownUnhitCells.length)];
           ownFleet.shots[damagedCell] = "hit";
           addStoryLog(
-            `REACTOR MISFIRE! For ${eqObj.eq}, the true answer was x = ${eqObj.ans}. ${activeTeamName}'s cannon overheated and damaged their own hull at ${damagedCell}! Turn passes to ${targetTeamName}.`
+            `INCORRECT ANSWER! REACTOR MISFIRE! For ${eqObj.eq}, the true answer was x = ${eqObj.ans}. ${activeTeamName}'s cannon overheated and damaged their own hull at ${damagedCell}! Turn passes to ${targetTeamName}.`
           );
         } else {
           addStoryLog(
-            `REACTOR MISFIRE! For ${eqObj.eq}, the true answer was x = ${eqObj.ans}. Turn passes to ${targetTeamName}.`
+            `INCORRECT ANSWER! REACTOR MISFIRE! For ${eqObj.eq}, the true answer was x = ${eqObj.ans}. Turn passes to ${targetTeamName}.`
           );
         }
         gameState.turn = targetTeam;
@@ -1614,8 +1638,8 @@
 
         const winnerName =
           bRemaining === 0
-            ? document.getElementById("name-team-a").value || "Team A"
-            : document.getElementById("name-team-b").value || "Team B";
+            ? document.getElementById("name-team-a").value || "Team 1"
+            : document.getElementById("name-team-b").value || "Team 2";
 
         const turnBanner = document.getElementById("turn-banner");
         turnBanner.className = "turn-indicator";
@@ -1647,12 +1671,13 @@
         const suffix = team.toLowerCase();
         const shots = gameState.fleets[team].shots;
         teams[team] = {
-          name: (document.getElementById(`name-team-${suffix}`).value || `Team ${team}`).slice(0, 80),
+          name: (document.getElementById(`name-team-${suffix}`).value || teamLabel(team)).slice(0, 80),
           country: countryForTeam(team),
           shots: ROWS.flatMap(row => COLS.map(col => shots[`${row}${col}`] || ""))
         };
       }
-      return { turn: document.getElementById("turn-banner").textContent.slice(0, 200), teams };
+      return { turn: document.getElementById("turn-banner").textContent.slice(0, 200),
+        feedback: gameState.answerFeedback, teams };
     }
 
     function publishLiveState(board) {
@@ -1671,7 +1696,7 @@
         document.getElementById("live-status").textContent = "Live class connected. Share the student link below.";
         if (state.question && liveQuestion && state.question.id === liveQuestion.id) {
           document.getElementById("live-question-status").textContent =
-            `Question sent to Team ${liveQuestion.team}.`;
+            `Question sent to ${teamLabel(liveQuestion.team)}.`;
         }
       } catch (error) {
         liveDesired = liveDesired || state;
@@ -1710,7 +1735,7 @@
         team: gameState.turn, text: eqObj.eq, choices: options.map(String)
       };
       liveVoteSignature = "";
-      document.getElementById("live-question-status").textContent = `Sending question to Team ${liveQuestion.team}...`;
+      document.getElementById("live-question-status").textContent = `Sending question to ${teamLabel(liveQuestion.team)}...`;
       document.getElementById("live-vote-summary").textContent = "Waiting for team votes.";
       document.getElementById("live-vote-options").replaceChildren();
       publishLiveState();
@@ -1747,10 +1772,10 @@
         displayLiveVotes(data);
         if (!liveDesired && !liveSyncRunning) {
           document.getElementById("live-status").textContent =
-            `Live class connected. Team A: ${data.teams.A} devices. Team B: ${data.teams.B} devices.`;
+            `Live class connected. Team 1: ${data.teams.A} devices. Team 2: ${data.teams.B} devices.`;
           if (liveQuestion && data.question && data.question.id === liveQuestion.id) {
             document.getElementById("live-question-status").textContent =
-              `Question sent to Team ${liveQuestion.team}.`;
+              `Question sent to ${teamLabel(liveQuestion.team)}.`;
           }
         }
       } catch (error) {
@@ -1910,7 +1935,7 @@
       select.addEventListener("change", updateCountryChoices);
     }
 
-    // Initialize on Privacy Curtain for Team A
+    // Initialize on Privacy Curtain for Team 1
     startPrivacyCurtain("A");
   </script>
 </body>

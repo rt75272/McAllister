@@ -26,6 +26,7 @@
     .hit { background: #b91c1c; color: white; }
     .miss { background: #475569; color: white; }
     .question { font-size: 1.5rem; font-weight: 700; }
+    .answer-feedback { background: #fef2f2; color: #991b1b; border: 2px solid #b91c1c; border-radius: 10px; padding: 12px; font-weight: 700; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -36,8 +37,8 @@
     <section id="join" class="card">
       <h2>Choose your team</h2>
       <p>Ask your teacher which team you are on. Your choice is saved in this browser.</p>
-      <button type="button" data-team="A">Join Team A</button>
-      <button type="button" data-team="B">Join Team B</button>
+      <button type="button" data-team="A">Join Team 1</button>
+      <button type="button" data-team="B">Join Team 2</button>
     </section>
     <section id="question-card" class="card" hidden>
       <h2>Your team's question</h2>
@@ -49,6 +50,7 @@
     <section id="board-card" class="card" hidden>
       <h2>Class Battle Boards</h2>
       <p id="turn"></p>
+      <p id="answer-feedback" class="answer-feedback" role="status" hidden></p>
       <div id="boards" class="boards"></div>
       <p>X means a hit. A dot means a miss. Other ship locations stay hidden.</p>
     </section>
@@ -61,6 +63,10 @@
     let lastBoard = "";
     let lastQuestion = "";
     let lastQuestionId = null;
+
+    function teamLabel(team) {
+      return team === "A" ? "Team 1" : "Team 2";
+    }
 
     async function requestRoom(values) {
       const options = values ? {
@@ -84,6 +90,9 @@
       document.getElementById("board-card").hidden = !board;
       if (!board) return;
       document.getElementById("turn").textContent = board.turn;
+      const feedback = document.getElementById("answer-feedback");
+      feedback.textContent = board.feedback || "";
+      feedback.hidden = !board.feedback;
       const boards = document.getElementById("boards");
       boards.replaceChildren();
       for (const team of ["A", "B"]) {
@@ -160,10 +169,10 @@
       joined = true;
       document.getElementById("join").hidden = true;
       document.getElementById("status").textContent = data.question
-        ? `Team ${data.team}: ${data.vote ? `Your vote is ${"ABCD"[data.question.choices.indexOf(data.vote)]}. ${data.vote}.` : "Choose an answer."}`
-        : data.active_team ? `Team ${data.team}: Team ${data.active_team} is voting. Please wait for your team's turn.`
-          : !data.board ? `Team ${data.team}: Waiting for the teacher to start the battle.`
-            : `Team ${data.team}: Waiting for the teacher to select a radar square.`;
+        ? `${teamLabel(data.team)}: ${data.vote ? `Your vote is ${"ABCD"[data.question.choices.indexOf(data.vote)]}. ${data.vote}.` : "Choose an answer."}`
+        : data.active_team ? `${teamLabel(data.team)}: ${teamLabel(data.active_team)} is voting. Please wait for your team's turn.`
+          : !data.board ? `${teamLabel(data.team)}: Waiting for the teacher to start the battle.`
+            : `${teamLabel(data.team)}: Waiting for the teacher to select a radar square.`;
       renderBoard(data.board);
       renderQuestion(data.question, data.vote);
     }

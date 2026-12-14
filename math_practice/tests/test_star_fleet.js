@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../templates/star-fleet-battleship.html'), 'utf8');
+const teamLabelLogic = source.slice(source.indexOf('function teamLabel('), source.indexOf('function countryForTeam('));
 
 function element() {
     const classes = new Set();
@@ -66,7 +67,7 @@ test('live questions publish for each turn when randomUUID is unavailable', () =
         gameState: { turn: 'A' }, crypto: {},
         publishLiveState() { published.push(c.liveQuestion); },
     };
-    vm.runInNewContext(source.slice(start, end), c);
+    vm.runInNewContext(`${teamLabelLogic}\n${source.slice(start, end)}`, c);
     c.openLiveQuestion({ eq: 'x + 2 = 4', ans: 2 });
     c.gameState.turn = 'B';
     c.openLiveQuestion({ eq: 'x - 3 = 4', ans: 7 });
@@ -116,12 +117,12 @@ test('publishing errors are visible in the question window and clear after retry
         liveRetryTimer: null, clearTimeout() {}, setTimeout() { return 1; },
         async liveRequest() { if (failing) throw new Error('offline'); },
     };
-    vm.runInNewContext(source.slice(start, end), c);
+    vm.runInNewContext(`${teamLabelLogic}\n${source.slice(start, end)}`, c);
     await c.flushLiveState();
     assert.match(elements['live-question-status'].textContent, /not sent: offline/);
     failing = false;
     await c.flushLiveState();
-    assert.equal(elements['live-question-status'].textContent, 'Question sent to Team A.');
+    assert.equal(elements['live-question-status'].textContent, 'Question sent to Team 1.');
 });
 
 test('misses produce water ripples while reduced motion omits them', () => {
@@ -265,11 +266,19 @@ test('misses and misfires do not count as hits and a new battle resets the caden
     fire('B', 'G7', 2);
     fire('A', 'G7', 3);
     assert.equal(c.gameState.successfulHits, 0);
-    for (const coord of ship.cells) fire('B', coord, 2);
+    assert.match(c.gameState.answerFeedback, /incorrect answer/i);
+    assert.match(c.gameState.answerFeedback, /Team 2/);
+    assert.match(c.gameState.answerFeedback, /x = 2/);
+    assert.equal(Object.values(c.gameState.fleets.B.shots).filter(shot => shot === 'hit').length, 1);
+    fire('B', ship.cells[0], 2);
+    assert.equal(c.gameState.answerFeedback, '');
+    for (const coord of ship.cells.slice(1)) fire('B', coord, 2);
     assert.equal(c.gameState.successfulHits, 3);
     assert.equal(elements['story-entries'].children.length, 1);
+    c.gameState.answerFeedback = 'Previous answer was incorrect.';
     c.launchBattle();
     assert.equal(c.gameState.successfulHits, 0);
+    assert.equal(c.gameState.answerFeedback, '');
     assert.equal(elements['story-entries'].children.length, 0);
     fire('B', 'A1', 2);
     fire('B', 'A2', 2);

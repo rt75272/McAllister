@@ -66,7 +66,8 @@ def classroom(monkeypatch):
 
 def board():
     return {
-        'turn': 'Team A fires',
+        'turn': 'Team 1 fires',
+        'feedback': 'Incorrect answer for Team 1. The correct answer is x = 2.',
         'teams': {
             'A': {'name': 'Blue', 'country': 'Canada', 'shots': [''] * 49, 'ships': ['SECRET']},
             'B': {'name': 'Red', 'country': 'Japan', 'shots': ['hit'] + [''] * 48},
@@ -99,6 +100,8 @@ def test_team_votes_are_private_unique_and_reset(classroom):
     assert 'SECRET' not in json.dumps(state)
     assert 'SECRET' not in json.dumps(next(iter(database.rooms.values()))[1]['board'])
     assert state['board']['teams']['B']['shots'][0] == 'hit'
+    assert state['board']['feedback'] == 'Incorrect answer for Team 1. The correct answer is x = 2.'
+    assert b.get(path).get_json()['board']['feedback'] == state['board']['feedback']
     assert post(b, path, action='vote', question_id='one', choice='2').status_code == 403
     assert post(a1, path, action='vote', question_id='wrong', choice='2').status_code == 409
     assert post(a1, path, action='vote', question_id='one', choice='5').status_code == 400
@@ -120,6 +123,20 @@ def test_team_votes_are_private_unique_and_reset(classroom):
     assert b.get(path).get_json()['question']['id'] == 'two'
 
 
+def test_team_labels_and_older_board_updates(classroom):
+    _, path, host, a1, _, _, _ = classroom
+    game = host.get('/star-fleet-battleship.html').get_data(as_text=True)
+    student = a1.get('/star-fleet-join/' + path.rsplit('/', 1)[-1]).get_data(as_text=True)
+    for page in (game, student):
+        assert 'Team 1' in page and 'Team 2' in page
+        assert 'Team A' not in page and 'Team B' not in page
+    assert post(a1, path, action='join', team='A').status_code == 200
+    old_board = board()
+    del old_board['feedback']
+    assert sync(host, path, None, old_board).status_code == 200
+    assert a1.get(path).get_json()['board']['feedback'] == ''
+
+
 def test_invalid_room_inputs_and_unavailable_database(classroom, monkeypatch):
     _, path, host, a1, _, _, _ = classroom
     assert host.post(path).status_code == 400
@@ -131,6 +148,9 @@ def test_invalid_room_inputs_and_unavailable_database(classroom, monkeypatch):
     assert sync(host, path, bad_question, board()).status_code == 400
     bad_board = board()
     bad_board['teams']['A']['shots'] = ['secret'] * 49
+    assert sync(host, path, question(), bad_board).status_code == 400
+    bad_board = board()
+    bad_board['feedback'] = 'x' * 301
     assert sync(host, path, question(), bad_board).status_code == 400
 
     def unavailable():

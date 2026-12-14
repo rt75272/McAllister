@@ -1349,7 +1349,10 @@ def star_fleet_public_board(value):
         return None
     if not isinstance(value, dict) or not isinstance(value.get('turn'), str) or len(value['turn']) > 200:
         raise ValueError('Invalid board.')
-    board = {'turn': value['turn'], 'teams': {}}
+    feedback = value.get('feedback', '')
+    if not isinstance(feedback, str) or len(feedback) > 300:
+        raise ValueError('Invalid board.')
+    board = {'turn': value['turn'], 'feedback': feedback, 'teams': {}}
     teams = value.get('teams')
     if not isinstance(teams, dict):
         raise ValueError('Invalid board.')
@@ -1433,7 +1436,7 @@ def star_fleet_room(room_id):
                 if action == 'join':
                     team = request.form.get('team')
                     if team not in ('A', 'B'):
-                        return jsonify(error='Choose Team A or Team B.'), 400
+                        return jsonify(error='Choose Team 1 or Team 2.'), 400
                     if player_id in participants and participants[player_id] != team:
                         return jsonify(error='This device already joined the other team.'), 409
                     if player_id not in participants and len(participants) >= 100:
