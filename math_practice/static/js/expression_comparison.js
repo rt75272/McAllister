@@ -219,6 +219,7 @@ class ExpressionComparisonGame {
 
         if (userChoice === correct) {
             this.correct++;
+            if (this.correct === 10 && window.reportBossCompletion) window.reportBossCompletion('expression-comparison');
             this.streak++;
             this.score += 10;
             

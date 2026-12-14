@@ -3,12 +3,13 @@
 {% block title %}Plot Points - Graphing Practice{% endblock %}
 
 {% block extra_styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='plot_points.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/plot_points.css') }}">
 {% endblock %}
 
 {% block content %}
     <div class="plot-container">
         <div class="nav-header">
+            {% include "_standalone_fullscreen.html" %}
             <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">🏠 Home</a>
             <h2 class="game-title">Plot Points</h2>
         </div>

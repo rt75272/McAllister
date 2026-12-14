@@ -345,6 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showVictory() {
+        if (window.reportBossCompletion) window.reportBossCompletion('math-adventure');
         victoryModal.classList.remove('hidden');
     }
 

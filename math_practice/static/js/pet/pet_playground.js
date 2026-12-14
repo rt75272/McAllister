@@ -89,6 +89,7 @@
                 announce(foundMessage(index));
                 render();
                 if (game.found === 3) {
+                    if (window.reportBossCompletion) window.reportBossCompletion('pet-toy-hunt');
                     if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'pet-toy-hunt');
                     focusGame();
                 }
@@ -139,6 +140,7 @@
                         if (game.round === 3) {
                             game.phase = 'complete';
                             announce('All three rounds complete! Great teamwork.');
+                            if (window.reportBossCompletion) window.reportBossCompletion('pet-follow-paw');
                             if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'pet-follow-paw');
                         } else {
                             game.round++;

@@ -346,6 +346,7 @@ class SentenceFixerGame {
 
         if (choice === correctSentence) {
             this.correct++;
+            if (this.correct === 10 && window.reportBossCompletion) window.reportBossCompletion('sentence-fixer');
             this.streak++;
             this.score += this.usedHint ? 5 : 10;
             element.classList.add('correct');

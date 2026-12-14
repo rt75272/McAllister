@@ -222,6 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function handleVictory() {
+        if (window.reportBossCompletion) window.reportBossCompletion('percentage-quest');
         bossSprite.classList.add('defeated');
         log(`The ${document.getElementById('boss-name').textContent} is defeated!`, "boss-defeat");
         

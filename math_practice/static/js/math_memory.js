@@ -140,23 +140,29 @@ function createCards(problems) {
 
 // Render the game board
 function renderBoard() {
+    const focusedCard = elements.gameBoard.contains(document.activeElement)
+        ? document.activeElement.dataset.cardId : null;
     elements.gameBoard.innerHTML = '';
     
-    gameState.cards.forEach(card => {
-        const cardElement = document.createElement('div');
+    gameState.cards.forEach((card, index) => {
+        const cardElement = document.createElement('button');
+        cardElement.type = 'button';
         cardElement.className = 'memory-card';
         cardElement.dataset.cardId = card.id;
+        cardElement.setAttribute('aria-label', card.isMatched
+            ? `Matched: ${card.content}` : card.isFlipped ? `Revealed: ${card.content}` : `Hidden card ${index + 1}`);
         
         if (card.isFlipped) cardElement.classList.add('flipped');
         if (card.isMatched) cardElement.classList.add('matched');
         
         cardElement.innerHTML = `
-            <div class="card-back">🧠</div>
-            <div class="card-front">${card.content}</div>
+            <div class="card-back" aria-hidden="true">🧠</div>
+            <div class="card-front" aria-hidden="true">${card.content}</div>
         `;
         
         cardElement.addEventListener('click', () => flipCard(card.id));
         elements.gameBoard.appendChild(cardElement);
+        if (card.id === focusedCard) cardElement.focus({ preventScroll: true });
     });
 }
 
@@ -201,6 +207,9 @@ function checkMatch() {
         const card2Element = document.querySelector(`[data-card-id="${card2.id}"]`);
         card1Element.classList.add('matched');
         card2Element.classList.add('matched');
+        card1Element.setAttribute('aria-label', `Matched: ${card1.content}`);
+        card2Element.setAttribute('aria-label', `Matched: ${card2.content}`);
+        gameState.canFlip = true;
         
         // Check for game completion
         if (gameState.matchedPairs === 8) {
@@ -219,12 +228,12 @@ function checkMatch() {
             card2.isFlipped = false;
             card1Element.classList.remove('wrong');
             card2Element.classList.remove('wrong');
+            gameState.canFlip = true;
             renderBoard();
         }, 1000);
     }
     
     gameState.flippedCards = [];
-    gameState.canFlip = true;
     updateDisplay();
 }
 
@@ -268,12 +277,14 @@ function startGame() {
     
     renderBoard();
     updateDisplay();
+    elements.gameBoard.querySelector('.memory-card')?.focus();
 }
 
 // End game
 function endGame() {
     gameState.isPlaying = false;
     clearInterval(gameState.timer);
+    if (window.reportBossCompletion) window.reportBossCompletion('math-memory');
     if (typeof window.submitLeaderboardScore === 'function') {
         const efficiencyScore = Math.max(1, 10000 - Math.min(gameState.moves, 9999));
         window.submitLeaderboardScore(efficiencyScore, 'math-memory');

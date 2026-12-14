@@ -403,7 +403,7 @@
         border: 0;
         background: transparent;
         color: #cbd5e1;
-        font-size: 26px;
+        font-size: 1rem;
         line-height: 1;
         cursor: pointer;
     }
@@ -578,7 +578,7 @@
                 <p id="station-topic" class="station-topic">Topic</p>
                 <h3 id="station-title">Station</h3>
             </div>
-            <button id="close-modal" class="close-btn" type="button" aria-label="Close">&times;</button>
+            <button id="close-modal" class="close-btn" type="button">Back</button>
         </div>
 
         <p id="station-description"></p>
@@ -589,6 +589,7 @@
 
         <div class="modal-actions">
             <button id="next-question" class="utility-btn primary" type="button" disabled>Next Question</button>
+            <button id="replay-checkpoint" class="utility-btn" type="button" hidden>Replay checkpoint</button>
             <button id="close-station" class="utility-btn" type="button">Close Station</button>
         </div>
     </div>
@@ -796,6 +797,8 @@
     let activeRunSolved = 0;
     let activeRunTarget = 2;
     let isReviewMode = false;
+    let activeAnswered = false;
+    let activeRunFinished = false;
     let activeUsedQuestionIds = new Set();
     let activeLastQuestionId = null;
 
@@ -813,6 +816,7 @@
     const choiceGrid = document.getElementById('choice-grid');
     const feedback = document.getElementById('feedback');
     const nextQuestionBtn = document.getElementById('next-question');
+    const replayCheckpointBtn = document.getElementById('replay-checkpoint');
 
     const nodeLayout = [
         { x: 10, y: 68 },
@@ -940,7 +944,8 @@
     }
 
     function renderQuestion() {
-        if (!activeStation) return;
+        if (!activeStation || activeRunFinished) return;
+        activeAnswered = false;
         activeQuestion = pickQuestion(activeStation);
         stationTopic.textContent = activeStation.topic;
         stationTitle.textContent = activeStation.title;
@@ -962,9 +967,10 @@
     }
 
     function checkAnswer(choiceIndex) {
-        if (!activeStation || !activeQuestion) return;
+        if (!activeStation || !activeQuestion || activeAnswered || activeRunFinished) return;
         const isCorrect = choiceIndex === activeQuestion.answer;
         if (isCorrect) {
+            activeAnswered = true;
             if (isReviewMode) {
                 feedback.textContent = 'Correct. Nice review work!';
                 feedback.style.color = '#4ade80';
@@ -975,6 +981,7 @@
             activeRunSolved += 1;
             updateStreakBox();
             if (activeRunSolved >= activeRunTarget) {
+                activeRunFinished = true;
                 feedback.textContent = 'Station complete. Great Earth Science thinking!';
                 feedback.style.color = '#4ade80';
                 completionState[activeStation.id] = {
@@ -983,11 +990,12 @@
                 };
                 saveProgress();
                 drawStations();
+                if (window.reportBossCompletion) window.reportBossCompletion(`earth-science-${stations.indexOf(activeStation) + 1}`);
             } else {
                 feedback.textContent = `Correct. ${activeRunTarget - activeRunSolved} more to clear this station.`;
                 feedback.style.color = '#4ade80';
             }
-            nextQuestionBtn.disabled = false;
+            nextQuestionBtn.disabled = activeRunFinished;
         } else {
             feedback.textContent = 'Not yet. Read the clues and try again.';
             feedback.style.color = '#f87171';
@@ -1002,6 +1010,8 @@
         activeStation = stations[stationIndex];
         if (!activeStation) return;
         isReviewMode = isStationCompleted(stationId);
+        replayCheckpointBtn.hidden = !isReviewMode;
+        activeRunFinished = false;
         activeRunSolved = 0;
         activeRunTarget = 2 + Math.floor(Math.random() * 2);
         activeUsedQuestionIds = new Set();
@@ -1024,6 +1034,16 @@
     }
 
     document.getElementById('next-question').addEventListener('click', renderQuestion);
+    replayCheckpointBtn.addEventListener('click', () => {
+        isReviewMode = false;
+        activeRunFinished = false;
+        activeRunSolved = 0;
+        activeRunTarget = 2 + Math.floor(Math.random() * 2);
+        activeUsedQuestionIds = new Set();
+        activeLastQuestionId = null;
+        replayCheckpointBtn.hidden = true;
+        renderQuestion();
+    });
     document.getElementById('close-modal').addEventListener('click', closeModal);
     document.getElementById('close-station').addEventListener('click', closeModal);
 

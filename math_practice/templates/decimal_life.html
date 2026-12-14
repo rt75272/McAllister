@@ -473,6 +473,7 @@ document.querySelectorAll('.calculator-toggle, #calculatorPopup').forEach((calcu
         if (remaining < 0 || match.players.every((player) => player.finished)) {
             match.complete = true;
             saveMatch();
+            if (window.reportBossCompletion) window.reportBossCompletion('decimal-life');
             showResults();
             return;
         }

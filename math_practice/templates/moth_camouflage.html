@@ -591,6 +591,7 @@
         const collectedTrait = collectionMoths[nearestIndex].trait;
         collectionMoths.splice(nearestIndex, 1);
         collectedCount += 1;
+        if (collectedCount === 10 && window.reportBossCompletion) window.reportBossCompletion('moth-camouflage');
         collectedByTrait[collectedTrait] += 1;
         huntCollectedByTrait[collectedTrait] += 1;
         $('collectedCount').textContent = String(collectedCount);

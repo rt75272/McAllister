@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Final Boss Battle{% endblock %}
+{% block extra_styles %}
+<style>
+    body { margin: 0; color: #f8fafc; background: radial-gradient(circle at 50% 5%, #7c2d12, transparent 40%), #080b20; font: 16px/1.6 'Lexend', sans-serif; }
+    .boss-arena { box-sizing: border-box; max-width: 1000px; min-height: 100vh; margin: auto; padding: 90px 20px 40px; }
+    .boss-arena a { color: #a5f3fc; }
+    .boss-arena [hidden] { display: none !important; }
+    .boss-arena button { padding: 12px 16px; border: 2px solid #a5b4fc; border-radius: 12px; background: #312e81; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+    .boss-arena button:hover:not(:disabled) { background: #4338ca; }
+    .boss-arena button:disabled { opacity: .7; cursor: default; }
+    .boss-arena :focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+    .boss-scene { display: grid; grid-template-columns: minmax(160px, .7fr) 2fr; gap: 20px; align-items: start; }
+    .boss-portrait, .boss-panel { border: 2px solid #a78bfa; border-radius: 22px; padding: 20px; background: rgba(15, 23, 42, .94); box-shadow: 0 0 30px rgba(167, 139, 250, .2); }
+    .boss-portrait { text-align: center; }
+    .boss-face { font-size: clamp(5rem, 12vw, 9rem); line-height: 1.2; filter: drop-shadow(0 0 18px #fb7185); }
+    .boss-arena progress { width: 100%; height: 20px; accent-color: #fb7185; }
+    .boss-options { display: grid; gap: 10px; }
+    .boss-options button { text-align: left; }
+    #battle-question { font-size: clamp(1.15rem, 2.5vw, 1.5rem); font-weight: 700; }
+    #battle-feedback { min-height: 3em; }
+    @media (max-width: 650px) { .boss-scene { grid-template-columns: 1fr; } .boss-portrait { padding: 12px; } .boss-face { font-size: 4rem; } }
+    @media (prefers-reduced-motion: reduce) { .boss-face { filter: none; } }
+</style>
+{% endblock %}
+{% block content %}
+<main class="boss-arena">
+    <a href="{{ url_for('final_boss_planet') }}">← Back to Final Boss Planet</a>
+    <h1>The Eclipse Guardian</h1>
+    <p>Defeat the guardian by answering 15 questions across math, reading, science, and strategy. Each correct answer removes one shield. Three wrong answers end the battle; choose carefully!</p>
+    <div class="boss-scene">
+        <aside class="boss-portrait" aria-label="Guardian shields">
+            <div class="boss-face" aria-hidden="true">☄️</div>
+            <strong>Guardian shields</strong>
+            <progress id="boss-shields" max="15" value="15" aria-label="Guardian shields remaining"></progress>
+            <p id="boss-shields-text">15 shields remaining</p>
+            <p id="battle-lives">Hull: 3 / 3</p>
+        </aside>
+        <section class="boss-panel" aria-labelledby="battle-heading">
+            <h2 id="battle-heading">Battle briefing</h2>
+            <p id="battle-progress">Ready to begin?</p>
+            <p id="battle-question" aria-live="polite">Choose Start battle when you are ready.</p>
+            <div id="battle-options" class="boss-options"></div>
+            <p id="battle-feedback" role="status" aria-live="polite"></p>
+            <button type="button" id="battle-start">Start battle</button>
+        </section>
+    </div>
+</main>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/final_boss.js') }}"></script>
+{% endblock %}

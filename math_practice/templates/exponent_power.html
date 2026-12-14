@@ -12,6 +12,7 @@
     {% include "_account_navigation.html" %}
     <!-- Navigation -->
     <div class="nav-header">
+        {% include "_standalone_fullscreen.html" %}
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">🏠 Home</a>
         <h1 class="game-title">⚡ Exponent Power</h1>
     </div>

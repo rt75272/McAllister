@@ -218,6 +218,7 @@
             if (leftScore >= 7) {
                 running = false;
                 statusEl.textContent = 'You win! Press Restart.';
+                if (window.reportBossCompletion) window.reportBossCompletion('pong-arcade');
             } else {
                 resetBall(-1);
             }

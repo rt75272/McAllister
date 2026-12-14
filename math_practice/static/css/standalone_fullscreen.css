@@ -1,0 +1,37 @@
+.nav-header:has(.standalone-fullscreen),
+.game-nav:has(.standalone-fullscreen) {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 52px;
+}
+
+.standalone-fullscreen {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.standalone-fullscreen-button {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 2px solid #67e8f9;
+    border-radius: 10px;
+    background: #164e63;
+    color: #fff;
+    font: 700 14px sans-serif;
+    cursor: pointer;
+}
+
+.standalone-fullscreen-button:focus-visible {
+    outline: 3px solid #facc15;
+    outline-offset: 3px;
+}
+
+.standalone-fullscreen-status:not(:empty) {
+    padding: 8px;
+    border-radius: 8px;
+    background: #7f1d1d;
+    color: #fff;
+    font: 14px sans-serif;
+}

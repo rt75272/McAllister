@@ -213,6 +213,7 @@ class AreaExplorer {
 
     /* ══════════ Problem dispatch ══════════ */
     generateProblem() {
+        this.setProblemPending(false);
         if (this.difficulty === 'hard') {
             const r = Math.random();
             if (r < 0.35) this.currentFormat = 'fraction';
@@ -731,6 +732,7 @@ class AreaExplorer {
 
     /* ──────────── Answer Handling ──────────── */
     submitAnswer() {
+        if (this.problemPending) return;
         const input = document.getElementById('answer-input');
         const raw = input.value.trim();
         if (raw === '') return;
@@ -741,6 +743,7 @@ class AreaExplorer {
             return;
         }
 
+        this.setProblemPending(true);
         if (Math.abs(userAnswer - this.currentAnswer) <= this.tolerance) {
             this.recordAdaptiveAnswer(true);
             this.handleCorrect();
@@ -789,6 +792,8 @@ class AreaExplorer {
     }
 
     skipProblem() {
+        if (this.problemPending) return;
+        this.setProblemPending(true);
         this.levelStats.skips++;
         this.showFeedback(`⏭ Skipped. The answer was ${this.fmt(this.currentAnswer)}.`, 'hint');
         this.questionsCompleted++;
@@ -799,6 +804,13 @@ class AreaExplorer {
         } else {
             setTimeout(() => this.generateProblem(), 1200);
         }
+    }
+
+    setProblemPending(pending) {
+        this.problemPending = pending;
+        document.getElementById('submit-btn').disabled = pending;
+        document.querySelector('.new-btn').disabled = pending;
+        document.querySelector('.skip-btn').disabled = pending;
     }
 
     showFeedback(text, type) {
@@ -817,6 +829,9 @@ class AreaExplorer {
     /* ──────────── Level / Game Flow ──────────── */
     completeLevel() {
         const { correct, incorrect, hints, skips } = this.levelStats;
+        if (correct === this.questionsPerLevel && window.reportBossCompletion) {
+            window.reportBossCompletion('area-explorer');
+        }
         const statsText = `Correct: ${correct} | Incorrect: ${incorrect} | Hints: ${hints} | Skips: ${skips}`;
 
         if (this.currentLevel >= this.totalLevels) {

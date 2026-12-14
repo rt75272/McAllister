@@ -304,6 +304,7 @@
 
 {% block content %}
     <div class="nav-header">
+        {% include "_standalone_fullscreen.html" %}
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">🏠 Home</a>
         <h2 class="page-title">🔢 Decimal Master</h2>
     </div>
@@ -343,7 +344,7 @@
             </div>
             <div>
                 <button onclick="submitAnswer()" class="submit-btn" id="submit-btn">Submit Answer</button>
-                <button onclick="newQuestion()" class="skip-btn">New Question</button>
+                <button onclick="newQuestion()" class="skip-btn" id="new-question-btn">New Question</button>
             </div>
         </div>
 
@@ -373,6 +374,8 @@
         let questionCount = 0;
         let currentAnswer = 0;
         let currentQuestion = '';
+        let correctAnswers = 0;
+        let problemPending = false;
 
         const levels = [
             {
@@ -526,6 +529,9 @@
         }
 
         function newQuestion() {
+            problemPending = false;
+            document.getElementById('submit-btn').disabled = false;
+            document.getElementById('new-question-btn').disabled = false;
             const currentLevel = levels[Math.min(level - 1, levels.length - 1)];
             const questionData = currentLevel.generator();
             
@@ -543,6 +549,7 @@
         }
 
         function submitAnswer() {
+            if (problemPending) return;
             const userAnswer = parseFloat(document.getElementById('answer-input').value);
             const resultDiv = document.getElementById('result-message');
             const hintDiv = document.getElementById('hint-box');
@@ -554,10 +561,15 @@
                 return;
             }
             
+            problemPending = true;
+            document.getElementById('submit-btn').disabled = true;
+            document.getElementById('new-question-btn').disabled = true;
             const tolerance = 0.001; // Allow for small rounding differences
             const isCorrect = Math.abs(userAnswer - currentAnswer) < tolerance;
             
             if (isCorrect) {
+                correctAnswers++;
+                if (correctAnswers === 10 && window.reportBossCompletion) window.reportBossCompletion('decimal-master');
                 score += (level * 10);
                 streak++;
                 

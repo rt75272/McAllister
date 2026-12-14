@@ -133,6 +133,7 @@ class FractionMaster {
     }
 
     generateNewProblem() {
+        this.setProblemPending(false);
         const levelType = this.levels[this.currentLevel].type;
         
         switch (levelType) {
@@ -429,6 +430,7 @@ class FractionMaster {
     }
 
     submitAnswer() {
+        if (this.problemPending) return;
         const userNum = parseInt(this.elements.numeratorInput.value);
         const userDen = parseInt(this.elements.denominatorInput.value);
         
@@ -453,6 +455,7 @@ class FractionMaster {
     }
 
     handleCorrectAnswer() {
+        this.setProblemPending(true);
         this.score += 10 + this.streak;
         this.streak++;
         this.questionsCompleted++;
@@ -501,6 +504,8 @@ class FractionMaster {
     }
 
     skipProblem() {
+        if (this.problemPending) return;
+        this.setProblemPending(true);
         this.questionsCompleted++;
         this.levelStats.skips++;
         this.streak = 0;
@@ -519,7 +524,18 @@ class FractionMaster {
         this.updateDisplay();
     }
 
+    setProblemPending(pending) {
+        this.problemPending = pending;
+        this.elements.submitAnswer.disabled = pending;
+        this.elements.newProblem.disabled = pending;
+        this.elements.skipProblem.disabled = pending;
+    }
+
     completeLevel() {
+        if (this.levelStats.correct === this.questionsPerLevel && window.reportBossCompletion) {
+            window.reportBossCompletion('fraction-master');
+            window.reportBossCompletion('station-2-9');
+        }
         const accuracy = Math.round((this.levelStats.correct / this.questionsPerLevel) * 100);
         
         this.elements.levelStats.innerHTML = `

@@ -12,6 +12,7 @@
     {% include "_account_navigation.html" %}
     <!-- Navigation back to home -->
     <div class="nav-header">
+        {% include "_standalone_fullscreen.html" %}
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">🏠 Home</a>
         <h2 class="game-title">Fraction Master</h2>
     </div>

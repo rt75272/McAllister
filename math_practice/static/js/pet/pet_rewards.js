@@ -88,6 +88,7 @@
         if (position === sequence.length) {
             trickButtons.forEach(choice => { choice.disabled = true; });
             trickStatus.textContent = 'Routine complete! Your companion learned the tricks.';
+            if (window.reportBossCompletion) window.reportBossCompletion('pet-trick-training');
             if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'pet-trick-training');
         } else {
             trickStatus.textContent = `Trick ${position + 1} of 3: ${names[sequence[position]]}.`;

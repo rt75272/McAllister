@@ -384,6 +384,76 @@
             overflow-y: auto;
         }
 
+        .accessible-modal-overlay.immersive-station {
+            padding: 0;
+            background: #060c20;
+        }
+
+        .immersive-station .accessible-modal-container {
+            width: 100%;
+            max-width: none;
+            height: 100vh;
+            height: 100dvh;
+            max-height: none;
+            border: 0;
+            border-radius: 0;
+            padding: clamp(16px, 3vw, 36px);
+            background:
+                radial-gradient(circle at 15% 5%, rgba(34, 211, 238, .18), transparent 28rem),
+                radial-gradient(circle at 90% 30%, rgba(139, 92, 246, .2), transparent 30rem),
+                #070f25;
+        }
+
+        .immersive-station .station-header,
+        .immersive-station #modal-body-content {
+            width: min(100%, 1050px);
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .immersive-station #modal-station-title {
+            font-size: clamp(1.1rem, 3vw, 1.8rem);
+        }
+
+        .immersive-station #modal-body-content {
+            font-size: clamp(1rem, 1.5vw, 1.15rem);
+        }
+
+        .immersive-station #modal-body-content canvas {
+            display: block;
+            width: min(100%, 800px);
+            height: auto;
+            margin: 0 auto;
+            border: 1px solid #536e9d;
+            border-radius: 14px;
+            box-shadow: 0 0 25px rgba(34, 211, 238, .14);
+        }
+
+        .station-header-actions, .station-touch-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .station-header-actions button, .station-touch-controls button {
+            min-height: 44px;
+            padding: 8px 14px;
+            border: 1px solid #67e8f9;
+            border-radius: 10px;
+            color: #f8fafc;
+            background: #172554;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .station-header-actions button:focus-visible, .station-touch-controls button:focus-visible {
+            outline: 3px solid #facc15;
+            outline-offset: 3px;
+        }
+
         /* Lighten key copy blocks for better contrast on dark map backgrounds. */
         #planet-title-full,
         #modal-station-title {
@@ -603,16 +673,20 @@
 </div>
 
 <!-- ACCESSIBLE MODAL OVERLAY WRAPPER -->
-<div id="accessible-modal" class="accessible-modal-overlay">
+<div id="accessible-modal" class="accessible-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-station-title">
     <div class="accessible-modal-container space-y-5">
         <!-- Header -->
-        <div class="flex justify-between items-start border-b border-slate-850 pb-3 mb-4">
+        <div class="station-header flex justify-between items-start border-b border-slate-850 pb-3 mb-4">
             <div>
                 <span id="modal-station-type" class="text-[10px] font-black uppercase text-[#67e8f9] tracking-widest block">STATION TYPE</span>
                 <h3 id="modal-station-title" class="font-extrabold text-sm text-slate-100">Station Title</h3>
             </div>
-            <button id="modal-close" class="text-slate-400 hover:text-white text-2xl font-bold font-mono focus:outline-none">&times;</button>
+            <div class="station-header-actions">
+                <button id="modal-fullscreen" type="button" hidden>Enter fullscreen</button>
+                <button id="modal-close" type="button" aria-label="Back to stations">Back</button>
+            </div>
         </div>
+        <p id="modal-fullscreen-status" class="station-header" role="status"></p>
 
         <!-- Content Body -->
         <div id="modal-body-content" class="text-sm leading-relaxed space-y-4">
@@ -625,8 +699,20 @@
 {% block extra_scripts %}
     <script src="{{ url_for('static', filename='js/station_previews.js') }}"></script>
     <script src="{{ url_for('static', filename='js/planet_six_stations.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/immersive_fullscreen.js') }}"></script>
     <script>
         const planetId = parseInt("{{ planet_id }}") || 1;
+        const immersiveStations = (planetId >= 1 && planetId <= 10) || planetId === 26;
+        const stationModal = document.getElementById('accessible-modal');
+        let stationFullscreen = null;
+        let stationOpener = null;
+        let stationOpenerId = null;
+        if (immersiveStations) {
+            stationModal.classList.add('immersive-station');
+            const fullscreenButton = document.getElementById('modal-fullscreen');
+            fullscreenButton.hidden = false;
+            stationFullscreen = window.setupImmersiveFullscreen(stationModal, fullscreenButton, document.getElementById('modal-fullscreen-status'));
+        }
 
         // Active units define their own station counts. Gamified stations use a
         // `question_generator` function so students get freshly randomized questions.
@@ -1411,6 +1497,7 @@
         let activeStations = [];
         let activeStationRun = null;
         let activeModalCleanup = null;
+        let activeModalTimer = null;
         let highestUnitVisited = 1;
         let studentProfile = {
             ownedCharacters: ['nova-cadet'],
@@ -1642,15 +1729,19 @@
             const mType = document.getElementById('modal-station-type');
             const mBody = document.getElementById('modal-body-content');
 
+            cancelModalAction();
             if (activeModalCleanup) {
                 activeModalCleanup();
                 activeModalCleanup = null;
             }
 
+            stationOpener = document.activeElement;
+            stationOpenerId = station.id;
             mTitle.textContent = station.name;
             mType.textContent = station.type.toUpperCase();
             mBody.innerHTML = '';
             modal.style.display = 'flex';
+            document.getElementById('modal-close').focus();
 
             const activity = station.activity;
             activeStationRun = createStationRun(activity);
@@ -1723,11 +1814,12 @@
             loadFallbackPractice(mBody, station);
         }
 
-        function awardStation(station, points) {
+        function awardStation(station, points, reportBoss = true) {
             coins += points;
             saveState();
             markStationCompleted(station.id);
             if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'planet-hub');
+            if (reportBoss && window.reportBossCompletion) window.reportBossCompletion(`station-${planetId}-${station.id}`);
         }
 
         function randomFromQuestionBank(activity) {
@@ -2275,12 +2367,25 @@
             `;
         }
 
+        function scheduleModalAction(callback, delay) {
+            cancelModalAction();
+            activeModalTimer = setTimeout(() => {
+                activeModalTimer = null;
+                callback();
+            }, delay);
+        }
+
+        function cancelModalAction() {
+            if (activeModalTimer !== null) clearTimeout(activeModalTimer);
+            activeModalTimer = null;
+        }
+
         function resolveCorrectAttempt(container, station, activity, points, feedbackEl, successText, nextLoader) {
             if (!activeStationRun || activeStationRun.isSingle) {
                 awardStation(station, points);
                 feedbackEl.textContent = `${successText} +${points} points.`;
                 feedbackEl.style.color = '#10b981';
-                setTimeout(closeModal, 900);
+                scheduleModalAction(closeModal, 900);
                 return;
             }
 
@@ -2291,7 +2396,7 @@
                 awardStation(station, points);
                 feedbackEl.textContent = `${successText} Station complete! +${points} points.`;
                 feedbackEl.style.color = '#10b981';
-                setTimeout(closeModal, 1100);
+                scheduleModalAction(closeModal, 1100);
                 return;
             }
 
@@ -2301,7 +2406,7 @@
                 activeModalCleanup();
                 activeModalCleanup = null;
             }
-            setTimeout(() => nextLoader(container, station, activity), 750);
+            scheduleModalAction(() => nextLoader(container, station, activity), 750);
         }
 
         function bindEnterSubmit(inputIds, submitFn) {
@@ -2484,6 +2589,12 @@
                     </div>
                     <canvas id="math-snake-canvas" width="420" height="300" class="max-w-full border border-slate-700 rounded-lg bg-slate-950"></canvas>
                     <p class="text-[10px] text-slate-500 text-center">Use arrow keys or W A S D. Blue cells grow the snake; red hazard cores trigger math.</p>
+                    ${immersiveStations ? `<div class="station-touch-controls" aria-label="Snake direction controls">
+                        <button type="button" data-snake-direction="left" aria-label="Turn left">←</button>
+                        <button type="button" data-snake-direction="up" aria-label="Turn up">↑</button>
+                        <button type="button" data-snake-direction="down" aria-label="Turn down">↓</button>
+                        <button type="button" data-snake-direction="right" aria-label="Turn right">→</button>
+                    </div>` : ''}
                     <button id="snake-start" class="btn-accessible w-full">Start Snake</button>
                 </div>
                 <div id="snake-question-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/85 p-4">
@@ -2573,7 +2684,7 @@
                 feedback.textContent = '';
                 questionModal.classList.remove('hidden');
                 statusLabel.textContent = 'Math pause';
-                setTimeout(() => answerInput.focus(), 0);
+                answerInput.focus();
             }
             function resumeAfterQuestion() {
                 questionModal.classList.add('hidden');
@@ -2590,7 +2701,7 @@
                 statusLabel.textContent = 'Arena cleared';
                 runFeedback.textContent = `Arena cleared! +${points} companion coins.`;
                 runFeedback.style.color = '#10b981';
-                setTimeout(() => resolveCorrectAttempt(container, station, activity, points, runFeedback, 'Snake arena cleared!', loadMathSnake), 650);
+                scheduleModalAction(() => resolveCorrectAttempt(container, station, activity, points, runFeedback, 'Snake arena cleared!', loadMathSnake), 650);
             }
             function step() {
                 if (!state.running || state.paused || state.completed) return;
@@ -2635,6 +2746,10 @@
                 if (x === -state.direction.x && y === -state.direction.y) return;
                 state.queuedDirection = { x, y };
             }
+            const snakeDirections = { left: [-1, 0], up: [0, -1], down: [0, 1], right: [1, 0] };
+            container.querySelectorAll('[data-snake-direction]').forEach((button) => {
+                button.addEventListener('click', () => queueDirection(...snakeDirections[button.dataset.snakeDirection]));
+            });
             const keyHandler = (event) => {
                 if (document.activeElement === answerInput || state.paused) return;
                 const controls = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0] };
@@ -2649,7 +2764,7 @@
                     feedback.textContent = 'Correct! +50 points, +1 life, and a longer snake.';
                     feedback.style.color = '#10b981';
                     updateHud();
-                    setTimeout(() => {
+                    scheduleModalAction(() => {
                         if (state.score >= goalScore) { questionModal.classList.add('hidden'); finishStation(); } else { resumeAfterQuestion(); }
                     }, 700);
                 } else {
@@ -2663,7 +2778,7 @@
                     } else {
                         feedback.textContent = 'Incorrect. You lost 1 life and 2 snake segments.';
                         feedback.style.color = '#f87171';
-                        setTimeout(resumeAfterQuestion, 900);
+                        scheduleModalAction(resumeAfterQuestion, 900);
                     }
                 }
             };
@@ -2721,15 +2836,16 @@
                 <p class="text-slate-400"><span class="math-label">${challenge.scenario}</span>: ${challenge.task}</p>
                 ${progressBanner(points)}
                 <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
-                    <p class="text-[11px] text-slate-400">Drag one ingredient value into the oven lock.</p>
+                    <p class="text-[11px] text-slate-400">Drag or select one ingredient value for the oven lock.</p>
                     <div id="ingredient-pool" class="flex flex-wrap gap-2"></div>
-                    <div id="ingredient-drop" class="min-h-[52px] rounded-xl border-2 border-dashed border-cyan-500/70 bg-slate-900 p-3 text-center">Drop here</div>
+                    <div id="ingredient-drop" aria-live="polite" class="min-h-[52px] rounded-xl border-2 border-dashed border-cyan-500/70 bg-slate-900 p-3 text-center">Drop or select a value</div>
                     <button id="ingredient-check" class="btn-accessible w-full">Unlock Oven</button>
                 </div>
                 <p id="ingredient-feedback" class="text-xs font-bold text-center h-4"></p>
             `;
 
             const pool = document.getElementById('ingredient-pool');
+            const drop = document.getElementById('ingredient-drop');
             options.forEach((value) => {
                 const chip = document.createElement('button');
                 chip.type = 'button';
@@ -2737,10 +2853,10 @@
                 chip.textContent = value;
                 chip.draggable = true;
                 chip.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', value));
+                chip.addEventListener('click', () => { drop.textContent = value; });
                 pool.appendChild(chip);
             });
 
-            const drop = document.getElementById('ingredient-drop');
             drop.addEventListener('dragover', (e) => e.preventDefault());
             drop.addEventListener('drop', (e) => {
                 e.preventDefault();
@@ -2847,8 +2963,10 @@
                 <p class="text-slate-400"><span class="math-label">${challenge.scenario}</span>: ${challenge.task}</p>
                 ${progressBanner(points)}
                 <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <p class="text-[11px] text-slate-400">Drag or select the blocks. Clear them to try a different combination.</p>
                     <div id="block-pool" class="flex flex-wrap gap-2"></div>
-                    <div id="block-drop" class="min-h-[52px] rounded-xl border-2 border-dashed border-indigo-500/70 bg-slate-900 p-3 text-center">Drop expanded terms here</div>
+                    <div id="block-drop" aria-live="polite" class="min-h-[52px] rounded-xl border-2 border-dashed border-indigo-500/70 bg-slate-900 p-3 text-center">Drop or select terms here</div>
+                    <button id="block-clear" class="btn-accessible w-full" type="button">Clear blocks</button>
                     <button id="block-submit" class="btn-accessible w-full">Calibrate Engine</button>
                 </div>
                 <p id="block-feedback" class="text-xs font-bold text-center h-4"></p>
@@ -2857,6 +2975,10 @@
             const pool = document.getElementById('block-pool');
             const drop = document.getElementById('block-drop');
             const chosen = [];
+            const addBlock = (term) => {
+                chosen.push(term);
+                drop.textContent = chosen.join(' + ');
+            };
 
             candidates.forEach((term) => {
                 const b = document.createElement('button');
@@ -2865,14 +2987,18 @@
                 b.textContent = term;
                 b.draggable = true;
                 b.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', term));
+                b.addEventListener('click', () => addBlock(term));
                 pool.appendChild(b);
             });
 
             drop.addEventListener('dragover', (e) => e.preventDefault());
             drop.addEventListener('drop', (e) => {
                 e.preventDefault();
-                chosen.push(e.dataTransfer.getData('text/plain'));
-                drop.textContent = chosen.join(' + ');
+                addBlock(e.dataTransfer.getData('text/plain'));
+            });
+            document.getElementById('block-clear').addEventListener('click', () => {
+                chosen.length = 0;
+                drop.textContent = 'Drop or select terms here';
             });
 
             document.getElementById('block-submit').addEventListener('click', () => {
@@ -3011,7 +3137,7 @@
                         <span>Target: <span class="math-term">${totalGoalDistance}m</span></span>
                     </div>
                     <p class="text-[11px] text-slate-400">${courseProfile.description}</p>
-                    <canvas id="obstacle-course-canvas" width="420" height="220"></canvas>
+                    <canvas id="obstacle-course-canvas" width="420" height="220" tabindex="0" aria-label="Obstacle course. Use Space or Up to jump."></canvas>
                     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-300">
                         <span id="course-distance">Distance: 0m</span>
                         <span id="course-level">Level: 1/${totalLevels}</span>
@@ -3020,6 +3146,7 @@
                     </div>
                     <p id="course-best" class="text-[10px] text-slate-400 font-mono">Best this run: Level 1/${totalLevels}</p>
                     <button id="course-start" class="btn-accessible w-full">${isUnit1Station1Runner ? 'Start Training Run' : 'Start Course'}</button>
+                    ${immersiveStations ? '<div class="station-touch-controls"><button id="course-jump" type="button">Jump</button></div>' : ''}
                 </div>
                 <div id="arcade-checkpoint" class="hidden space-y-2 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
                     <p id="arcade-prompt" class="text-center font-mono text-sm"></p>
@@ -3348,6 +3475,8 @@
             }
 
             const handleKeydown = (e) => {
+                if (e.target.closest && e.target.closest('input, textarea, select')) return;
+                if (e.key === ' ' && e.target.closest && e.target.closest('button')) return;
                 if (e.key === ' ' || e.key === 'ArrowUp') {
                     e.preventDefault();
                     jump();
@@ -3355,9 +3484,11 @@
             };
 
             canvas.addEventListener('click', jump);
+            if (immersiveStations) document.getElementById('course-jump').addEventListener('click', jump);
             window.addEventListener('keydown', handleKeydown);
             startBtn.addEventListener('click', () => {
                 resetCourse();
+                canvas.focus();
             });
 
             const submitArcade = () => {
@@ -3747,7 +3878,7 @@
                 feedback.textContent = 'Mission verified! Checkpoint coordinates secured. +150 points!';
                 feedback.style.color = '#10b981';
                 setTimeout(() => {
-                    awardStation(station, points);
+                    awardStation(station, points, false);
                     closeModal();
                 }, 1000);
             });
@@ -3777,7 +3908,7 @@
                 feedback.textContent = 'Mission verified! River safely crossed. +150 points!';
                 feedback.style.color = '#10b981';
                 setTimeout(() => {
-                    awardStation(station, points);
+                    awardStation(station, points, false);
                     closeModal();
                 }, 1000);
             });
@@ -3807,7 +3938,7 @@
                 feedback.textContent = 'Mission verified! Passcodes solved and vault breached. +150 points!';
                 feedback.style.color = '#10b981';
                 setTimeout(() => {
-                    awardStation(station, points);
+                    awardStation(station, points, false);
                     closeModal();
                 }, 1000);
             });
@@ -3837,7 +3968,7 @@
                 feedback.textContent = `Mission verified! Fraction round complete. +${points} points!`;
                 feedback.style.color = '#10b981';
                 setTimeout(() => {
-                    awardStation(station, points);
+                    awardStation(station, points, false);
                     closeModal();
                 }, 1000);
             });
@@ -4242,8 +4373,13 @@
                         <span id="ad-score">Destroyed: 0/${waves[0].count}</span>
                         <span id="ad-shields">Shields: 3</span>
                     </div>
-                    <canvas id="ad-canvas" width="420" height="240"></canvas>
+                    <canvas id="ad-canvas" width="420" height="240" tabindex="0" aria-label="Asteroid division. Move with arrow keys or A and D, and fire with Space."></canvas>
                     <p class="text-[10px] text-slate-500 text-center">Arrow keys / A-D to move &middot; Space or click to fire</p>
+                    ${immersiveStations ? `<div class="station-touch-controls" aria-label="Ship controls">
+                        <button id="ad-left" type="button">Hold left</button>
+                        <button id="ad-fire" type="button">Fire</button>
+                        <button id="ad-right" type="button">Hold right</button>
+                    </div>` : ''}
                     <button id="ad-start" class="btn-accessible w-full">Start Survival</button>
                 </div>
                 <div id="ad-checkpoint" class="hidden space-y-2 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
@@ -4284,6 +4420,7 @@
             function currentWave() { return waves[state.wave]; }
 
             function resetGame() {
+                if (state.animationId) cancelAnimationFrame(state.animationId);
                 state.wave = 0;
                 state.destroyed = 0;
                 state.shields = 3;
@@ -4413,7 +4550,7 @@
                         feedback.textContent = `All waves cleared! Victory! +${points} points.`;
                         feedback.style.color = '#10b981';
                         awardStation(station, points);
-                        setTimeout(closeModal, 1500);
+                        scheduleModalAction(closeModal, 1500);
                     } else {
                         const challenge = getFreshChallenge(activity);
                         checkpoint.classList.remove('hidden');
@@ -4478,13 +4615,51 @@
                 state.animationId = requestAnimationFrame(loop);
             }
 
-            const handleKeydown = e => { state.keys[e.key.toLowerCase().replace('arrow','')] = true; if (e.key === ' ') { e.preventDefault(); fireLaser(); } };
+            const handleKeydown = e => {
+                if (e.target.closest && e.target.closest('input, textarea, select')) return;
+                if (e.key === ' ' && e.target.closest && e.target.closest('button')) return;
+                state.keys[e.key.toLowerCase().replace('arrow','')] = true;
+                if (e.key === ' ') { e.preventDefault(); fireLaser(); }
+            };
             const handleKeyup = e => { state.keys[e.key.toLowerCase().replace('arrow','')] = false; };
 
             canvas.addEventListener('click', fireLaser);
+            if (immersiveStations) {
+                ['left', 'right'].forEach((direction) => {
+                    const button = document.getElementById(`ad-${direction}`);
+                    const release = () => { state.keys[direction] = false; };
+                    button.addEventListener('pointerdown', (event) => {
+                        event.preventDefault();
+                        button.setPointerCapture(event.pointerId);
+                        state.keys[direction] = true;
+                    });
+                    button.addEventListener('pointerup', release);
+                    button.addEventListener('pointercancel', release);
+                    button.addEventListener('lostpointercapture', release);
+                    button.addEventListener('blur', release);
+                    button.addEventListener('keydown', (event) => {
+                        if (event.key === ' ' || event.key === 'Enter') {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            state.keys[direction] = true;
+                        }
+                    });
+                    button.addEventListener('keyup', (event) => {
+                        if (event.key === ' ' || event.key === 'Enter') {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            release();
+                        }
+                    });
+                });
+                document.getElementById('ad-fire').addEventListener('click', fireLaser);
+            }
             window.addEventListener('keydown', handleKeydown);
             window.addEventListener('keyup', handleKeyup);
-            startBtn.addEventListener('click', resetGame);
+            startBtn.addEventListener('click', () => {
+                resetGame();
+                canvas.focus();
+            });
             
             document.getElementById('ad-submit').addEventListener('click', () => {
                 const input = document.getElementById('ad-input').value;
@@ -4788,14 +4963,27 @@
         }
 
         function closeModal() {
+            cancelModalAction();
             if (activeModalCleanup) {
                 activeModalCleanup();
                 activeModalCleanup = null;
             }
+            if (stationFullscreen) stationFullscreen.exit();
             document.getElementById('accessible-modal').style.display = 'none';
+            if (stationOpener && stationOpener.isConnected) {
+                stationOpener.focus();
+            } else if (stationOpenerId !== null) {
+                const replacement = document.querySelectorAll('#nodes-container .station-node')[stationOpenerId - 1];
+                if (replacement) replacement.focus();
+            }
         }
 
         document.getElementById('modal-close').addEventListener('click', closeModal);
+        window.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && stationModal.style.display === 'flex' && !document.fullscreenElement) {
+                closeModal();
+            }
+        });
         window.onload = setupPlanetHub;
         window.addEventListener('pageshow', loadState);
         window.addEventListener('storage', (event) => {

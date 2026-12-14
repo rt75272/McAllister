@@ -544,6 +544,7 @@
             window.setTimeout(makeComputerMove, 140);
         } else {
             render();
+            if (game.in_checkmate() && game.turn() === 'b' && window.reportBossCompletion) window.reportBossCompletion('chess-planet');
             if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'chess-planet');
         }
     }
@@ -813,6 +814,9 @@
         $('joinGame').hidden = true;
         $('whiteLabel').textContent = `♙ White · ${liveColor === 'w' ? 'You' : 'Friend'}`;
         $('blackLabel').textContent = `Black · ${liveColor === 'b' ? 'You' : 'Friend'} ♟`;
+        if (changed && liveJoined && liveColor && game.in_checkmate() && game.turn() !== liveColor && window.reportBossCompletion) {
+            window.reportBossCompletion('chess-planet');
+        }
         if (changed && liveJoined && game.game_over() && window.submitLeaderboardScore) {
             window.submitLeaderboardScore(1, 'chess-planet');
         }

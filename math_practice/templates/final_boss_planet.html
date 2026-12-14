@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Final Boss Planet{% endblock %}
+{% block extra_styles %}
+<style>
+    body { margin: 0; background: radial-gradient(circle at 75% 0, #713f12, transparent 38%), radial-gradient(circle at 15% 15%, #4c1d95, transparent 35%), #070b1c; color: #f8fafc; font: 16px/1.6 'Lexend', sans-serif; }
+    .boss-hub { box-sizing: border-box; max-width: 1000px; margin: auto; padding: 95px 20px 50px; }
+    .boss-hub a { color: #a5f3fc; }
+    .boss-hub [hidden] { display: none !important; }
+    .boss-card, .boss-hub details { margin: 18px 0; padding: 18px; border: 1px solid #a78bfa; border-radius: 16px; background: rgba(15, 23, 42, .94); }
+    .boss-hub button, .boss-enter { display: inline-block; padding: 10px 15px; border: 1px solid #fde68a; border-radius: 9px; background: #713f12; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+    .boss-enter { text-decoration: none; }
+    .boss-hub :focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+    .boss-hub progress { display: block; width: 100%; height: 20px; accent-color: #fbbf24; }
+    .boss-hub summary { cursor: pointer; font-weight: bold; }
+    .boss-objectives { padding: 0; list-style: none; }
+    .boss-objectives li { border-top: 1px solid #475569; padding: 14px 0; }
+    .boss-objectives p { margin: 5px 0; }
+</style>
+{% endblock %}
+{% block content %}
+<main class="boss-hub">
+    <a href="{{ url_for('quest_map') }}">← Back to space</a>
+    <h1>Final Boss Planet</h1>
+    <div class="boss-card">
+        <p>Prepare for a difficult battle of math, reading, science, and strategy. Unlock the arena by completing {{ percent }}% of the listed game and station goals.</p>
+        <p>Complete goals while signed in to record progress automatically. Most games report completion from your browser and are not independently verified by the server.</p>
+        <p>Older reports are not counted because automatic and manual reports could not be distinguished. Previously completed goals must be replayed. Pinball and Dino are hosted elsewhere and do not count because their results cannot be tracked.</p>
+        {% if current_account_name %}
+        <p id="boss-progress">{{ completed|length }} / {{ total }} goals recorded; {{ required }} needed.</p>
+        <progress id="boss-progress-bar" max="{{ total }}" value="{{ completed|length }}" aria-label="Recorded goals"></progress>
+        <p id="boss-unlock-status">{% if completed|length >= required %}The arena is unlocked!{% else %}The arena is locked.{% endif %}</p>
+        <a id="boss-enter" class="boss-enter" href="{{ url_for('final_boss_arena') }}" {% if completed|length < required %}hidden{% endif %}>Enter the final battle</a>
+        {% else %}
+        <p><a href="{{ url_for('account_login', next='/final-boss-planet') }}">Sign in</a> to save your progress and unlock the arena.</p>
+        {% endif %}
+    </div>
+    <h2>Game and station goals</h2>
+    {% for group, games in groups.items() %}
+    <details>
+        <summary>{{ group }} ({{ games|length }})</summary>
+        <ul class="boss-objectives">
+        {% for game in games %}
+            <li>
+                <strong>{{ game.name }}</strong>
+                <p>{{ game.goal }} <a href="{{ game.url }}">Play</a></p>
+                {% if current_account_name %}<p>{{ 'Completed' if game.key in completed else 'Not completed yet' }}</p>{% endif %}
+            </li>
+        {% endfor %}
+        </ul>
+    </details>
+    {% endfor %}
+</main>
+{% endblock %}

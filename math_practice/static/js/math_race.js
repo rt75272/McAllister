@@ -95,6 +95,7 @@ function generateProblem(difficulty) {
 // Display new question
 function showNewQuestion() {
     const problem = generateProblem(gameState.difficulty);
+    gameState.acceptingAnswer = true;
     gameState.currentQuestion = problem.question;
     gameState.currentAnswer = problem.answer;
     gameState.totalQuestions++;
@@ -109,6 +110,8 @@ function showNewQuestion() {
 
 // Check answer
 function checkAnswer() {
+    if (!gameState.isPlaying || !gameState.acceptingAnswer) return;
+    gameState.acceptingAnswer = false;
     const userAnswer = parseFloat(elements.answerInput.value);
     const correct = userAnswer === gameState.currentAnswer;
     
@@ -116,6 +119,7 @@ function checkAnswer() {
         gameState.score += 10 + (gameState.streak * 2); // Bonus points for streak
         gameState.streak++;
         gameState.correctAnswers++;
+        if (gameState.correctAnswers === 10 && window.reportBossCompletion) window.reportBossCompletion('math-race');
         gameState.maxStreak = Math.max(gameState.maxStreak, gameState.streak);
         
         elements.feedback.textContent = '✓ Correct!';

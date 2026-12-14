@@ -12,6 +12,10 @@
     .ship-preview { height: 260px; background: radial-gradient(circle, #273c6e, #080f24); border-radius: 12px; }
     .ship-preview canvas { display: block; width: 100%; height: 100%; }
     .explorer-preview { display: block; height: 220px; width: 100%; }
+    .wardrobe-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; }
+    .wardrobe-controls label { display: grid; gap: .3rem; font-weight: 700; }
+    .wardrobe-controls select { width: 100%; padding: .5rem; border: 1px solid #7dd3fc; border-radius: 8px; background: #fff; color: #172554; font: inherit; }
+    .wardrobe-controls select:focus-visible { outline: 3px solid #fde047; outline-offset: 3px; }
     .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; }
     .shop-item { display: flex; flex-direction: column; gap: .4rem; background: #202f50; border-radius: 12px; padding: .8rem; }
     .shop-item button { margin-top: auto; }
@@ -42,16 +46,57 @@
                 <ellipse cx="90" cy="205" rx="60" ry="9" fill="#080f24"/>
                 <path id="explorer-suit" d="M56 96 Q38 105 40 158 L56 163 L61 195 L82 195 L90 157 L98 195 L119 195 L124 163 L140 158 Q142 105 124 96 Z" fill="#cbd5e1"/>
                 <path id="explorer-crystal" d="M65 110 L90 100 L115 110 L90 145 Z M65 110 L90 125 L115 110 M90 100 V145" fill="none" stroke="#f5d0fe" stroke-width="4" style="display:none"/>
+                <rect x="76" y="146" width="28" height="15" rx="4" fill="#e0f2fe"/>
+                <text id="explorer-insignia" x="90" y="157" fill="#172554" font-size="9" font-weight="bold" text-anchor="middle">NC</text>
                 <circle cx="90" cy="65" r="44" fill="#dbeafe" stroke="#64748b" stroke-width="5"/>
                 <ellipse id="explorer-face" cx="90" cy="66" rx="32" ry="27" fill="#5eead4"/>
-                <circle cx="78" cy="64" r="4" fill="#172554"/><circle cx="102" cy="64" r="4" fill="#172554"/>
+                <path id="hair-short" d="M58 62 Q55 29 90 32 Q125 29 122 62 L115 53 Q100 58 89 47 Q77 57 64 54 Z" fill="#563323" style="display:none"/>
+                <g id="hair-curly" fill="#33221f" style="display:none">
+                    <circle cx="64" cy="49" r="10"/><circle cx="74" cy="39" r="10"/><circle cx="87" cy="36" r="10"/>
+                    <circle cx="101" cy="36" r="10"/><circle cx="113" cy="42" r="10"/><circle cx="119" cy="52" r="8"/>
+                </g>
+                <path id="hair-ponytail" d="M58 61 Q55 31 90 32 Q125 30 120 58 Q134 60 130 82 Q122 76 117 74 L115 52 Q98 57 86 47 Q72 57 63 54 Z" fill="#7c4a26" style="display:none"/>
+                <g id="eyes-default"><circle cx="78" cy="64" r="4" fill="#172554"/><circle cx="102" cy="64" r="4" fill="#172554"/></g>
+                <path id="eyes-happy" d="M71 67 Q78 57 85 67 M95 67 Q102 57 109 67" fill="none" stroke="#172554" stroke-width="3" stroke-linecap="round" style="display:none"/>
+                <g id="eyes-starry" fill="#172554" style="display:none">
+                    <circle cx="78" cy="64" r="6"/><circle cx="102" cy="64" r="6"/>
+                    <path d="M78 59 L79.5 63 L83 64 L79.5 65 L78 69 L76.5 65 L73 64 L76.5 63 Z M102 59 L103.5 63 L107 64 L103.5 65 L102 69 L100.5 65 L97 64 L100.5 63 Z" fill="#fff"/>
+                </g>
                 <path d="M80 79 Q90 86 100 79" fill="none" stroke="#172554" stroke-width="3"/>
                 <path id="hat-spex" d="M58 54 H86 V67 H58 Z M94 54 H122 V67 H94 Z M86 59 H94" fill="#172554" stroke="#172554" stroke-width="3" style="display:none"/>
                 <path id="hat-helmet" d="M51 61 Q48 17 90 18 Q132 17 129 61" fill="none" stroke="#38bdf8" stroke-width="8" style="display:none"/>
                 <path id="hat-crown" d="M58 37 L56 13 L72 25 L90 7 L108 25 L124 13 L122 37 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2" style="display:none"/>
             </svg>
-            <p id="explorer-description">Sign in to choose an explorer and equipment.</p>
-            <p>Your explorer wardrobe is saved to your account.</p>
+            <p id="explorer-description" aria-live="polite">Loading your explorer…</p>
+            <div class="wardrobe-controls" aria-label="Explorer appearance">
+                <label for="wardrobe-character">Explorer
+                    <select id="wardrobe-character" disabled><option>Loading…</option></select>
+                </label>
+                <label for="wardrobe-face">Face color
+                    <select id="wardrobe-face" disabled><option>Loading…</option></select>
+                </label>
+                <label for="wardrobe-hair">Hairstyle
+                    <select id="wardrobe-hair" disabled><option>Loading…</option></select>
+                </label>
+                <label for="wardrobe-eyes">Eyes
+                    <select id="wardrobe-eyes" disabled><option>Loading…</option></select>
+                </label>
+                <label for="wardrobe-color">Suit color
+                    <select id="wardrobe-color" disabled><option>Loading…</option></select>
+                </label>
+                <label for="wardrobe-skin">Suit finish
+                    <select id="wardrobe-skin" disabled><option>Loading…</option></select>
+                </label>
+                <label for="wardrobe-hat">Headgear
+                    <select id="wardrobe-hat" disabled><option>Loading…</option></select>
+                </label>
+            </div>
+            <p id="wardrobe-status" role="status" aria-live="polite">Loading your wardrobe…</p>
+            {% if current_account_name %}
+            <p>Free appearance choices are ready to use; changes are saved to your account. <a href="#shop-heading">Shop for more looks ↓</a></p>
+            {% else %}
+            <p>Try the starter explorers and preview gear for this visit. <a href="{{ url_for('account_login', next='/customization-planet') }}">Sign in</a> to buy gear and save your wardrobe.</p>
+            {% endif %}
         </section>
         <section class="hangar-panel" aria-labelledby="ship-heading">
             <h2 id="ship-heading">Ship Hangar</h2>
@@ -68,17 +113,20 @@
         <p id="hangar-status" role="status" aria-live="polite">Loading your inventory…</p>
         <div class="shop-grid" id="hangar-shop">
         {% for item in catalog %}
+            {% if item.type != 'gear' or item.cost > 0 %}
             <div class="shop-item" data-id="{{ item.id }}" data-type="{{ item.type }}" data-slot="{{ item.slot }}" data-cost="{{ item.cost }}">
                 <strong>{{ item.name }}</strong>
                 <span>{{ item.cost }} coins</span>
                 <span class="item-progress"></span>
                 <button type="button" disabled>Loading…</button>
             </div>
+            {% endif %}
         {% endfor %}
         </div>
     </section>
     {% endif %}
 </main>
+<script id="wardrobe-catalog" type="application/json">{{ catalog|tojson }}</script>
 {% endblock %}
 {% block extra_scripts %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

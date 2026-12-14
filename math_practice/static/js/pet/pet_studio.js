@@ -661,6 +661,7 @@
             if (meadowGame.found === meadowGame.markers.length) {
                 const gameKey = meadowGame.type === 'stars' ? 'pet-star-hunt' : 'pet-meadow-dash';
                 stopMeadowGame('You finished! Great exploring!');
+                if (window.reportBossCompletion) window.reportBossCompletion(gameKey);
                 if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, gameKey);
                 return;
             }

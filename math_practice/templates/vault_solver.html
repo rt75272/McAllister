@@ -274,6 +274,7 @@
 <div class="main-container">
     <!-- Header -->
     <div class="nav-header">
+        {% include "_standalone_fullscreen.html" %}
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">
             🚀 Back to Games
         </a>
@@ -364,6 +365,7 @@
         let coins = 15;
         let level = 1;
         let currentProblem = null;
+        let problemPending = false;
         let rotDegree = 0;
 
         const equationEl = document.getElementById('equation-display');
@@ -401,6 +403,8 @@
         }
 
         function generateProblem() {
+            problemPending = false;
+            submitBtn.disabled = false;
             // Progressive levels:
             // Level 1: One-step addition (e.g. x + 5 = 12)
             // Level 2: One-step subtraction (e.g. x - 7 = 3)
@@ -469,6 +473,7 @@
         }
 
         function checkVaultCombination() {
+            if (problemPending) return;
             const userVal = parseFloat(inputVal.value);
             if (isNaN(userVal)) {
                 feedbackEl.textContent = "Please enter a valid code number.";
@@ -478,6 +483,8 @@
             }
 
             if (userVal === currentProblem.ans) {
+                problemPending = true;
+                submitBtn.disabled = true;
                 score += 1;
 
 
@@ -487,6 +494,10 @@
                 centerVal.textContent = String(userVal % 10);
 
                 if (score % 5 === 0) {
+                    if (score === 5 && window.reportBossCompletion) {
+                        window.reportBossCompletion('vault-solver');
+                        window.reportBossCompletion('station-4-9');
+                    }
                     // Level Up!
                     addCoins(25); // Large bounty for fully resolving vault sector
 

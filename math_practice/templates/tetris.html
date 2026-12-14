@@ -268,7 +268,9 @@
                     }
                 }
                 if (cleared > 0) {
+                    const previousLines = lines;
                     lines += cleared;
+                    if (previousLines < 5 && lines >= 5 && window.reportBossCompletion) window.reportBossCompletion('tetris');
                     score += [0, 100, 250, 450, 700][cleared] * level;
                     level = 1 + Math.floor(lines / 10);
                     dropMs = Math.max(100, 700 - (level - 1) * 60);

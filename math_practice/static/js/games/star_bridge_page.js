@@ -47,7 +47,11 @@
     }
 
     function move(target) {
-        if (change(() => game.move(target))) feedback.textContent = '';
+        if (change(() => game.move(target))) {
+            feedback.textContent = '';
+            const state = game.snapshot();
+            if (state.atExit && state.level === 2 && window.reportBossCompletion) window.reportBossCompletion('star-bridge');
+        }
     }
 
     function coordinates(index) {

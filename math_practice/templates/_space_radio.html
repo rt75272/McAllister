@@ -3,15 +3,17 @@
         <div><p class="space-radio-kicker">FRIENDLY SPACE TRAFFIC</p><h2 id="space-radio-title">Ship radio</h2></div>
         <button type="button" id="space-radio-close" aria-label="Close ship radio">Close</button>
     </header>
-    <p>These are friendly computer pilots. Choose a ship or click one in space.</p>
+    <p>These are friendly computer pilots. Choose a ship or click one in space. Complete each pilot's challenge to collect a discovery stamp for this flight.</p>
     <fieldset class="space-radio-pilots">
         <legend>Choose pilot</legend>
         <div id="space-radio-pilots"></div>
     </fieldset>
     <p id="space-radio-escort"></p>
+    <p id="space-radio-discoveries" role="status" aria-live="polite"></p>
     <div class="space-radio-actions">
         <button type="button" id="space-radio-signal">Send a signal</button>
         <button type="button" id="space-radio-follow">Invite to escort</button>
+        <button type="button" id="space-radio-flyby">Request flyby</button>
         <button type="button" id="space-radio-challenge">Space challenge</button>
     </div>
     <div id="space-radio-quiz" hidden>

@@ -107,6 +107,7 @@ class WordMatchGame {
 
         if (choice === correct) {
             this.correct++;
+            if (this.correct === 10 && window.reportBossCompletion) window.reportBossCompletion('word-match');
             this.streak++;
             this.score += this.usedHint ? 5 : 10;
             element.classList.add('correct');

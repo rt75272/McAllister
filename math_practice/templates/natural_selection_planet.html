@@ -612,6 +612,7 @@
         const trait = collectionBeetles[nearestIndex].trait;
         collectionBeetles.splice(nearestIndex, 1);
         collectedCount += 1;
+        if (collectedCount === 10 && window.reportBossCompletion) window.reportBossCompletion('natural-selection-planet');
         collectedByTrait[trait] += 1;
         generationCollectedCounts[trait] += 1;
         $('beetlesCollected').textContent = String(collectedCount);

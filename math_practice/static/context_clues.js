@@ -190,6 +190,7 @@ class ContextCluesGame {
 
         if (choice === correct) {
             this.correct++;
+            if (this.correct === 10 && window.reportBossCompletion) window.reportBossCompletion('context-clues');
             this.streak++;
             this.score += this.usedHint ? 5 : 10;
             element.classList.add('correct');

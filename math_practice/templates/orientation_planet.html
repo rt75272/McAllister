@@ -562,6 +562,7 @@
     }
 
     function showResults() {
+        if (score >= 8 && window.reportBossCompletion) window.reportBossCompletion('orientation');
         quizContainer.style.display = 'none';
         resultsContainer.style.display = 'block';
 

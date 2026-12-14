@@ -12,6 +12,8 @@ class FakeDatabase:
         self.attempts = []
         self.scores = []
         self.game_coin_rewards = set()
+        self.boss_completions = set()
+        self.legacy_boss_completions = set()
         self.quest_coin_rewards = set()
         self.unit_unlocks = set()
         self.character_inventory = []
@@ -302,6 +304,16 @@ class FakeCursor:
                     account['favorite_planet'],
                     account['favorite_pet'],
                 )
+        elif normalized.startswith('SELECT GAME_KEY FROM ACCOUNT_BOSS_AUTOMATIC_COMPLETIONS'):
+            self.result = [(key,) for account_id, key in self.database.boss_completions if account_id == params[0]]
+        elif normalized.startswith('INSERT INTO ACCOUNT_BOSS_AUTOMATIC_COMPLETIONS'):
+            self.database.boss_completions.add((params[0], params[1]))
+        elif normalized.startswith('SELECT GAME_KEY FROM ACCOUNT_BOSS_COMPLETIONS'):
+            self.result = [(key,) for account_id, key in self.database.legacy_boss_completions if account_id == params[0]]
+        elif normalized.startswith('INSERT INTO ACCOUNT_BOSS_COMPLETIONS'):
+            self.database.legacy_boss_completions.add((params[0], params[1]))
+        elif normalized.startswith('DELETE FROM ACCOUNT_BOSS_COMPLETIONS'):
+            self.database.legacy_boss_completions.discard((params[0], params[1]))
         elif normalized.startswith('INSERT INTO ACCOUNT_GAME_SCORES'):
             account_id, game_key, score = params
             existing = next(
@@ -465,6 +477,135 @@ def test_password_hashing_uses_unique_salts_and_verifies_password():
     assert app_module.verify_account_password('a-long-example-password', first_hash)
     assert not app_module.verify_account_password('wrong-password', first_hash)
     assert not app_module.verify_account_password('a-long-example-password', 'invalid')
+
+
+def test_quest_map_boss_meter_handles_guest_progress_unlock_and_database_failure():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        assert b'Sign in to track progress' in client.get('/quest-map').data
+        with client.session_transaction() as state:
+            state['account_id'] = 1
+            state['account_name'] = 'Boss Learner'
+        keys = list(app_module.BOSS_GAMES)
+        required = (len(keys) * app_module.BOSS_UNLOCK_PERCENT + 99) // 100
+        for key in ('math-blast', 'math-race'):
+            response = client.post('/api/final-boss/completion', data={
+                'csrf_token': csrf_token(client), 'game_key': key, 'action': 'complete',
+            })
+            assert response.status_code == 200
+        page = client.get('/quest-map').get_data(as_text=True)
+        assert f'2 / {required} goals' in page
+        assert f'value="2" max="{required}"' in page
+        database.boss_completions.update((1, key) for key in keys[:required + 1])
+        page = client.get('/quest-map').get_data(as_text=True)
+        assert 'Unlocked!' in page
+        assert f'value="{required}" max="{required}"' in page
+    with patch.object(app_module, 'get_db_connection', side_effect=RuntimeError('database unavailable')):
+        page = client.get('/quest-map')
+        assert page.status_code == 200
+        assert b'Progress unavailable' in page.data
+
+
+def test_final_boss_gate_ignores_old_reports_and_disallows_manual_checkoffs():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        assert client.get('/final-boss-arena').status_code == 302
+        assert b'not independently verified' in client.get('/final-boss-planet').data
+        with client.session_transaction() as state:
+            state['account_id'] = 1
+            state['account_name'] = 'Boss Learner'
+        page = client.get('/final-boss-planet')
+        assert page.status_code == 200
+        assert b'I completed this goal' not in page.data
+        assert b'Pinball Arcade' not in page.data
+        token = csrf_token(client)
+        assert client.get('/final-boss-arena').location.endswith('/final-boss-planet')
+        assert client.post('/api/final-boss/completion', data={
+            'csrf_token': token, 'game_key': 'not-a-game', 'action': 'complete',
+        }).status_code == 400
+        assert client.post('/api/final-boss/completion', data={
+            'csrf_token': 'bad', 'game_key': 'math-practice', 'action': 'complete',
+        }).status_code == 400
+        assert client.post('/api/final-boss/completion', data={
+            'csrf_token': token, 'game_key': 'math-practice', 'action': 'complete',
+        }).status_code == 400
+        assert client.post('/api/final-boss/completion', data={
+            'csrf_token': token, 'game_key': 'dino-arcade', 'action': 'complete',
+        }).status_code == 400
+        keys = list(app_module.BOSS_GAMES)
+        required = (len(keys) * app_module.BOSS_UNLOCK_PERCENT + 99) // 100
+        database.legacy_boss_completions.update((1, key) for key in keys)
+        assert client.get('/final-boss-arena').location.endswith('/final-boss-planet')
+        database.boss_completions.update((1, key) for key in keys[:required - 1])
+        database.boss_completions.add((1, 'obsolete-game'))
+        database.boss_completions.add((2, keys[required]))
+        assert client.get('/final-boss-arena').location.endswith('/final-boss-planet')
+        payload = {'csrf_token': token, 'game_key': keys[required - 1], 'action': 'complete'}
+        result = client.post('/api/final-boss/completion', data=payload)
+        assert result.json == {'completed': required, 'required': required, 'unlocked': True}
+        assert client.post('/api/final-boss/completion', data=payload).json['completed'] == required
+        assert b'The Eclipse Guardian' in client.get('/final-boss-arena').data
+        payload['action'] = 'remove'
+        assert client.post('/api/final-boss/completion', data=payload).status_code == 400
+        assert b'The Eclipse Guardian' in client.get('/final-boss-arena').data
+
+
+def test_math_practice_boss_goal_counts_correct_answers_without_legacy_session_credit():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        with client.session_transaction() as state:
+            state['account_id'] = 1
+            state['account_name'] = 'Boss Learner'
+            state['boss_math_account'] = 1
+            state['boss_math_correct'] = 10
+            state['boss_math_reported'] = True
+        client.get('/math-practice')
+
+        def answer(correct):
+            with client.session_transaction() as state:
+                expected = float(state['current_answer'])
+            response = client.post('/math-practice', data={
+                'csrf_token': csrf_token(client),
+                'answer': str(expected if correct else expected + 1),
+            })
+            assert response.status_code == 200
+
+        for _ in range(9):
+            answer(True)
+        answer(False)
+        assert (1, 'math-practice') not in database.boss_completions
+        answer(True)
+        assert (1, 'math-practice') in database.boss_completions
+
+        answer(True)
+        assert len(database.boss_completions) == 1
+
+
+def test_final_boss_progress_database_errors_do_not_unlock():
+    client = app_module.app.test_client()
+    with client.session_transaction() as state:
+        state['account_id'] = 1
+        state['account_name'] = 'Boss Learner'
+    with patch.object(app_module, 'get_db_connection', side_effect=RuntimeError('database unavailable')):
+        assert client.get('/final-boss-planet').status_code == 503
+        assert client.get('/final-boss-arena').status_code == 503
+
+
+def test_final_boss_winning_score_has_daily_reward():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        register_test_account(client)
+        payload = {'csrf_token': csrf_token(client), 'game_key': 'final-boss', 'score': 1}
+        assert client.post('/api/leaderboards/scores', data=payload).status_code == 403
+        account_id = database.accounts['wallet learner']['id']
+        required = (len(app_module.BOSS_GAMES) * app_module.BOSS_UNLOCK_PERCENT + 99) // 100
+        database.boss_completions.update((account_id, key) for key in list(app_module.BOSS_GAMES)[:required])
+        assert client.post('/api/leaderboards/scores', data=payload).json['coins_awarded'] == 25
+        assert client.post('/api/leaderboards/scores', data=payload).json['coins_awarded'] == 0
 
 
 def test_student_display_names_abbreviate_every_later_component():
@@ -893,6 +1034,27 @@ def test_customization_planet_purchases_and_equips_ship_items():
         })
         assert 'ship:trail' not in removed.json['equipped']['gear']
         assert 'ship-aurora-trail' in removed.json['owned']['gear']
+
+
+def test_free_explorer_appearance_options_persist_without_spending_coins():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        register_test_account(client)
+        data = {'csrf_token': csrf_token(client), 'item_type': 'gear', 'action': 'buy'}
+        for item, slot in (
+            ('explorer-face-deep', 'character:face'),
+            ('explorer-hair-curly', 'character:hair'),
+            ('explorer-eyes-starry', 'character:eyes'),
+            ('explorer-suit-rose', 'character:color'),
+        ):
+            result = client.post('/api/account/character/action', data={**data, 'item_key': item})
+            assert result.status_code == 200
+            assert result.json['coins'] == app_module.SIGNUP_COIN_BONUS
+            assert result.json['equipped']['gear'][slot] == item
+        state = client.get('/api/account/character').json
+        assert state['equipped']['gear']['character:hair'] == 'explorer-hair-curly'
+        assert state['equipped']['gear']['character:eyes'] == 'explorer-eyes-starry'
 
 
 def test_public_profiles_are_opt_in_and_require_login():

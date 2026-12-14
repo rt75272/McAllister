@@ -276,6 +276,7 @@
 <div class="main-container">
     <!-- Header -->
     <div class="nav-header">
+        {% include "_standalone_fullscreen.html" %}
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">
             🚀 Back to Games
         </a>
@@ -687,6 +688,7 @@
                 const distToTarget = Math.hypot(player.px - target.cx, player.py - target.cy);
                 if (distToTarget < 0.25) {
                     score += 1;
+                    if (score === 5 && window.reportBossCompletion) window.reportBossCompletion('coordinate-navigator');
                     addCoins(10); // Reward 10 coins per coordinate secured!
 
                     document.getElementById('hud-score').textContent = score;

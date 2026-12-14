@@ -97,6 +97,20 @@
             box-shadow: 0 12px 30px rgba(0, 0, 0, .24);
             backdrop-filter: blur(14px);
         }
+        .boss-meter {
+            display: grid;
+            gap: 3px;
+            min-width: 190px;
+            padding: 5px 10px;
+            border: 1px solid #a78bfa;
+            border-radius: 12px;
+            background: #17142d;
+            color: #f5f3ff;
+            font: 700 11px/1.3 'Lexend', sans-serif;
+            text-decoration: none;
+        }
+        .boss-meter progress { width: 100%; height: 9px; accent-color: #fbbf24; }
+        .boss-meter:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
         #flight-actions #ship-custom {
             box-sizing: border-box;
             position: relative;
@@ -563,6 +577,7 @@
                 border-radius: 18px;
             }
             .flight-actions > .home-btn { width: 100%; min-height: 42px; padding: 8px; font-size: .72rem; }
+            .boss-meter { min-width: 0; }
             #flight-actions #ship-custom { grid-column: auto; }
             .flight-console-dock { display: none; }
             .flight-guide { right: 10px; bottom: 238px; width: min(270px, calc(100vw - 20px)); }
@@ -612,6 +627,18 @@
             <button type="button" id="open-planet-directory" class="home-btn">🪐 Find a planet</button>
             <button type="button" id="scan-nearby-planets" class="home-btn">📡 Scan nearby</button>
             <button type="button" id="open-space-radio" class="home-btn">🚀 Ship radio</button>
+            <a class="boss-meter" href="{{ url_for('final_boss_planet') }}">
+                <span>Final Boss
+                    {% if boss_error %} · Progress unavailable
+                    {% elif boss_completed is none %} · Sign in to track progress
+                    {% elif boss_completed >= boss_required %} · Unlocked!
+                    {% else %} · {{ boss_completed }} / {{ boss_required }} goals
+                    {% endif %}
+                </span>
+                {% if boss_completed is not none %}
+                <progress value="{{ [boss_completed, boss_required]|min }}" max="{{ boss_required }}" aria-label="Final Boss unlock progress: {{ boss_completed }} of {{ boss_required }} goals"></progress>
+                {% endif %}
+            </a>
         </nav>
 
         <div class="hud-element text-center hud-brand">
@@ -804,7 +831,8 @@
             { id: 20, name: "Math Games Planet", description: "Choose from math practice games covering skills such as fractions, ratios, and exponents.", unitLabel: "MATH", color: 0xf59e0b, size: 1.55, radius: 151, speed: 0.0085, icon: "➗", specialRoute: "/math-games", asteroidRing: true, orbitSlot: 24 },
             { id: 26, name: "Equations & Inequalities", description: "Explore 10 stations on inequalities, number lines, and two-variable equations, including Math Song Studio.", unitLabel: "Semester 1 - Planet 6: Unit 6 (Equations & Inequalities)", color: 0x1f9a9a, size: 0.8, radius: 25.2, speed: 0.065, icon: "🎵", specialRoute: "{{ url_for('semester_one_planet_six') }}", planetRing: true, orbitSlot: 25 },
             { id: 27, name: "D&D Planet", description: "Explore fantasy adventures inspired by Dungeons and Dragons: Galactic Animal Rescue, Ratio Guard and dice, Fable Quest, and Percentage Quest.", unitLabel: "FANTASY AND MATH", color: 0x9a3412, size: 1.9, radius: 238, speed: 0.004, icon: "🌋", specialRoute: "/dnd-planet", volcanic: true, startAngle: 0.8 },
-            { id: 28, name: "Customization Planet", description: "Customize your explorer and spaceship, and spend account coins on new looks.", unitLabel: "EXPLORER HANGAR", color: 0x8b5cf6, size: 1.6, radius: 252, speed: 0.0038, icon: "🚀", specialRoute: "/customization-planet" }
+            { id: 28, name: "Customization Planet", description: "Customize your explorer and spaceship, and spend account coins on new looks.", unitLabel: "EXPLORER HANGAR", color: 0x8b5cf6, size: 1.6, radius: 252, speed: 0.0038, icon: "🚀", specialRoute: "/customization-planet" },
+            { id: 29, name: "Final Boss Planet", description: "Complete game objectives to unlock a cross-subject final battle.", unitLabel: "FINAL CHALLENGE", color: 0xe11d48, size: 1.8, radius: 270, speed: 0.0035, icon: "⚔️", specialRoute: "/final-boss-planet" }
         ];
 
         const planetsData = allPlanetsData;
@@ -1586,8 +1614,8 @@
 
             // 6. Draw orbit paths and spawn planets
             let regularPlanetIndex = 0;
-            // Reserve the removed Pet and Fable slots to preserve the other starting positions.
-            const originalOrbitCount = planetsData.filter((data) => !data.volcanic).length + 1;
+            // Keep the original angular spacing when destinations are added or removed.
+            const originalOrbitCount = 25;
             planetsData.forEach((data, index) => {
                 let planetMesh = null;
                 let instanceIndex = -1;

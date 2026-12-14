@@ -122,6 +122,7 @@ class ExponentRulesGame {
     }
     
     newProblem() {
+        this.setProblemPending(false);
         this.currentProblem = this.generateProblem();
         this.problemDisplay.textContent = this.currentProblem.display;
         this.problemHint.textContent = this.currentProblem.hint;
@@ -133,6 +134,7 @@ class ExponentRulesGame {
     }
     
     checkAnswer() {
+        if (this.problemPending) return;
         const userAnswer = this.answerInput.value.trim();
         
         if (userAnswer === '') {
@@ -140,6 +142,7 @@ class ExponentRulesGame {
             return;
         }
         
+        this.setProblemPending(true);
         this.totalAttempts++;
         
         const userNum = parseFloat(userAnswer);
@@ -147,6 +150,7 @@ class ExponentRulesGame {
         
         if (isCorrect) {
             this.correctAnswers++;
+            if (this.correctAnswers === 10 && window.reportBossCompletion) window.reportBossCompletion('exponent-rules');
             this.problemsSolved++;
             this.score += this.getPoints();
             this.streak++;
@@ -174,12 +178,21 @@ class ExponentRulesGame {
     }
     
     skipProblem() {
+        if (this.problemPending) return;
+        this.setProblemPending(true);
         this.showFeedback(`Skipped. The answer was ${this.currentProblem.answer}`, 'incorrect');
         this.streak = 0;
         this.totalAttempts++;
         
         setTimeout(() => this.newProblem(), 2000);
         this.updateDisplay();
+    }
+
+    setProblemPending(pending) {
+        this.problemPending = pending;
+        this.submitBtn.disabled = pending;
+        this.skipBtn.disabled = pending;
+        this.difficultySelect.disabled = pending;
     }
     
     showWork() {

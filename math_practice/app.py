@@ -119,6 +119,16 @@ GEAR_SHOP_ITEMS = {
     'ship-solar-hull': ('ship:finish', 30),
     'ship-comet-trail': ('ship:trail', 20),
     'ship-aurora-trail': ('ship:trail', 40),
+    'explorer-face-warm': ('character:face', 0),
+    'explorer-face-deep': ('character:face', 0),
+    'explorer-face-mint': ('character:face', 0),
+    'explorer-hair-short': ('character:hair', 0),
+    'explorer-hair-curly': ('character:hair', 0),
+    'explorer-hair-ponytail': ('character:hair', 0),
+    'explorer-eyes-happy': ('character:eyes', 0),
+    'explorer-eyes-starry': ('character:eyes', 0),
+    'explorer-suit-rose': ('character:color', 0),
+    'explorer-suit-violet': ('character:color', 0),
 }
 PET_SHOP_ITEMS = {
     'pixel-pup': ('pet', 3),
@@ -203,13 +213,14 @@ LEADERBOARD_GAMES = {
     'pet-toy-hunt': 'Pet Planet Toy Hunt',
     'pet-follow-paw': 'Pet Planet Follow the Paw',
     'pet-trick-training': 'Companion Trick Training',
+    'final-boss': 'Final Boss',
 }
 GAME_COIN_REWARDS = {game: DAILY_GAME_COIN_BONUS for game in LEADERBOARD_GAMES}
 GAME_COIN_REWARDS.update({
     'starlight-maze': 7, 'golden-algebra': 10, 'fable-quest': 10,
     'galactic-animal-rescue': 10, 'star-bridge': 8, 'planet-six-mission': 6,
     'pet-star-hunt': 7, 'pet-meadow-dash': 8, 'pet-toy-hunt': 5,
-    'pet-follow-paw': 6, 'pet-trick-training': 5,
+    'pet-follow-paw': 6, 'pet-trick-training': 5, 'final-boss': 25,
 })
 PRIZE_GEAR = {
     'pet-sprout-leaf': 'Sprout Leaf',
@@ -230,8 +241,102 @@ LEADERBOARD_TRACKED_GAMES = {
     'baking-club', 'grand-finale', 'game-planet', 'decimal-life',
     'math-adventure', 'math-practice', 'chess-planet', 'starlight-maze', 'golden-algebra',
     'fable-quest', 'galactic-animal-rescue', 'star-bridge',
-    'planet-six-mission', 'pet-planet',
+    'planet-six-mission', 'pet-planet', 'final-boss',
 }
+
+# Most automatic completions are browser-submitted, not independently verified.
+# Activities without a natural ending have a concrete session goal.
+BOSS_UNLOCK_PERCENT = 70
+BOSS_STANDALONE_GAMES = [
+    ('math-practice', '/math-practice', 'Answer 10 questions correctly in one session.'),
+    ('math-blast', '/math-blast', 'Reach 100 points in one run.'),
+    ('math-race', '/math-race', 'Answer 10 questions correctly in one race.'),
+    ('math-memory', '/math-memory', 'Match every pair in a game.'),
+    ('word-match', '/word-match', 'Answer 10 matches correctly in one session.'),
+    ('sentence-fixer', '/sentence-fixer', 'Correct 10 sentences in one session.'),
+    ('context-clues', '/context-clues', 'Answer 10 questions correctly in one session.'),
+    ('verb-detective', '/verb-detective', 'Answer 10 questions correctly in one session.'),
+    ('fraction-master', '/fraction-master', 'Answer every question in a level correctly.'),
+    ('decimal-master', '/decimal-master', 'Answer 10 questions correctly in one session.'),
+    ('exponent-power', '/exponent-power', 'Answer 10 questions correctly in one session.'),
+    ('exponent-world', '/exponent-world', 'Answer 10 questions correctly in one session.'),
+    ('exponent-rules', '/exponent-rules', 'Answer 10 questions correctly in one session.'),
+    ('expression-comparison', '/expression-comparison', 'Answer 10 questions correctly in one session.'),
+    ('area-explorer', '/area-explorer', 'Answer every question in a level correctly.'),
+    ('coordinate-navigator', '/coordinate-navigator', 'Secure five targets in one run.'),
+    ('ratio-river', '/ratio-river', 'Complete a crossing.'),
+    ('vault-solver', '/vault-solver', 'Unlock the vault.'),
+    ('obstacle-course', '/obstacle-course', 'Finish the obstacle course.'),
+    ('snake-arcade', '/snake-arcade', 'Reach 50 points in one run.'),
+    ('tetris', '/tetris', 'Clear 5 lines in one run.'),
+    ('pong-arcade', '/pong-arcade', 'Win a match.'),
+    ('pinball-arcade', '/pinball-arcade', 'Score 1,000 points in one run.'),
+    ('dino-arcade', '/dino-arcade', 'Score 100 points in one run.'),
+    ('natural-selection-planet', '/natural-selection-planet', 'Collect 10 beetles in one timed hunt.'),
+    ('moth-camouflage', '/moth-camouflage', 'Collect 10 moths in one timed hunt.'),
+    ('orientation', '/orientation', 'Score at least 8 out of 10 on the navigation quiz.'),
+    ('percentage-quest', '/percentage_quest', 'Win a battle.'),
+    ('decimal-life', '/decimal-life', 'Finish a life journey.'),
+    ('math-adventure', '/math_adventure', 'Complete an adventure.'),
+    ('chess-planet', '/chess-planet', 'Win a game of chess.'),
+    ('starlight-maze', '/starlight-maze', 'Clear a maze.'),
+    ('golden-algebra', '/golden-algebra', 'Complete the escape mission.'),
+    ('fable-quest', '/fable-quest', 'Win an encounter.'),
+    ('galactic-animal-rescue', '/galactic-animal-rescue', 'Complete the rescue mission.'),
+    ('star-bridge', '/star-bridge-puzzle-quest.html', 'Complete all three levels.'),
+    ('pet-star-hunt', '/pet-planet-meadow-builder.html', 'Complete Star Hunt.'),
+    ('pet-meadow-dash', '/pet-planet-meadow-builder.html', 'Complete Meadow Dash.'),
+    ('pet-toy-hunt', '/pet-planet', 'Complete Toy Hunt.'),
+    ('pet-follow-paw', '/pet-planet', 'Complete Follow the Paw.'),
+    ('pet-trick-training', '/pet-planet', 'Complete the trick routine.'),
+]
+BOSS_AUTOMATIC_GAMES = {
+    'math-practice', 'math-memory', 'math-blast', 'math-race', 'expression-comparison',
+    'fraction-master', 'area-explorer', 'exponent-world', 'exponent-power',
+    'exponent-rules', 'decimal-master',
+    'golden-algebra', 'galactic-animal-rescue', 'percentage-quest',
+    'math-adventure', 'decimal-life', 'star-bridge', 'pet-toy-hunt',
+    'pet-follow-paw', 'pet-trick-training', 'pet-star-hunt', 'pet-meadow-dash',
+    'fable-quest', 'starlight-maze', 'chess-planet',
+    'word-match', 'sentence-fixer', 'context-clues', 'verb-detective',
+    'coordinate-navigator', 'ratio-river', 'vault-solver', 'obstacle-course',
+    'natural-selection-planet', 'moth-camouflage', 'orientation',
+    'snake-arcade', 'tetris', 'pong-arcade',
+}
+BOSS_GAMES = {
+    key: {
+        'name': LEADERBOARD_GAMES[key], 'url': url, 'goal': goal,
+        'group': 'Website games', 'automatic': key in BOSS_AUTOMATIC_GAMES,
+    }
+    for key, url, goal in BOSS_STANDALONE_GAMES
+    if key in BOSS_AUTOMATIC_GAMES
+}
+for _planet in list(range(1, 11)) + [26]:
+    _label = ('Semester 1 Planet 6' if _planet == 26 else
+              f'Semester 1 Planet {_planet}' if _planet <= 5 else
+              f'Semester 2 Planet {_planet - 5}')
+    _url = '/semester-1/planet-6' if _planet == 26 else f'/quest-map/planet/{_planet}'
+    for _station in range(1, 12 if _planet == 3 else 11):
+        BOSS_GAMES[f'station-{_planet}-{_station}'] = {
+            'name': f'{_label}, Station {_station}', 'url': _url,
+            'goal': 'Complete this station’s full activity or checkpoint streak.',
+            'group': _label, 'automatic': True,
+        }
+for _station in range(1, 8):
+    BOSS_GAMES[f'planet-six-mission-{_station}'] = {
+        'name': f'Planet 6 Practice Mission {_station}',
+        'url': f'/semester-1/planet-6/mission/{_station}',
+        'goal': 'Complete all four practice questions.',
+        'group': 'Semester 1 Planet 6 Missions', 'automatic': True,
+    }
+for _station in range(1, 11):
+    BOSS_GAMES[f'earth-science-{_station}'] = {
+        'name': f'Earth Science Station {_station}', 'url': '/earth-science-planet',
+        'goal': 'Complete the station’s checkpoint streak.',
+        'group': 'Earth Science Stations', 'automatic': True,
+    }
+BOSS_GAMES['station-2-9']['goal'] = 'Answer every problem in a Fraction Master level correctly.'
+BOSS_GAMES['station-4-9']['goal'] = 'Unlock a full sector in Vault Solver.'
 
 CHATBOT_FAQ = {
     'hi': "Hi! I'm your Math Bot! I'm here to help with games on this website, Canvas navigation, and simple learning questions. I can give hints and directions, but you should still do the thinking. Keep personal information private. What do you need help with today?",
@@ -520,6 +625,8 @@ def inject_game_leaderboard_tracker(response):
         game_key = 'star-bridge'
     elif game_key == 'pet-planet-meadow-builder.html':
         game_key = 'pet-planet'
+    elif game_key == 'final-boss-arena':
+        game_key = 'final-boss'
     if game_key not in LEADERBOARD_TRACKED_GAMES:
         return response
 
@@ -1021,9 +1128,10 @@ def math_practice():
             session['difficulty'] = difficulty
 
         if session.get('account_id'):
+            account_id = session['account_id']
             try:
                 save_account_math_attempt(
-                    session['account_id'],
+                    account_id,
                     answered_difficulty,
                     is_correct,
                     ability,
@@ -1032,6 +1140,22 @@ def math_practice():
             except Exception:
                 app.logger.exception('Failed saving learner Math Practice progress.')
                 progress_warning = 'Your answer was processed, but this attempt could not be saved to your account.'
+
+            if session.get('boss_math_account') != account_id or session.get('boss_math_tracking_version') != 2:
+                session['boss_math_account'] = account_id
+                session['boss_math_tracking_version'] = 2
+                session['boss_math_correct'] = 0
+                session['boss_math_reported'] = False
+            if is_correct and not session.get('boss_math_reported'):
+                session['boss_math_correct'] = min(10, session.get('boss_math_correct', 0) + 1)
+                if session['boss_math_correct'] >= 10:
+                    try:
+                        record_boss_completion(account_id, 'math-practice')
+                    except Exception:
+                        app.logger.exception('Failed saving Math Practice boss progress.')
+                        progress_warning = 'Your answer was processed, but some progress could not be saved to your account.'
+                    else:
+                        session['boss_math_reported'] = True
 
         streaks, questions_left, next_level = _progress_snapshot(ability, difficulty, hard_victories)
         question, answer = generate_question(difficulty)
@@ -1157,7 +1281,20 @@ def orientation_planet():
 @app.route('/quest-map')
 def quest_map():
     """The Quest Map - comprehensive 6th grade math curriculum adventure."""
-    return render_template('quest_map.html')
+    boss_completed = None
+    boss_required = math.ceil(len(BOSS_GAMES) * BOSS_UNLOCK_PERCENT / 100)
+    boss_error = False
+    if session.get('account_id'):
+        try:
+            completed, boss_required = boss_progress(session['account_id'])
+            boss_completed = len(completed)
+        except Exception:
+            app.logger.exception('Failed to load final boss progress on the quest map.')
+            boss_error = True
+    return render_template(
+        'quest_map.html', boss_completed=boss_completed,
+        boss_required=boss_required, boss_error=boss_error,
+    )
 
 @app.route('/semester-1/planet-6')
 def semester_one_planet_six():
@@ -1385,6 +1522,16 @@ def customization_planet():
         ('character', 'ion-pilot', 'Ion Pilot'),
         ('character', 'galaxy-engineer', 'Galaxy Engineer'),
         ('character', 'stellar-ninja', 'Stellar Ninja'),
+        ('gear', 'explorer-face-warm', 'Warm Face Color'),
+        ('gear', 'explorer-face-deep', 'Deep Face Color'),
+        ('gear', 'explorer-face-mint', 'Mint Face Color'),
+        ('gear', 'explorer-hair-short', 'Short Hair'),
+        ('gear', 'explorer-hair-curly', 'Curly Hair'),
+        ('gear', 'explorer-hair-ponytail', 'Ponytail'),
+        ('gear', 'explorer-eyes-happy', 'Happy Eyes'),
+        ('gear', 'explorer-eyes-starry', 'Starry Eyes'),
+        ('gear', 'explorer-suit-rose', 'Rose Suit'),
+        ('gear', 'explorer-suit-violet', 'Violet Suit'),
         ('gear', 'aurora-color', 'Aurora Suit'),
         ('gear', 'ocean-color', 'Ocean Suit'),
         ('gear', 'crystal-skin', 'Crystal Suit'),
@@ -1787,6 +1934,26 @@ def ensure_account_tables():
                     reward_date DATE NOT NULL DEFAULT CURRENT_DATE,
                     coins_awarded INTEGER NOT NULL,
                     PRIMARY KEY (account_id, game_key, reward_date)
+                )
+                """
+            )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS account_boss_completions (
+                    account_id INTEGER NOT NULL REFERENCES learning_accounts(id) ON DELETE CASCADE,
+                    game_key TEXT NOT NULL,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    PRIMARY KEY (account_id, game_key)
+                )
+                """
+            )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS account_boss_automatic_completions (
+                    account_id INTEGER NOT NULL REFERENCES learning_accounts(id) ON DELETE CASCADE,
+                    game_key TEXT NOT NULL,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    PRIMARY KEY (account_id, game_key)
                 )
                 """
             )
@@ -3399,6 +3566,14 @@ def save_game_score():
         return jsonify({'error': 'Score must be a whole number.'}), 400
     if game_key not in GAME_COIN_REWARDS or not 1 <= score <= 1_000_000:
         return jsonify({'error': 'Invalid game or score.'}), 400
+    if game_key == 'final-boss':
+        try:
+            completed, required = boss_progress(session['account_id'])
+        except Exception:
+            app.logger.exception('Failed to check final boss reward eligibility.')
+            return jsonify({'error': 'Could not check boss progress right now.'}), 503
+        if len(completed) < required:
+            return jsonify({'error': 'Unlock the final boss before recording a result.'}), 403
     game_reward = GAME_COIN_REWARDS[game_key]
     try:
         ensure_account_tables()
@@ -3453,6 +3628,88 @@ def save_game_score():
         'tickets_awarded': tickets_awarded,
         'prize_tickets': prize_tickets,
     })
+
+
+def boss_progress(account_id):
+    """Load automatic completions and calculate the current threshold."""
+    ensure_account_tables()
+    with closing(get_db_connection()) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                'SELECT game_key FROM account_boss_automatic_completions WHERE account_id = %s',
+                (account_id,),
+            )
+            completed = {row[0] for row in cur.fetchall()} & BOSS_GAMES.keys()
+    required = math.ceil(len(BOSS_GAMES) * BOSS_UNLOCK_PERCENT / 100)
+    return completed, required
+
+
+def record_boss_completion(account_id, game_key):
+    """Persist an automatic completion for an account."""
+    ensure_account_tables()
+    with closing(get_db_connection()) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO account_boss_automatic_completions (account_id, game_key)
+                VALUES (%s, %s) ON CONFLICT (account_id, game_key) DO NOTHING
+                """,
+                (account_id, game_key),
+            )
+            conn.commit()
+
+
+@app.route('/final-boss-planet')
+def final_boss_planet():
+    """Show the boss unlock requirements and automatic progress."""
+    completed = set()
+    required = math.ceil(len(BOSS_GAMES) * BOSS_UNLOCK_PERCENT / 100)
+    if session.get('account_id'):
+        try:
+            completed, required = boss_progress(session['account_id'])
+        except Exception:
+            app.logger.exception('Failed to load final boss progress.')
+            return 'Could not load boss progress. Please try again later.', 503
+    groups = {}
+    for key, game in BOSS_GAMES.items():
+        groups.setdefault(game['group'], []).append({'key': key, **game})
+    return render_template(
+        'final_boss_planet.html', groups=groups, completed=completed,
+        required=required, total=len(BOSS_GAMES), percent=BOSS_UNLOCK_PERCENT,
+    )
+
+
+@app.route('/api/final-boss/completion', methods=['POST'])
+@login_required
+def update_final_boss_completion():
+    """Save a browser game completion; browser reports are not independently verified."""
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400, description='This form expired. Please refresh and try again.')
+    game_key = request.form.get('game_key', '')
+    action = request.form.get('action', '')
+    if game_key not in BOSS_GAMES or game_key == 'math-practice' or action != 'complete':
+        return jsonify({'error': 'Choose a valid objective and action.'}), 400
+    try:
+        record_boss_completion(session['account_id'], game_key)
+        completed, required = boss_progress(session['account_id'])
+    except Exception:
+        app.logger.exception('Failed to save final boss progress.')
+        return jsonify({'error': 'Could not save boss progress. Please try again.'}), 503
+    return jsonify({'completed': len(completed), 'required': required, 'unlocked': len(completed) >= required})
+
+
+@app.route('/final-boss-arena')
+@login_required
+def final_boss_arena():
+    """Enforce the progress gate before serving the final fight."""
+    try:
+        completed, required = boss_progress(session['account_id'])
+    except Exception:
+        app.logger.exception('Failed to check final boss progress.')
+        return 'Could not check boss progress. Please try again later.', 503
+    if len(completed) < required:
+        return redirect(url_for('final_boss_planet'))
+    return render_template('final_boss_arena.html')
 
 
 @app.route('/api/account/coins/quest-topic', methods=['POST'])

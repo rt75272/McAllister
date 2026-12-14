@@ -12,6 +12,7 @@
     {% include "_account_navigation.html" %}
     <!-- Navigation back to home -->
     <div class="nav-header">
+        {% include "_standalone_fullscreen.html" %}
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">🏠 Home</a>
         <h2 class="game-title">Math Memory</h2>
     </div>
@@ -74,6 +75,7 @@
         <div class="instructions">
             <h4>How to Play:</h4>
             <p>1. Click cards to flip them over</p>
+            <p>You can also use Tab and Enter or Space to flip cards.</p>
             <p>2. Find pairs that match (problem + answer)</p>
             <p>3. Match all 8 pairs to win!</p>
             <p>4. Try to do it in as few moves as possible!</p>

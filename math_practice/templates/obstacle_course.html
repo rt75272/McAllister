@@ -470,6 +470,7 @@
 {% block content %}
 <div class="main-container">
     <div class="nav-header">
+        {% include "_standalone_fullscreen.html" %}
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">🚀 Back to Games</a>
         <div>
             <h1 class="game-title">🛰️ Math Obstacle Course</h1>
@@ -936,6 +937,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('final-attempts').textContent = attempts;
         document.getElementById('final-score').textContent = runCoins;
         document.getElementById('completion-modal').style.display = 'flex';
+        if (window.reportBossCompletion) window.reportBossCompletion('obstacle-course');
         launchConfetti();
         setFeedback('Course complete! Secret transmission fully decoded.', '#fbbf24');
     }

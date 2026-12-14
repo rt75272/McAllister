@@ -29,6 +29,28 @@
         window.setTimeout(() => node.remove(), 6000);
     }
 
+    window.reportBossCompletion = function (gameKey) {
+        const body = new URLSearchParams({
+            csrf_token: context.csrfToken,
+            game_key: gameKey,
+            action: 'complete',
+        });
+        return fetch('/api/final-boss/completion', {
+            method: 'POST',
+            body,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            keepalive: true,
+        }).then((response) => {
+            if (!response.ok) throw new Error('Could not save your Final Boss progress. Please play the goal again when connected.');
+            return true;
+        }).catch((error) => {
+            console.error('Final Boss progress could not be saved:', error);
+            notice(error.message || 'Could not save your Final Boss progress.', true);
+            return false;
+        });
+    };
+
     window.submitLeaderboardScore = function (score, gameKey) {
         const selectedGame = gameKey || context.gameKey;
         if (

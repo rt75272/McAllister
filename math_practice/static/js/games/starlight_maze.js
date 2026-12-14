@@ -176,7 +176,12 @@
         }
     });
     window.setInterval(() => {
+        const previousMode = state.mode;
         const message = engine.step(state);
+        if (previousMode === 'playing' && state.mode === 'won') {
+            if (window.reportBossCompletion) window.reportBossCompletion('starlight-maze');
+            if (window.submitLeaderboardScore) window.submitLeaderboardScore(state.score, 'starlight-maze');
+        }
         if (message) status.textContent = message;
         if (state.mode === 'playing' || message) render();
     }, tickMs);

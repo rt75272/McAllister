@@ -136,6 +136,7 @@ document.getElementById("answerInput").addEventListener("keydown", e=>{
                 }
                 problems.splice(i,1);
                 score+=10;
+                if (score === 100 && window.reportBossCompletion) window.reportBossCompletion('math-blast');
                 document.getElementById("score").innerText="Score: "+score;
                 // Update level display if level changed
                 const newLevel = getDifficultyLevel();

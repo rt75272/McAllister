@@ -60,8 +60,9 @@
         const result = action();
         feedback.textContent = result.message;
         if (result.ok) persist();
-        if (result.ok && previousScene !== 'victory' && state.scene === 'victory' && window.submitLeaderboardScore) {
-            window.submitLeaderboardScore(state.defeated.length, 'fable-quest');
+        if (result.ok && previousScene !== 'victory' && state.scene === 'victory') {
+            if (window.reportBossCompletion) window.reportBossCompletion('fable-quest');
+            if (window.submitLeaderboardScore) window.submitLeaderboardScore(state.defeated.length, 'fable-quest');
         }
         render();
         const next = Array.from(scene.querySelectorAll('button')).find(node => node.dataset.action === focusKey && !node.disabled);

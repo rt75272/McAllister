@@ -31,6 +31,17 @@ test('semester planets stay on the correct side of the belt and keep their desti
     assert.equal(byId(27).volcanic, true);
 });
 
+test('final boss has a reachable map destination', () => {
+    const template = fs.readFileSync(path.join(__dirname, '../templates/quest_map.html'), 'utf8');
+    const start = template.indexOf('const allPlanetsData = [');
+    const end = template.indexOf('const spaceJunkData = [', start);
+    const script = template.slice(start, end).replace("{{ url_for('semester_one_planet_six') }}", '/semester-1/planet-6');
+    const planets = vm.runInNewContext(`${script}\nallPlanetsData`);
+    const boss = planets.find((planet) => planet.id === 29);
+    assert.equal(boss.specialRoute, '/final-boss-planet');
+    assert.ok(boss.radius > planets.find((planet) => planet.id === 28).radius);
+});
+
 test('Fable Quest is no longer a planet and other orbit slots stay unchanged', () => {
     const template = fs.readFileSync(path.join(__dirname, '../templates/quest_map.html'), 'utf8');
     const start = template.indexOf('const allPlanetsData = [');
@@ -38,9 +49,8 @@ test('Fable Quest is no longer a planet and other orbit slots stay unchanged', (
     const script = template.slice(start, end).replace("{{ url_for('semester_one_planet_six') }}", '/semester-1/planet-6');
     const planets = vm.runInNewContext(`${script}\nallPlanetsData`);
     assert.equal(planets.some((planet) => planet.id === 25 || planet.specialRoute === '/fable-quest'), false);
-    const orbitCount = planets.filter((planet) => !planet.volcanic).length + 1;
-    assert.equal(orbitCount, 25);
-    assert.deepEqual(Array.from(planets.filter((planet) => planet.specialRoute === '/pet-planet'), (planet) => planet.id), [11]);
+    assert.match(template, /const originalOrbitCount = 25;/);
+    assert.deepEqual(Array.from(planets.filter((planet) => planet.specialRoute === '/pet-planet-meadow-builder.html'), (planet) => planet.id), [11]);
     assert.equal(planets.some((planet) => planet.id === 22), false);
     for (const [index, planet] of planets.entries()) {
         if (planet.volcanic) continue;

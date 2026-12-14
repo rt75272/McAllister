@@ -237,6 +237,7 @@ class ExponentWorldGame {
     }
     
     generateNewProblem() {
+        this.setProblemPending(false);
         let availableProblems = [];
         
         if (this.selectedCategory === 'all') {
@@ -283,6 +284,7 @@ class ExponentWorldGame {
     }
     
     submitAnswer() {
+        if (this.problemPending) return;
         const userAnswer = parseFloat(this.answerInput.value);
         
         if (isNaN(userAnswer)) {
@@ -290,6 +292,7 @@ class ExponentWorldGame {
             return;
         }
         
+        this.setProblemPending(true);
         this.totalAttempted++;
         
         if (userAnswer === this.currentProblem.answer) {
@@ -310,6 +313,7 @@ class ExponentWorldGame {
         this.score += this.getPointsForCategory();
         this.streak++;
         this.totalSolved++;
+        if (this.totalSolved === 10 && window.reportBossCompletion) window.reportBossCompletion('exponent-world');
         this.categoryCounts[this.currentProblem.category]++;
         
         const messages = [
@@ -332,6 +336,8 @@ class ExponentWorldGame {
     }
     
     skipProblem() {
+        if (this.problemPending) return;
+        this.setProblemPending(true);
         this.showFeedback(`Skipped. The answer was ${this.currentProblem.answer}. ${this.currentProblem.calculation} = ${this.currentProblem.answer}`, 'neutral');
         this.streak = 0;
         
@@ -437,6 +443,23 @@ class ExponentWorldGame {
         if (this.totalAttempted === 0) return 100;
         return Math.round((this.totalSolved / this.totalAttempted) * 100);
     }
+
+    setProblemPending(pending) {
+        this.problemPending = pending;
+        this.submitBtn.disabled = pending;
+        this.skipBtn.disabled = pending;
+        this.categorySelect.disabled = pending;
+    }
+
+    showFeedback(message, type) {
+        this.feedback.textContent = message;
+        this.feedback.className = `feedback ${type}`;
+    }
+
+    clearFeedback() {
+        this.feedback.textContent = '';
+        this.feedback.className = 'feedback';
+    }
     
     updateDisplay() {
         this.scoreElement.textContent = this.score;
@@ -450,9 +473,6 @@ class ExponentWorldGame {
         this.constructionCount.textContent = this.categoryCounts.construction;
         this.scienceCount.textContent = this.categoryCounts.science;
         this.funCount.textContent = this.categoryCounts.fun;
-        
-        this.feedback.textContent = '';
-        this.feedback.className = 'feedback';
     }
 }
 

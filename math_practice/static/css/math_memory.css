@@ -115,6 +115,13 @@ body {
     position: relative;
     overflow: hidden;
     user-select: none;
+    font-family: inherit;
+}
+
+.memory-card:focus-visible {
+    outline: 4px solid #facc15;
+    outline-offset: 3px;
+    z-index: 1;
 }
 
 .memory-card:hover:not(.flipped):not(.matched) {

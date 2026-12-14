@@ -13,6 +13,7 @@ class VerbDetectiveGame {
         this.score = 0;
         this.streak = 0;
         this.correct = 0;
+        this.bossSessionCorrect = 0;
         this.total = 0;
         this.currentSentence = null;
         this.usedHint = false;
@@ -160,6 +161,8 @@ class VerbDetectiveGame {
             if (allFound) {
                 this.total++;
                 this.correct++;
+                this.bossSessionCorrect++;
+                if (this.bossSessionCorrect === 10 && window.reportBossCompletion) window.reportBossCompletion('verb-detective');
                 this.streak++;
                 this.score += this.usedHint ? 5 : 10;
 

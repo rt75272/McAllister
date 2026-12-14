@@ -247,6 +247,7 @@
 <div class="main-container">
     <!-- Header -->
     <div class="nav-header">
+        {% include "_standalone_fullscreen.html" %}
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">
             🚀 Back to Games
         </a>
@@ -526,6 +527,7 @@
             if (Math.abs(targetVal - currentVal) < 0.001) {
                 // Success! Reached crossing
                 score += 1;
+                if (score === 1 && window.reportBossCompletion) window.reportBossCompletion('ratio-river');
                 addCoins(15); // Award 15 coins per crossing secured!
 
                 document.getElementById('hud-score').textContent = score;

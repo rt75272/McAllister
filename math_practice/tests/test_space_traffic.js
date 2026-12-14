@@ -43,7 +43,7 @@ const THREE = {
 
 function setup() {
     const elements = Object.fromEntries([
-        'pilots', 'message', 'follow', 'escort', 'quiz', 'answers', 'close', 'signal', 'challenge', 'question'
+        'pilots', 'message', 'follow', 'flyby', 'escort', 'discoveries', 'quiz', 'answers', 'close', 'signal', 'challenge', 'question'
     ].map(name => [`#space-radio-${name}`, new Element()]));
     const dialog = {
         open: false,
@@ -65,7 +65,7 @@ test('friendly pilots patrol, respond to radio, and can escort or return to patr
     global.document = { createElement: () => new Element() };
     try {
         const { traffic, scene, player, elements, dialog, opened } = setup();
-        assert.ok(scene.children.length >= 3 && scene.children.length <= 6);
+        assert.equal(scene.children.length, 10);
         const ship = scene.children[0];
         const initial = ship.position.clone();
         const movements = [];
@@ -114,11 +114,48 @@ test('space challenges allow retries and explain the correct answer', () => {
         assert.equal(elements['#space-radio-quiz'].hidden, false);
         answers[1].click();
         assert.match(elements['#space-radio-message'].textContent, /Try another/);
+        assert.match(elements['#space-radio-discoveries'].textContent, /0 \/ 10/);
         answers[0].click();
         assert.match(elements['#space-radio-message'].textContent, /Correct!.*Sun/);
+        assert.match(elements['#space-radio-discoveries'].textContent, /1 \/ 10/);
         assert.ok(answers.every(answer => answer.disabled));
         elements['#space-radio-challenge'].click();
         assert.match(elements['#space-radio-question'].textContent, /rings/);
+        elements['#space-radio-answers'].children[1].click();
+        assert.match(elements['#space-radio-discoveries'].textContent, /1 \/ 10/);
+        const scout = elements['#space-radio-pilots'].children[1].children[0];
+        scout.checked = true;
+        scout.listeners.change();
+        elements['#space-radio-challenge'].click();
+        elements['#space-radio-answers'].children[1].click();
+        assert.match(elements['#space-radio-discoveries'].textContent, /2 \/ 10/);
+    } finally {
+        global.document = previousDocument;
+    }
+});
+
+test('a requested flyby approaches, circles, and returns to patrol; it can also be cancelled', () => {
+    const previousDocument = global.document;
+    global.document = { createElement: () => new Element() };
+    try {
+        const { traffic, scene, elements, dialog } = setup();
+        traffic.open(0);
+        elements['#space-radio-follow'].click();
+        elements['#space-radio-flyby'].click();
+        assert.match(elements['#space-radio-escort'].textContent, /performing a flyby/);
+        assert.equal(elements['#space-radio-follow'].textContent, 'Invite to escort');
+        const waiting = scene.children[0].position.clone();
+        traffic.update(20, 0);
+        assert.equal(scene.children[0].position.clone().sub(waiting).length(), 0);
+        dialog.close();
+        for (let i = 0; i < 160; i++) traffic.update(.1, 0);
+        assert.equal(elements['#space-radio-escort'].textContent, 'No escort active.');
+        const position = scene.children[0].position.clone();
+        traffic.update(.1, 0);
+        assert.ok(scene.children[0].position.clone().sub(position).length() > 0);
+        elements['#space-radio-flyby'].click();
+        elements['#space-radio-flyby'].click();
+        assert.equal(elements['#space-radio-escort'].textContent, 'No escort active.');
     } finally {
         global.document = previousDocument;
     }

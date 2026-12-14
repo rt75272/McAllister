@@ -252,6 +252,7 @@
 
                 if (sameCell(head, food)) {
                     score += 10;
+                    if (score === 50 && window.reportBossCompletion) window.reportBossCompletion('snake-arcade');
                     stepMs = Math.max(MIN_SPEED, stepMs - 4);
                     spawnFood();
                     statusEl.textContent = 'Nice! Keep going.';

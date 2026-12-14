@@ -80,6 +80,7 @@ class ExponentPowerGame {
     }
     
     generateNewProblem() {
+        this.setProblemPending(false);
         let base, exponent;
         
         switch (this.difficulty) {
@@ -139,6 +140,7 @@ class ExponentPowerGame {
     }
     
     submitAnswer() {
+        if (this.problemPending) return;
         const userAnswer = parseInt(this.answerInput.value);
         
         if (isNaN(userAnswer)) {
@@ -146,6 +148,7 @@ class ExponentPowerGame {
             return;
         }
         
+        this.setProblemPending(true);
         this.totalAttempted++;
         
         const isCorrect = userAnswer === this.currentProblem.answer;
@@ -175,6 +178,7 @@ class ExponentPowerGame {
         this.score += this.getPointsForDifficulty();
         this.streak++;
         this.totalSolved++;
+        if (this.totalSolved === 10 && window.reportBossCompletion) window.reportBossCompletion('exponent-power');
         this.problemsInLevel++;
         
         const messages = [
@@ -215,6 +219,8 @@ class ExponentPowerGame {
     }
     
     skipProblem() {
+        if (this.problemPending) return;
+        this.setProblemPending(true);
         const explanation = this.getExplanation();
         this.showFeedback(`Skipped. ${explanation}`, 'neutral');
         this.streak = 0;
@@ -363,6 +369,13 @@ class ExponentPowerGame {
     showFeedback(message, type) {
         this.feedback.textContent = message;
         this.feedback.className = `feedback ${type}`;
+    }
+
+    setProblemPending(pending) {
+        this.problemPending = pending;
+        this.submitBtn.disabled = pending;
+        this.skipBtn.disabled = pending;
+        if (this.difficultySelect) this.difficultySelect.disabled = pending;
     }
     
     clearFeedback() {
