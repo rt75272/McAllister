@@ -52,6 +52,7 @@
         loaded = true;
         pets = state.pets.filter(pet => catalog[pet.kind]);
         document.getElementById('planet-coins').textContent = state.coins;
+        window.dispatchEvent(new CustomEvent('account-wallet-updated', { detail: state.coins }));
         render();
     }
 

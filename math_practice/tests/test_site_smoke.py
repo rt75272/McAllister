@@ -77,6 +77,34 @@ def test_public_pages_render_and_load_local_scripts_and_styles(path):
         assert asset_response.status_code == 200, f'{path} references missing asset {url}'
 
 
+@pytest.mark.parametrize(('path', 'script'), [
+    ('/context-clues', '/static/context_clues.js'),
+    ('/sentence-fixer', '/static/js/sentence_fixer.js'),
+    ('/word-match', '/static/js/word_match.js'),
+    ('/expression-comparison', '/static/js/expression_comparison.js'),
+])
+def test_practice_games_load_shared_progress_before_their_controller(path, script):
+    client = app.test_client()
+    response = client.get(path)
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    shared = '/static/js/games/practice_progress.js'
+    assert page.index(shared) < page.index(script)
+    assert client.get(shared).status_code == 200
+    for element in ('score', 'streak', 'correct', 'total', 'accuracy'):
+        assert page.count(f'id="{element}"') == 1
+
+
+@pytest.mark.parametrize('path', ['/context-clues', '/sentence-fixer', '/word-match', '/verb-detective'])
+def test_ela_games_load_navigation_layout(path):
+    client = app.test_client()
+    page = client.get(path).get_data(as_text=True)
+    assert '<body class="ela-practice">' in page
+    stylesheet = '/static/css/ela_game_navigation.css'
+    assert f'href="{stylesheet}"' in page
+    assert client.get(stylesheet).status_code == 200
+
+
 @pytest.mark.parametrize('path', [
     '/context-clues', '/dino-arcade', '/exponent-power', '/exponent-rules',
     '/exponent-world', '/expression-comparison', '/fraction-master',

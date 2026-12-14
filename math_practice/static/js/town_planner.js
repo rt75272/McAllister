@@ -517,6 +517,7 @@
         paletteButtons.forEach((button) => button.setAttribute('aria-pressed', 'false'));
         selectItem(item.id);
         status.textContent = `${item.icon} ${item.name} placed on the map. Read its location from the grid and record the ordered pair.`;
+        if (items.length === 3 && window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'town-planner');
     }
 
     function removeItem(itemId) {

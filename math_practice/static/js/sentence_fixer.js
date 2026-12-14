@@ -410,38 +410,11 @@ class SentenceFixerGame {
     }
 
     updateStats() {
-        document.getElementById('score').textContent = this.score;
-        document.getElementById('streak').textContent = this.streak;
-        document.getElementById('correct').textContent = this.correct;
-        document.getElementById('total').textContent = this.total;
-        const accuracy = this.total > 0 ? Math.round((this.correct / this.total) * 100) : 0;
-        document.getElementById('accuracy').textContent = `${accuracy}%`;
+        PracticeProgress.updateStats(this);
     }
 
     checkAchievements() {
-        if (!this.achievements.firstFix && this.correct >= 1) {
-            this.achievements.firstFix = true;
-            this.unlockAchievement('firstFix');
-        }
-        if (!this.achievements.streakFive && this.correct >= 5) {
-            this.achievements.streakFive = true;
-            this.unlockAchievement('streakFive');
-        }
-        if (!this.achievements.perfectTen && this.correct >= 10) {
-            this.achievements.perfectTen = true;
-            this.unlockAchievement('perfectTen');
-        }
-        if (!this.achievements.sentenceStar && this.correct >= 25) {
-            this.achievements.sentenceStar = true;
-            this.unlockAchievement('sentenceStar');
-        }
-    }
-
-    unlockAchievement(key) {
-        const el = document.querySelector(`.achievement[data-achievement="${key}"]`);
-        if (el) {
-            el.classList.add('unlocked');
-        }
+        PracticeProgress.checkAchievements(this, 'firstFix', 'sentenceStar');
     }
 }
 

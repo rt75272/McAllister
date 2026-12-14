@@ -68,7 +68,7 @@
     .opponent-info strong { display:block; color:#f4f2e8; font-size:.88rem; }
     .opponent-info span { display:block; margin-top:3px; color:var(--chess-muted); font-size:.7rem; }
     .game-status { min-height:42px; margin:10px 0; color:#c2d0bf !important; font-size:.8rem; line-height:1.5; }
-    .difficulty-switch { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:12px; }
+    .difficulty-switch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:12px; }
     .difficulty-button, .chess-button { min-height:40px; border:1px solid rgba(230,235,215,.19); border-radius:4px; padding:8px 10px; color:#eff2e8; background:#293e33; font:600 .77rem 'Lexend',sans-serif; cursor:pointer; }
     .difficulty-button[aria-pressed="true"] { border-color:var(--chess-brass); color:#ffe8a4; background:#3b3c2d; }
     .chess-button:hover, .difficulty-button:hover { border-color:var(--chess-brass); }
@@ -271,9 +271,11 @@
                 <div class="opponent"><div class="opponent-piece" aria-hidden="true">♞</div><div class="opponent-info"><strong>Orion</strong><span>Chess Planet navigator</span></div></div>
                 <div class="chess-kicker">Strength</div>
                 <div class="difficulty-switch" role="group" aria-label="Computer strength">
-                    <button type="button" class="difficulty-button" data-difficulty="casual" aria-pressed="true">Casual</button>
-                    <button type="button" class="difficulty-button" data-difficulty="focused" aria-pressed="false">Focused</button>
+                    <button type="button" class="difficulty-button" data-difficulty="easy" aria-pressed="true">Easy</button>
+                    <button type="button" class="difficulty-button" data-difficulty="medium" aria-pressed="false">Medium</button>
+                    <button type="button" class="difficulty-button" data-difficulty="hard" aria-pressed="false">Hard</button>
                 </div>
+                <p class="coach-copy">Choose a strength before your first move. Start a new game to change it.</p>
                 </div>
                 <div id="liveControls" class="live-controls" hidden>
                     <p class="coach-copy">Create a game and share its private link with one friend. Games expire after seven days of inactivity.</p>
@@ -303,8 +305,12 @@
                     <button id="playSuggestion" class="chess-button primary" type="button" disabled>Play suggestion</button>
                 </div>
                 <p id="suggestionText" class="coach-copy" role="status" aria-live="polite" hidden></p>
-                <details class="coach-copy">
-                    <summary>How to play: rules and pieces</summary>
+            </section>
+            <section class="chess-panel side-panel">
+                <h2>How to play chess</h2>
+                <details class="coach-copy" open>
+                    <summary>Rules and piece moves</summary>
+                    <p>Against Orion, you play White. Choose Easy, Medium, or Hard before moving; harder levels look further ahead. Select a piece, then a highlighted square. Use Undo turn to take back your last turn or New game to start over.</p>
                     <p>Each player starts with 16 pieces. White moves first, then players alternate. Select one of your pieces and a highlighted square. You may capture an enemy piece by moving onto its square, but you cannot capture your own pieces or move through pieces (except with a knight). Files are labeled a–h and ranks 1–8.</p>
                     <ul class="rules-list">
                         <li><strong>Pawn:</strong> Moves one empty square forward, or two empty squares on its first move. It captures one square diagonally forward, not straight ahead. When an enemy pawn moves two squares past your pawn, you may capture it <em>en passant</em> as if it moved only one square; this must be your very next move. On reaching the far rank, choose a queen, rook, bishop, or knight as its promotion.</li>
@@ -347,7 +353,7 @@
     let selectedSquare = null;
     let legalMoves = [];
     let computerThinking = false;
-    let difficulty = 'casual';
+    let difficulty = 'easy';
     let pendingPromotion = null;
     let mode = 'computer';
     let liveId = new URLSearchParams(location.search).get('game');
@@ -386,7 +392,8 @@
                 if (!restored.move(move)) return;
             }
             game = restored;
-            difficulty = saved.difficulty === 'focused' ? 'focused' : 'casual';
+            const savedDifficulty = saved.difficulty === 'focused' ? 'medium' : saved.difficulty;
+            difficulty = ['easy', 'medium', 'hard'].includes(savedDifficulty) ? savedDifficulty : 'easy';
         } catch (_) {
             localStorage.removeItem(SAVE_KEY);
         }
@@ -737,13 +744,12 @@
         }
         const position = new Chess(game.fen());
         const candidates = position.moves({ verbose: true });
-        const depth = difficulty === 'focused' ? 2 : 1;
+        const depth = { easy: 1, medium: 2, hard: 3 }[difficulty];
         let bestScore = Infinity;
         let bestMoves = [];
-        let beta = Infinity;
         for (const move of candidates) {
             position.move(move);
-            const score = search(position, depth - 1, -Infinity, beta);
+            const score = search(position, depth - 1, -Infinity, Infinity);
             position.undo();
             if (score < bestScore) {
                 bestScore = score;
@@ -751,7 +757,6 @@
             } else if (score === bestScore) {
                 bestMoves.push(move);
             }
-            beta = Math.min(beta, bestScore);
         }
         const chosen = bestMoves[Math.floor(Math.random() * bestMoves.length)];
         game.move({ from: chosen.from, to: chosen.to, promotion: chosen.promotion || 'q' });
@@ -808,6 +813,9 @@
         $('joinGame').hidden = true;
         $('whiteLabel').textContent = `♙ White · ${liveColor === 'w' ? 'You' : 'Friend'}`;
         $('blackLabel').textContent = `Black · ${liveColor === 'b' ? 'You' : 'Friend'} ♟`;
+        if (changed && liveJoined && game.game_over() && window.submitLeaderboardScore) {
+            window.submitLeaderboardScore(1, 'chess-planet');
+        }
         if (changed || colorChanged) render();
     }
 

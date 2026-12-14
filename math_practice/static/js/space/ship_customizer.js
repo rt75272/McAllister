@@ -26,7 +26,12 @@
 		}
 	}
 
-	function build(ship, prefs) {
+	function build(ship, prefs, gear = {}) {
+		const finishes = {
+			'ship-nebula-hull': { body: '#6d28d9', wings: '#ec4899' },
+			'ship-solar-hull': { body: '#fbbf24', wings: '#f97316' }
+		};
+		prefs = { ...prefs, ...(finishes[gear['ship:finish']] || {}) };
 		const skinMaterials = new Set();
 		const mat = (c, skin = true) => {
 			const material = new THREE.MeshStandardMaterial({
@@ -117,6 +122,17 @@
 				ship.add(marking);
 			}
 		}
+		const trailColors = { 'ship-comet-trail': '#38bdf8', 'ship-aurora-trail': '#a78bfa' };
+		const trailColor = trailColors[gear['ship:trail']];
+		if (trailColor) {
+			const trail = new THREE.Mesh(
+				new THREE.ConeGeometry(.22, 1.1, 8),
+				new THREE.MeshBasicMaterial({ color: trailColor, transparent: true, opacity: .8 })
+			);
+			trail.rotation.x = Math.PI / 2;
+			trail.position.z = 1.45;
+			ship.add(trail);
+		}
 		if (photoTexture) {
 			const surfaces = ship.children.filter((child) => skinMaterials.has(child.material));
 			const originalGeometries = new Set();
@@ -180,7 +196,7 @@
 			+ '<label>Markings<select data-k="markings"><option value="none">None</option><option value="stripes">Stripes</option><option value="chevrons">Chevrons</option></select></label>'
 			+ '<label>Size<input data-k="size" type="range" min=".6" max="2.5" step=".1"></label>'
 			+ '<label class="sc-photo-label">Photo skin (PNG, JPEG or WebP; up to 5 MB)<input class="sc-photo" type="file" accept="image/png,image/jpeg,image/webp"></label>'
-			+ '<p class="sc-note">Your photo covers the hull and wings instead of their colors. It stays only in this browser, not uploaded. Avoid private photos on shared devices.</p>'
+			+ '<p class="sc-note">Your photo covers hull colors, including purchased finishes. It stays only in this browser, not uploaded. Avoid private photos on shared devices.</p>'
 			+ '<img class="sc-preview" alt="Photo skin preview" hidden>'
 			+ '<button type="button" class="sc-remove">Remove photo</button>'
 			+ '<button type="button" class="sc-reset">Reset ship and photo</button><p class="sc-status" role="status" aria-live="polite"></p></div>';
@@ -268,8 +284,10 @@
 
 	window.initShipCustomizer = function (ship, flightCanvas) {
 		const { prefs, error } = load();
+		let shipGear = {};
+		let gearRevision = 0;
 		const apply = (status, message = '') => {
-			build(ship, prefs);
+			build(ship, prefs, shipGear);
 			if (save(prefs, status)) status.textContent = message;
 		};
 		const removePhoto = (status, message = 'Photo removed from this ship.') => {
@@ -332,8 +350,31 @@
 			};
 			reader.readAsDataURL(file);
 		};
-		build(ship, prefs);
+		build(ship, prefs, shipGear);
 		const { status, preview } = injectUI(apply, prefs, error, uploadPhoto, removePhoto, flightCanvas);
+		const updateGear = (data) => {
+			shipGear = data.equipped.gear;
+			build(ship, prefs, shipGear);
+		};
+		window.addEventListener('account-character-updated', (event) => {
+			gearRevision++;
+			updateGear(event.detail);
+		});
+		if (window.accountCoinContext) {
+			const revision = gearRevision;
+			fetch('/api/account/character', { credentials: 'same-origin' })
+				.then(async (response) => {
+					if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+						throw new Error('Could not load your purchased ship items. Check your connection and sign-in.');
+					}
+					const data = await response.json();
+					if (revision === gearRevision) updateGear(data);
+				})
+				.catch((error) => {
+					console.error('Could not load ship inventory:', error);
+					status.textContent = error.message;
+				});
+		}
 		if (prefs.photo) {
 			if (typeof prefs.photo !== 'string' || !prefs.photo.startsWith('data:image/png;base64,') || prefs.photo.length > 500000) {
 				status.textContent = 'The saved photo could not be read. Remove it or choose another photo.';
@@ -350,7 +391,7 @@
 				photoTexture.needsUpdate = true;
 				preview.src = prefs.photo;
 				preview.hidden = false;
-				build(ship, prefs);
+				build(ship, prefs, shipGear);
 			};
 			image.onerror = () => {
 				if (request === photoRequest) status.textContent = 'The saved photo could not be read. Remove it or choose another photo.';

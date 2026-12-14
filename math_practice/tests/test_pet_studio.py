@@ -124,6 +124,23 @@ def test_studio_api_requires_login():
     assert client.get('/api/pet-studio/meadow?section=Section+1').status_code == 302
 
 
+def test_new_companion_gear_requires_ownership_and_round_trips():
+    database = StudioDatabase()
+    client = signed_in_client(1)
+    data = appearance()
+    data['gear'].update({
+        'hat': 'pet-wizard-hat', 'eyes': 'pet-rainbow-visor',
+        'body': 'pet-astronaut-pack', 'mutation': 'pet-aurora-coat',
+    })
+    payload = {'csrf_token': 'test-token', 'appearance': json.dumps(data)}
+    with patch.object(app_module, 'ensure_account_tables'), \
+            patch.object(app_module, 'get_db_connection', return_value=database):
+        assert client.post('/api/pet-studio/profile', data=payload).status_code == 403
+        database.inventory[1] = set(data['gear'].values())
+        assert client.post('/api/pet-studio/profile', data=payload).status_code == 200
+        assert client.get('/api/pet-studio/profile').json['appearance'] == data
+
+
 class MathDatabase:
     def __init__(self):
         self.challenges = {}

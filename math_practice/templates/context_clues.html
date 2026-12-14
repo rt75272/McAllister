@@ -6,10 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='context_clues.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ela_game_navigation.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/chatbot.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calculator.css') }}">
 </head>
-<body>
+<body class="ela-practice">
     {% include "_account_navigation.html" %}
     <div class="nav-header">
         <a href="{{ request.args.get('return_to') or url_for('solar_system') }}" class="home-btn">🏠 Home</a>
@@ -58,14 +59,7 @@
         </div>
 
         <div class="stats-panel">
-            <div class="stats-card">
-                <h3>📊 Your Stats</h3>
-                <div class="stat-item"><span class="stat-label">Score:</span><span id="score" class="stat-value">0</span></div>
-                <div class="stat-item"><span class="stat-label">Streak:</span><span id="streak" class="stat-value">0</span></div>
-                <div class="stat-item"><span class="stat-label">Correct:</span><span id="correct" class="stat-value">0</span></div>
-                <div class="stat-item"><span class="stat-label">Total:</span><span id="total" class="stat-value">0</span></div>
-                <div class="stat-item"><span class="stat-label">Accuracy:</span><span id="accuracy" class="stat-value">0%</span></div>
-            </div>
+            {% include "_practice_stats.html" %}
 
             <div class="achievements-card">
                 <h3>🏆 Achievements</h3>
@@ -80,6 +74,7 @@
         </div>
     </div>
 
+    <script src="{{ url_for('static', filename='js/games/practice_progress.js') }}"></script>
     <script src="{{ url_for('static', filename='context_clues.js') }}"></script>
     <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
     <script src="{{ url_for('static', filename='js/calculator.js') }}"></script>

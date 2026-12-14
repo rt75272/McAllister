@@ -18,18 +18,21 @@
         'pet-sprout-leaf': 'hat_sprout', 'pet-top-hat': 'hat_tophat',
         'pet-star-visor': 'eyes_visor', 'pet-cozy-scarf': 'body_scarf',
         'pet-adventurer-vest': 'body_vest', 'pet-cape': 'body_cape',
-        'pet-golden-coat': 'mut_gold', 'pet-galaxy-pattern': 'mut_galaxy'
+        'pet-golden-coat': 'mut_gold', 'pet-galaxy-pattern': 'mut_galaxy',
+        'pet-wizard-hat': 'hat_wizard', 'pet-rainbow-visor': 'eyes_rainbow',
+        'pet-astronaut-pack': 'body_astronaut', 'pet-aurora-coat': 'mut_aurora'
     };
     const catalog = {
-        hat: [['rookie-cap', 'Rookie Cap', 3, 0], ['pet-sprout-leaf', 'Sprout Leaf', 3, 0], ['pet-top-hat', 'Top Hat', 8, 0], ['orbit-helmet', 'Orbit Helmet', 10, 3], ['cosmic-crown', 'Royal Crown', 25, 5]],
-        eyes: [['sun-spex', 'Sun Spex', 2, 0], ['pet-star-visor', 'Star Visor', 5, 0]],
-        body: [['pet-cozy-scarf', 'Cozy Scarf', 3, 0], ['pet-adventurer-vest', 'Adventurer Vest', 5, 0], ['pocket-jetpack', 'Pocket Jetpack', 8, 2], ['pet-cape', 'Cape', 10, 0]],
-        mutation: [['starlight-glow', 'Starlight Glow', 1, 0], ['crystal-skin', 'Crystal Skin', 12, 0], ['pet-golden-coat', 'Golden Coat', 12, 0], ['pet-galaxy-pattern', 'Galaxy Pattern', 15, 0]]
+        hat: [['rookie-cap', 'Rookie Cap', 3, 0], ['pet-sprout-leaf', 'Sprout Leaf', 3, 0], ['pet-top-hat', 'Top Hat', 8, 0], ['orbit-helmet', 'Orbit Helmet', 10, 3], ['cosmic-crown', 'Royal Crown', 25, 5], ['pet-wizard-hat', 'Wizard Hat', 18, 0]],
+        eyes: [['sun-spex', 'Sun Spex', 2, 0], ['pet-star-visor', 'Star Visor', 5, 0], ['pet-rainbow-visor', 'Rainbow Visor', 25, 0]],
+        body: [['pet-cozy-scarf', 'Cozy Scarf', 3, 0], ['pet-adventurer-vest', 'Adventurer Vest', 5, 0], ['pocket-jetpack', 'Pocket Jetpack', 8, 2], ['pet-cape', 'Cape', 10, 0], ['pet-astronaut-pack', 'Astronaut Pack', 35, 0]],
+        mutation: [['starlight-glow', 'Starlight Glow', 1, 0], ['crystal-skin', 'Crystal Skin', 12, 0], ['pet-golden-coat', 'Golden Coat', 12, 0], ['pet-galaxy-pattern', 'Galaxy Pattern', 15, 0], ['pet-aurora-coat', 'Aurora Coat', 50, 0]]
     };
     let gear = { hat: null, eyes: null, body: null, mutation: null };
     let meadowGrid = {};
     let preview = null;
     let ownedGear = [];
+    let walletBalance = null;
     let pet;
     let yaw = 0.4;
     let pitch = 0.12;
@@ -231,6 +234,12 @@
                 action.type = 'button';
                 const hasItem = owned.includes(id);
                 const unlocked = !milestone || isUnitCompleted(milestone);
+                if (!hasItem && walletBalance !== null) {
+                    const progress = document.createElement('span');
+                    const remaining = Math.max(0, cost - walletBalance);
+                    progress.textContent = remaining ? `Save ${remaining} more coins` : 'You can afford this!';
+                    card.appendChild(progress);
+                }
                 action.textContent = hasItem ? (gear[slot] === id ? 'Equipped' : 'Equip') : unlocked ? `Buy (${cost} coins)` : `Locked: finish Unit ${milestone}`;
                 action.disabled = hasItem ? gear[slot] === id : !unlocked;
                 action.addEventListener('click', async () => {
@@ -271,9 +280,20 @@
     }
 
     window.addEventListener('account-character-updated', event => {
+        walletBalance = event.detail.coins;
         renderGear(event.detail.owned.gear);
         const coins = document.getElementById('planet-coins');
         if (coins) coins.textContent = event.detail.coins;
+    });
+    window.addEventListener('game-reward-earned', event => {
+        walletBalance = event.detail.coin_balance;
+        const coins = document.getElementById('planet-coins');
+        if (coins) coins.textContent = walletBalance;
+        renderGear(ownedGear);
+    });
+    window.addEventListener('account-wallet-updated', event => {
+        walletBalance = event.detail;
+        renderGear(ownedGear);
     });
 
     function resize() {
@@ -794,6 +814,8 @@
             updateGemDisplay();
             gemStatus.textContent += result.coins_awarded ? ' You earned 1 coin!' : ' You already collected this gem today.';
             document.getElementById('planet-coins').textContent = result.coin_balance;
+            walletBalance = result.coin_balance;
+            renderGear(ownedGear);
         } catch (error) {
             gem.blocked = true;
             console.error('Could not collect meadow gem:', error);
@@ -1538,6 +1560,8 @@
             mathRead.hidden = true;
             mathStatus.textContent = `Correct! You earned ${result.coins_awarded} coins.`;
             document.getElementById('planet-coins').textContent = result.coin_balance;
+            walletBalance = result.coin_balance;
+            renderGear(ownedGear);
         } catch (error) {
             console.error('Could not check or update math reward:', error);
             mathStatus.textContent = error.message || 'Could not check your answer.';

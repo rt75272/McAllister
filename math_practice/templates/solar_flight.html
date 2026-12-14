@@ -40,7 +40,7 @@ body .calculator-toggle:not(.positioned){width:44px;min-width:44px;height:44px;m
 // Body records contain name, type, image, description, facts, orbit radius,
 // display radius, color, and orbit speed, followed by any optional metadata.
 const bodies=[
-['Sun','Star','https://images-assets.nasa.gov/image/PIA03149/PIA03149~orig.jpg','The Sun is the star at the center of our solar system. Its light and heat make life on Earth possible.',['It holds about 99.8% of the solar system’s mass.','It is mostly hydrogen and helium gas.','Sunlight reaches Earth in about 8 minutes.'],0,4.4,0xffb31a,0],
+['Sun','Star','https://images-assets.nasa.gov/image/PIA03149/PIA03149~orig.jpg','The Sun is the star at the center of our solar system. Its light and heat make life on Earth possible.',['It holds about 99.8% of the solar system’s mass.','It is mostly hydrogen and helium gas.','Sunlight reaches Earth in about 8 minutes.'],0,5.6,0xffd77b,0],
 ['Mercury','Rocky planet','https://images-assets.nasa.gov/image/PIA16853/PIA16853~orig.jpg','Mercury is the smallest planet and the closest planet to the Sun.',['Its year lasts only 88 Earth days.','Its cratered surface looks like our Moon.','It has almost no atmosphere to hold heat.'],8,.48,0x9d9088,.54],
 ['Venus','Rocky planet','https://images-assets.nasa.gov/image/PIA00271/PIA00271~orig.jpg','Venus is wrapped in thick clouds and is the hottest planet.',['Its carbon-dioxide atmosphere traps heat.','One Venus day is longer than one Venus year.','It is about the same size as Earth.'],11,.82,0xd9a85d,.42],
 ['Earth','Rocky planet','https://images-assets.nasa.gov/image/PIA18033/PIA18033~orig.jpg','Earth is our home planet and the only known world with life.',['About 71% of Earth is covered by ocean.','Its atmosphere gives us air and livable temperatures.','One trip around the Sun takes about 365 days.'],14,.9,0x2877cf,.33],
@@ -71,18 +71,10 @@ scene.background = new THREE.Color(0x02040a);
 scene.fog = new THREE.FogExp2(0x02040a, .015);
 rig.position.set(0, 0, 58);
 rig.add(camera);
-scene.add(rig, new THREE.AmbientLight(0x222233, 1.5));
-const light = new THREE.PointLight(0xffffff, 2, 100);
-scene.add(light);
-const directionalLight = new THREE.DirectionalLight(0x818cf8, .8);
-directionalLight.position.set(5, 15, 5);
-scene.add(directionalLight);
+scene.add(rig, ...spaceVisuals.sunlight());
 
-const stars = new Float32Array(3000);
-for (let i = 0; i < stars.length; i++) stars[i] = (Math.random() - .5) * 300;
-const starGeo = new THREE.BufferGeometry();
-starGeo.setAttribute('position', new THREE.BufferAttribute(stars, 3));
-scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: .5, sizeAttenuation: true })));
+const starfield = spaceVisuals.starfield();
+scene.add(starfield.points);
 
 function orbit(radius) {
     const points = [];
@@ -104,7 +96,7 @@ bodies.forEach((body, index) => {
     const mesh = new THREE.Mesh(
         new THREE.SphereGeometry(radius, 28, 22),
         index === 0
-            ? new THREE.MeshBasicMaterial({ color })
+            ? new THREE.MeshBasicMaterial({ color, fog: false })
             : new THREE.MeshStandardMaterial({ color, map: planetTexture, roughness: .92, metalness: 0 })
     );
     holder.userData = { i: index, a: index * .77 + .3 };
@@ -112,7 +104,7 @@ bodies.forEach((body, index) => {
     holder.add(mesh);
     if (index === 0) {
         const glow = spaceVisuals.sunGlow();
-        glow.scale.multiplyScalar(radius / 3.5);
+        glow.scale.multiplyScalar(radius / 3.5 * 1.2);
         holder.add(glow);
     }
     if (hasRings) {
@@ -146,7 +138,7 @@ function select(index) {
     $('credit').textContent = 'Image: NASA';
     $('picked').textContent = `${bodyName} selected`;
     objects.forEach((object, index) => {
-        if (object.m.material.emissive) object.m.material.emissive.setHex(index === active ? 0x164e63 : 0);
+        if (object.m.material.emissive) object.m.material.emissive.setHex(index === active ? 0x061117 : 0);
     });
 }
 
@@ -231,6 +223,7 @@ function go(now = performance.now()) {
     const delta = lastFrameTime ? Math.min((now - lastFrameTime) / 1000, .05) : 1 / 60;
     lastFrameTime = now;
     const frameScale = delta * 60;
+    starfield.update(now, reducedMotion.matches);
     const controls = {
         left: Boolean(keys.a || keys.arrowleft || touchActive('left')),
         right: Boolean(keys.d || keys.arrowright || touchActive('right')),

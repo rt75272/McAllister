@@ -737,7 +737,7 @@
     <script>
         // Data configuration: Curriculum planets orbiting in space.
         const allPlanetsData = [
-            { id: 0, name: "Orientation Sun", description: "Start here to learn about Canvas, the calendar, and the inbox, then try the orientation quiz.", unitLabel: "ORIENTATION", color: 0xffd700, size: 3.5, radius: 0, speed: 0, icon: "☀️", specialRoute: "/orientation", isSun: true },
+            { id: 0, name: "Orientation Sun", description: "Start here to learn about Canvas, the calendar, and the inbox, then try the orientation quiz.", unitLabel: "ORIENTATION", color: 0xffd700, size: 5, radius: 0, speed: 0, icon: "☀️", specialRoute: "/orientation", isSun: true },
             { id: 1, name: "Sky Garden Planet (Number Properties)", description: "Practice long division, factors, multiples, and exponents in math stations and games.", unitLabel: "Semester 1 - Planet 1: Unit 1", color: 0xec4899, size: 1.2, radius: 8, speed: 0.15, icon: "🌸" },
             { id: 2, name: "Gorilla Nebula (Fractions & Decimals)", description: "Simplify and add fractions, compare decimals, and explore fraction and decimal games.", unitLabel: "Semester 1 - Planet 2: Unit 2", color: 0xa855f7, size: 1.4, radius: 11.5, speed: 0.12, icon: "🦍" },
             { id: 3, name: "Bathhouse Battle (Rational Numbers)", description: "Work with integers, opposites, absolute value, and points on a coordinate plane.", unitLabel: "Semester 1 - Planet 3: Unit 3", color: 0x3b82f6, size: 1.1, radius: 15, speed: 0.10, icon: "♨️" },
@@ -803,7 +803,8 @@
             { id: 24, name: "Golden Algebra Planet", description: "Solve and simplify algebra expressions to unlock an escape-room adventure.", unitLabel: "ESCAPE ROOM", color: 0xfbbf24, size: 1.65, radius: 214, speed: 0.005, icon: "🔐", specialRoute: "/golden-algebra", orbitSlot: 22, orbitingSymbols: [{ text: "🔑", count: 1, orbitRadius: 2.5, orbitSpeed: 0.03, yOffset: 0.5, scale: 0.9 }] },
             { id: 20, name: "Math Games Planet", description: "Choose from math practice games covering skills such as fractions, ratios, and exponents.", unitLabel: "MATH", color: 0xf59e0b, size: 1.55, radius: 151, speed: 0.0085, icon: "➗", specialRoute: "/math-games", asteroidRing: true, orbitSlot: 24 },
             { id: 26, name: "Equations & Inequalities", description: "Explore 10 stations on inequalities, number lines, and two-variable equations, including Math Song Studio.", unitLabel: "Semester 1 - Planet 6: Unit 6 (Equations & Inequalities)", color: 0x1f9a9a, size: 0.8, radius: 25.2, speed: 0.065, icon: "🎵", specialRoute: "{{ url_for('semester_one_planet_six') }}", planetRing: true, orbitSlot: 25 },
-            { id: 27, name: "D&D Planet", description: "Explore fantasy adventures inspired by Dungeons and Dragons: Galactic Animal Rescue, Ratio Guard and dice, Fable Quest, and Percentage Quest.", unitLabel: "FANTASY AND MATH", color: 0x9a3412, size: 1.9, radius: 238, speed: 0.004, icon: "🌋", specialRoute: "/dnd-planet", volcanic: true, startAngle: 0.8 }
+            { id: 27, name: "D&D Planet", description: "Explore fantasy adventures inspired by Dungeons and Dragons: Galactic Animal Rescue, Ratio Guard and dice, Fable Quest, and Percentage Quest.", unitLabel: "FANTASY AND MATH", color: 0x9a3412, size: 1.9, radius: 238, speed: 0.004, icon: "🌋", specialRoute: "/dnd-planet", volcanic: true, startAngle: 0.8 },
+            { id: 28, name: "Customization Planet", description: "Customize your explorer and spaceship, and spend account coins on new looks.", unitLabel: "EXPLORER HANGAR", color: 0x8b5cf6, size: 1.6, radius: 252, speed: 0.0038, icon: "🚀", specialRoute: "/customization-planet" }
         ];
 
         const planetsData = allPlanetsData;
@@ -892,11 +893,10 @@
         }
 
         // Three.js and Flight Engine
-        let scene, camera, renderer, raycaster, mouse, planetField, asteroidBelt, comet, traffic;
+        let scene, camera, renderer, raycaster, mouse, planetField, asteroidBelt, comet, traffic, starfield;
         let ship, shipModel, shipExhaust;
         let planets = [];
         let spaceJunk = [];
-        let stars = [];
         let keys = {};
         const flightArrowKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
         const flightPointers = new Map();
@@ -1502,37 +1502,23 @@
             raycaster = new THREE.Raycaster();
             mouse = new THREE.Vector2();
 
-            // 3. Lighting (Baked high-performance style)
-            const ambientLight = new THREE.AmbientLight(0x222233, 1.5);
-            scene.add(ambientLight);
-
-            const sunLight = new THREE.PointLight(0xffffff, 2.0, 100);
-            sunLight.position.set(0, 0, 0); // Sun is at center
-            scene.add(sunLight);
-
-            const directionalLight = new THREE.DirectionalLight(0x818cf8, 0.8);
-            directionalLight.position.set(5, 15, 5);
-            scene.add(directionalLight);
+            // 3. The Sun is the directional source for every planet.
+            scene.add(...spaceVisuals.sunlight());
 
             // 4. Center Glowing Star (Sun)
-            const sunGeo = new THREE.SphereGeometry(3.5, 32, 24);
-            const sunMat = new THREE.MeshBasicMaterial({ color: 0xffc45c, wireframe: false });
+            const sunRadius = planetsData.find((data) => data.isSun).size;
+            const sunGeo = new THREE.SphereGeometry(sunRadius, 32, 24);
+            const sunMat = new THREE.MeshBasicMaterial({ color: 0xffd77b, wireframe: false, fog: false });
             const sunMesh = new THREE.Mesh(sunGeo, sunMat);
-            sunMesh.add(spaceVisuals.sunGlow());
+            const sunGlow = spaceVisuals.sunGlow();
+            sunGlow.scale.multiplyScalar(sunRadius / 3.5 * 1.2);
+            sunMesh.add(sunGlow);
             scene.add(sunMesh);
             comet = SpaceComet.create(THREE, scene);
 
             // 5. Starfield background
-            const starsGeo = new THREE.BufferGeometry();
-            const starsCount = 1000;
-            const starPositions = new Float32Array(starsCount * 3);
-            for (let i = 0; i < starsCount * 3; i++) {
-                starPositions[i] = (Math.random() - 0.5) * 300;
-            }
-            starsGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-            const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.5, sizeAttenuation: true });
-            const starField = new THREE.Points(starsGeo, starsMat);
-            scene.add(starField);
+            starfield = spaceVisuals.starfield();
+            scene.add(starfield.points);
 
             const asteroidGeometry = new THREE.DodecahedronGeometry(0.24, 0);
             const asteroidMaterial = new THREE.MeshStandardMaterial({
@@ -1936,6 +1922,7 @@
             lastFrameTime = now;
             const frameScale = deltaSeconds * 60;
 
+            starfield.update(now, reducedMotionQuery.matches);
             comet.update(deltaSeconds);
             beltAsteroids.forEach((asteroid, index) => {
                 if (asteroid.displaced) {

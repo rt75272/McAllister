@@ -60,14 +60,7 @@
         </div>
 
         <div class="stats-panel">
-            <div class="stats-card">
-                <h3>📊 Your Stats</h3>
-                <div class="stat-item"><span class="stat-label">Score:</span><span id="score" class="stat-value">0</span></div>
-                <div class="stat-item"><span class="stat-label">Streak:</span><span id="streak" class="stat-value">0</span></div>
-                <div class="stat-item"><span class="stat-label">Correct:</span><span id="correct" class="stat-value">0</span></div>
-                <div class="stat-item"><span class="stat-label">Total:</span><span id="total" class="stat-value">0</span></div>
-                <div class="stat-item"><span class="stat-label">Accuracy:</span><span id="accuracy" class="stat-value">0%</span></div>
-            </div>
+            {% include "_practice_stats.html" %}
 
             <div class="achievements-card">
                 <h3>🏆 Achievements</h3>
@@ -83,6 +76,7 @@
     </div>
 
     <script src="{{ url_for('static', filename='js/adaptive_difficulty.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/games/practice_progress.js') }}"></script>
     <script src="{{ url_for('static', filename='js/expression_comparison.js') }}"></script>
     <script src="{{ url_for('static', filename='js/calculator.js') }}"></script>
     <script>

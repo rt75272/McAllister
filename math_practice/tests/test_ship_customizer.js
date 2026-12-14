@@ -75,7 +75,7 @@ function setup(saved, random = Math.random) {
     }
     class Texture { constructor(image) { this.image = image; } dispose() {} }
     const THREE = {
-        Color: class {}, Mesh, Texture, CanvasTexture: Texture,
+        Color: class { constructor(value) { this.value = value; } }, Mesh, Texture, CanvasTexture: Texture,
         Vector3: class {
             fromBufferAttribute(attribute, index) {
                 [this.x, this.y, this.z] = attribute.points[index];
@@ -111,7 +111,8 @@ function setup(saved, random = Math.random) {
         add(...children) { this.children.push(...children); },
         remove(child) { this.children.splice(this.children.indexOf(child), 1); }
     };
-    const window = {};
+    const listeners = {};
+    const window = { addEventListener(type, handler) { listeners[type] = handler; } };
     const flightCanvas = { focus() { this.focused = true; } };
     const math = Object.create(Math);
     math.random = random;
@@ -119,9 +120,26 @@ function setup(saved, random = Math.random) {
     window.initShipCustomizer(ship, flightCanvas);
     return {
         controls, panel, flightCanvas, ship, saved: () => JSON.parse(stored),
-        crop: () => crop, errors, failSave: value => { failSave = value; }
+        crop: () => crop, errors, failSave: value => { failSave = value; },
+        equip: gear => listeners['account-character-updated']({ detail: { equipped: { gear } } })
     };
 }
+
+test('purchased hulls and trails change the ship without overwriting free design settings', () => {
+    const state = setup({ style: 'jet', body: '#123456', wings: '#abcdef' });
+    const originalCount = state.ship.children.length;
+    state.equip({ 'ship:finish': 'ship-nebula-hull', 'ship:trail': 'ship-aurora-trail' });
+    assert.equal(state.ship.children[0].material.color.value, '#6d28d9');
+    assert.equal(state.ship.children.length, originalCount + 1);
+    assert.equal(state.ship.children.at(-1).material.color, '#a78bfa');
+    state.controls.body.value = '#654321';
+    state.controls.body.fire('input');
+    assert.equal(state.saved().body, '#654321');
+    assert.equal(state.ship.children[0].material.color.value, '#6d28d9');
+    state.equip({});
+    assert.equal(state.ship.children[0].material.color.value, '#654321');
+    assert.equal(state.ship.children.length, originalCount);
+});
 
 test('random presets update all controls, persist and can be browsed in both directions', () => {
     let randomValue = 0.25;

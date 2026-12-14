@@ -111,6 +111,14 @@ GEAR_SHOP_ITEMS = {
     'pet-cape': ('pet:studio-body', 10),
     'pet-golden-coat': ('pet:studio-mutation', 12),
     'pet-galaxy-pattern': ('pet:studio-mutation', 15),
+    'pet-wizard-hat': ('pet:studio-hat', 18),
+    'pet-rainbow-visor': ('pet:studio-eyes', 25),
+    'pet-astronaut-pack': ('pet:studio-body', 35),
+    'pet-aurora-coat': ('pet:studio-mutation', 50),
+    'ship-nebula-hull': ('ship:finish', 15),
+    'ship-solar-hull': ('ship:finish', 30),
+    'ship-comet-trail': ('ship:trail', 20),
+    'ship-aurora-trail': ('ship:trail', 40),
 }
 PET_SHOP_ITEMS = {
     'pixel-pup': ('pet', 3),
@@ -126,10 +134,10 @@ PET_STUDIO_NOSES = {'triangle', 'round', 'snout', 'heart'}
 PET_STUDIO_MOUTHS = {'smile', 'cat3', 'blep', 'fang', 'surprised'}
 PET_STUDIO_MORPHS = {'headScale', 'bodyChonk', 'earScale', 'tailScale', 'eyeScale'}
 PET_STUDIO_GEAR = {
-    'hat': {'rookie-cap', 'orbit-helmet', 'cosmic-crown', 'pet-sprout-leaf', 'pet-top-hat'},
-    'eyes': {'sun-spex', 'pet-star-visor'},
-    'body': {'pocket-jetpack', 'pet-cozy-scarf', 'pet-adventurer-vest', 'pet-cape'},
-    'mutation': {'starlight-glow', 'crystal-skin', 'pet-golden-coat', 'pet-galaxy-pattern'},
+    'hat': {'rookie-cap', 'orbit-helmet', 'cosmic-crown', 'pet-sprout-leaf', 'pet-top-hat', 'pet-wizard-hat'},
+    'eyes': {'sun-spex', 'pet-star-visor', 'pet-rainbow-visor'},
+    'body': {'pocket-jetpack', 'pet-cozy-scarf', 'pet-adventurer-vest', 'pet-cape', 'pet-astronaut-pack'},
+    'mutation': {'starlight-glow', 'crystal-skin', 'pet-golden-coat', 'pet-galaxy-pattern', 'pet-aurora-coat'},
 }
 PET_STUDIO_SECTIONS = {'Section 1', 'Section 2', 'Section 3'}
 PET_MEADOW_GEMS = {'sunrise', 'clover', 'pond', 'gazebo', 'hill', 'trail'}
@@ -169,6 +177,7 @@ LEADERBOARD_GAMES = {
     'orientation': 'Orientation Sun',
     'planet-hub': 'Curriculum Planet Hub',
     'plot-points': 'Plot Points',
+    'town-planner': 'Town Planner',
     'd20': 'D20 Dice Challenge',
     'baking-club': 'Baking Club',
     'grand-finale': 'Grand Finale',
@@ -217,7 +226,7 @@ LEADERBOARD_TRACKED_GAMES = {
     'ratio-river', 'vault-solver', 'obstacle-course', 'snake-arcade',
     'tetris', 'pong-arcade', 'pinball-arcade', 'dino-arcade',
     'natural-selection-planet', 'moth-camouflage', 'earth-science-planet',
-    'orientation', 'percentage-quest', 'planet-hub', 'plot-points',
+    'orientation', 'percentage-quest', 'planet-hub', 'plot-points', 'town-planner', 'd20',
     'baking-club', 'grand-finale', 'game-planet', 'decimal-life',
     'math-adventure', 'math-practice', 'chess-planet', 'starlight-maze', 'golden-algebra',
     'fable-quest', 'galactic-animal-rescue', 'star-bridge',
@@ -509,6 +518,8 @@ def inject_game_leaderboard_tracker(response):
         game_key = 'planet-hub'
     elif game_key == 'star-bridge-puzzle-quest.html':
         game_key = 'star-bridge'
+    elif game_key == 'pet-planet-meadow-builder.html':
+        game_key = 'pet-planet'
     if game_key not in LEADERBOARD_TRACKED_GAMES:
         return response
 
@@ -1362,6 +1373,35 @@ def pet_planet():
 def pet_planet_meadow_builder():
     """Unified account-backed companion studio, shop, meadow, and grid builder."""
     return render_template('pet_planet.html', prize_gear=PRIZE_GEAR, prize_ticket_cost=PRIZE_TICKET_COST)
+
+
+@app.route('/customization-planet')
+def customization_planet():
+    """Explorer wardrobe and ship hangar using the account inventory."""
+    items = [
+        ('character', 'nova-cadet', 'Nova Cadet'),
+        ('character', 'rover-scout', 'Rover Scout'),
+        ('character', 'alien-explorer', 'Alien Explorer'),
+        ('character', 'ion-pilot', 'Ion Pilot'),
+        ('character', 'galaxy-engineer', 'Galaxy Engineer'),
+        ('character', 'stellar-ninja', 'Stellar Ninja'),
+        ('gear', 'aurora-color', 'Aurora Suit'),
+        ('gear', 'ocean-color', 'Ocean Suit'),
+        ('gear', 'crystal-skin', 'Crystal Suit'),
+        ('gear', 'sun-spex', 'Sun Spex'),
+        ('gear', 'orbit-helmet', 'Orbit Helmet'),
+        ('gear', 'cosmic-crown', 'Cosmic Crown'),
+        ('gear', 'ship-nebula-hull', 'Nebula Hull'),
+        ('gear', 'ship-solar-hull', 'Solar Hull'),
+        ('gear', 'ship-comet-trail', 'Comet Trail'),
+        ('gear', 'ship-aurora-trail', 'Aurora Trail'),
+    ]
+    catalog = []
+    for item_type, key, name in items:
+        item = CHARACTER_SHOP_ITEMS[key] if item_type == 'character' else GEAR_SHOP_ITEMS[key]
+        slot, cost = (item[1], item[2]) if item_type == 'character' else item
+        catalog.append({'type': item_type, 'id': key, 'name': name, 'slot': slot, 'cost': cost})
+    return render_template('customization_planet.html', catalog=catalog)
 
 @app.route('/planet-polus')
 def planet_polus():

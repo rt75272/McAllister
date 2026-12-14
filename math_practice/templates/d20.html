@@ -744,6 +744,7 @@
       }
 
       const { topLetter, tied } = computeTopLetter(counts);
+      if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'd20');
       const character = characterFor(topLetter);
       quizResult.hidden = false;
 

@@ -124,6 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!pointA || !pointB) { if (distanceDisplay) distanceDisplay.textContent = 'Place both points first.'; return; }
         const dx = pointA.x - pointB.x; const dy = pointA.y - pointB.y; const d = Math.sqrt(dx * dx + dy * dy);
         if (distanceDisplay) distanceDisplay.textContent = `Distance = ${d.toFixed(3)} units`;
+        if (window.submitLeaderboardScore) window.submitLeaderboardScore(1, 'plot-points');
     });
 
     if (genTargets2) genTargets2.addEventListener('click', () => {

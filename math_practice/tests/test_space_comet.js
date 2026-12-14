@@ -88,6 +88,30 @@ test('comet starts beyond the outer planets, approaches the Sun, and grows soft 
             assert.ok(outwardDot > 0, 'tail points away from the Sun');
             assert.ok(colors[0] > colors.at(-1), 'tail fades at its tip');
         }
+        let previousDistance = distance();
+        let previousLengths = tails.map(tail => {
+            const end = tail.geometry.attributes.position.array.slice(-3);
+            return (end[0] * group.position.x + end[1] * group.position.y + end[2] * group.position.z) / distance();
+        });
+        for (let step = 0; step < 150; step += 1) {
+            comet.update(1);
+            const currentDistance = distance();
+            tails.forEach((tail, index) => {
+                const positions = tail.geometry.attributes.position.array;
+                for (let i = 3; i < positions.length; i += 3) {
+                    const dot = positions[i] * group.position.x + positions[i + 1] * group.position.y + positions[i + 2] * group.position.z;
+                    assert.ok(dot > 0, 'every tail particle points away from the Sun throughout the orbit');
+                }
+                const end = positions.slice(-3);
+                const length = (end[0] * group.position.x + end[1] * group.position.y + end[2] * group.position.z) / currentDistance;
+                if (Math.abs(currentDistance - previousDistance) > 1e-5) {
+                    assert.ok((length - previousLengths[index]) * (currentDistance - previousDistance) < 0,
+                        'tail length increases as distance decreases and vice versa');
+                }
+                previousLengths[index] = length;
+            });
+            previousDistance = currentDistance;
+        }
     } finally {
         global.document = originalDocument;
     }

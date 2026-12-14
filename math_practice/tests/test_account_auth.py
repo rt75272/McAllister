@@ -825,6 +825,76 @@ def test_game_rewards_and_prize_redemption_are_account_bound():
         assert player.get('/api/account/character').json['prize_tickets'] == 0
 
 
+def test_reward_tracker_is_available_on_activity_and_meadow_routes():
+    client = app_module.app.test_client()
+    with client.session_transaction() as state:
+        state['account_id'] = 1
+        state['account_name'] = 'Test Learner'
+    for path, key in (
+        ('/pet-planet', 'pet-planet'),
+        ('/pet-planet-meadow-builder.html', 'pet-planet'),
+        ('/d20', 'd20'),
+        ('/plot-points', 'plot-points'),
+        ('/town-planner', 'town-planner'),
+    ):
+        page = client.get(path).get_data(as_text=True)
+        assert 'leaderboard_tracking.js' in page
+        assert f'"gameKey": "{key}"' in page
+
+
+def test_new_companion_items_use_persistent_wallet_and_reject_insufficient_funds():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        register_test_account(client)
+        data = {'csrf_token': csrf_token(client), 'item_type': 'gear', 'action': 'buy_only'}
+        assert client.post('/api/account/character/action', data={**data, 'item_key': 'pet-aurora-coat'}).status_code == 400
+        database.accounts['wallet learner']['coin_balance'] = 128
+        for item, balance in (
+            ('pet-wizard-hat', 110), ('pet-rainbow-visor', 85),
+            ('pet-astronaut-pack', 50), ('pet-aurora-coat', 0),
+        ):
+            result = client.post('/api/account/character/action', data={**data, 'item_key': item})
+            assert result.status_code == 200
+            assert result.json['coins'] == balance
+            assert item in result.json['owned']['gear']
+            assert client.post('/api/account/character/action', data={**data, 'item_key': item}).json['coins'] == balance
+        assert set(client.get('/api/account/character').json['owned']['gear']) >= {
+            'pet-wizard-hat', 'pet-rainbow-visor', 'pet-astronaut-pack', 'pet-aurora-coat',
+        }
+
+
+def test_customization_planet_purchases_and_equips_ship_items():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        assert b'Sign in' in client.get('/customization-planet').data
+        register_test_account(client)
+        assert b'Nebula Hull' in client.get('/customization-planet').data
+        assert b'/customization-planet' in client.get('/quest-map').data
+        data = {'csrf_token': csrf_token(client), 'item_type': 'gear'}
+        assert client.post('/api/account/character/action', data={
+            **data, 'item_key': 'ship-aurora-trail', 'action': 'buy',
+        }).status_code == 400
+        first = client.post('/api/account/character/action', data={
+            **data, 'item_key': 'ship-nebula-hull', 'action': 'buy',
+        })
+        assert first.json['coins'] == 10
+        assert first.json['equipped']['gear']['ship:finish'] == 'ship-nebula-hull'
+        database.accounts['wallet learner']['coin_balance'] = 40
+        second = client.post('/api/account/character/action', data={
+            **data, 'item_key': 'ship-aurora-trail', 'action': 'buy',
+        })
+        assert second.json['coins'] == 0
+        assert second.json['equipped']['gear']['ship:trail'] == 'ship-aurora-trail'
+        assert client.get('/api/account/character').json['equipped']['gear']['ship:finish'] == 'ship-nebula-hull'
+        removed = client.post('/api/account/character/action', data={
+            **data, 'item_key': 'ship-aurora-trail', 'action': 'unequip',
+        })
+        assert 'ship:trail' not in removed.json['equipped']['gear']
+        assert 'ship-aurora-trail' in removed.json['owned']['gear']
+
+
 def test_public_profiles_are_opt_in_and_require_login():
     database = FakeDatabase()
     with patch.object(

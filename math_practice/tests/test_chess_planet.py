@@ -65,6 +65,17 @@ def post(client, path, **data):
     return client.post(path, data={'csrf_token': token, **data})
 
 
+def test_chess_planet_shows_strengths_and_piece_instructions(players):
+    page = players[0].get('/chess-planet').get_data(as_text=True)
+    for level in ('easy', 'medium', 'hard'):
+        assert f'data-difficulty="{level}"' in page
+    assert '<h2>How to play chess</h2>' in page
+    for piece in ('Pawn', 'Knight', 'Bishop', 'Rook', 'Queen', 'King'):
+        assert f'<strong>{piece}:</strong>' in page
+    for rule in ('en passant', 'castle', 'Checkmate', 'Stalemate'):
+        assert rule in page
+
+
 def test_live_game_seats_turns_and_legal_moves(players):
     white, black, stranger = players
     created = post(white, '/api/chess/games').get_json()

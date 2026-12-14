@@ -31,6 +31,12 @@
           emissiveIntensity: 0.48
         });
       }
+      if (config.mutation === "mut_aurora") {
+        return new THREE.MeshStandardMaterial({
+          color: 0x14b8a6, roughness: 0.25, metalness: 0.55,
+          emissive: 0x7c3aed, emissiveIntensity: 0.55
+        });
+      }
       if (config.mutation === "mut_starlight") {
         return new THREE.MeshStandardMaterial({
           color: baseColor,
@@ -187,6 +193,15 @@
         brim.position.set(0, 0.02, 0.26);
         brim.scale.set(0.95, 1, 1.15);
         headAnchor.add(brim);
+      } else if (config.hat === "hat_wizard") {
+        const material = new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.35 });
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.07, 20), material);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.9, 20), material);
+        cone.position.y = 0.48;
+        headAnchor.add(brim, cone);
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+        star.position.set(0, 0.34, 0.3);
+        headAnchor.add(star);
       } else if (config.hat === "hat_sprout") {
         const stem = new THREE.Mesh(
           new THREE.CylinderGeometry(0.05, 0.06, 0.42, 10),
@@ -260,6 +275,12 @@
         const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.07), frameMat);
         bridge.position.set(0, 0.15, 0.08);
         faceAnchor.add(bridge);
+      } else if (config.eyes === "eyes_rainbow") {
+        [0xf43f5e, 0xfacc15, 0x22d3ee].forEach((color, index) => {
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.09, 0.14), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25 }));
+          stripe.position.set(0, 0.03 + index * 0.09, 0.09);
+          faceAnchor.add(stripe);
+        });
       } else if (config.eyes === "eyes_visor") {
         const visorMat = new THREE.MeshStandardMaterial({
           color: 0x06b6d4,
@@ -304,6 +325,13 @@
           flame.rotation.x = Math.PI;
           backAnchor.add(flame);
         });
+      } else if (config.body === "body_astronaut") {
+        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.9, 0.38), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.35 }));
+        pack.position.set(0, 0.08, -0.85);
+        backAnchor.add(pack);
+        const light = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.04), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+        light.position.set(0, 0.2, -1.06);
+        backAnchor.add(light);
       } else if (config.body === "body_cape") {
         const cape = new THREE.Mesh(
           new THREE.BoxGeometry(1.05, 1.3, 0.1),
@@ -316,12 +344,12 @@
 
       // 4. MUTATION ORBITING STARS
       let auraGroup = null;
-      if (config.mutation === "mut_starlight" || config.mutation === "mut_galaxy") {
+      if (config.mutation === "mut_starlight" || config.mutation === "mut_galaxy" || config.mutation === "mut_aurora") {
         auraGroup = new THREE.Group();
         auraGroup.position.set(0, 1.45, 0);
         root.add(auraGroup);
 
-        const starColor = config.mutation === "mut_galaxy" ? 0xc084fc : 0xfde047;
+        const starColor = config.mutation === "mut_aurora" ? 0x5eead4 : config.mutation === "mut_galaxy" ? 0xc084fc : 0xfde047;
         const starMat = new THREE.MeshBasicMaterial({ color: starColor });
         const starGeo = new THREE.OctahedronGeometry(0.14, 0);
 

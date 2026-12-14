@@ -61,16 +61,56 @@
         canvas.width = canvas.height = 128;
         const context = canvas.getContext('2d');
         const gradient = context.createRadialGradient(64, 64, 8, 64, 64, 64);
-        gradient.addColorStop(0, 'rgba(255, 215, 130, .65)');
-        gradient.addColorStop(.45, 'rgba(255, 170, 72, .24)');
+        gradient.addColorStop(0, 'rgba(255, 239, 177, .95)');
+        gradient.addColorStop(.45, 'rgba(255, 180, 75, .38)');
         gradient.addColorStop(1, 'rgba(255, 170, 72, 0)');
         context.fillStyle = gradient;
         context.fillRect(0, 0, 128, 128);
         const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false
+            map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false, fog: false
         }));
         glow.scale.set(12, 12, 1);
         return glow;
+    }
+
+    function sunlight() {
+        // The flight maps are illustrative: keep sunlight reaching even the outermost planets.
+        return [
+            new THREE.AmbientLight(0x333344, 1.2),
+            new THREE.PointLight(0xfff2d9, 2.4, 0)
+        ];
+    }
+
+    function starfield() {
+        const count = 1000;
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3).fill(1);
+        for (let i = 0; i < positions.length; i += 1) {
+            positions[i] = (Math.random() - 0.5) * 300;
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const brightness = new THREE.BufferAttribute(colors, 3);
+        brightness.setUsage(THREE.DynamicDrawUsage);
+        geometry.setAttribute('color', brightness);
+        const points = new THREE.Points(geometry, new THREE.PointsMaterial({
+            color: 0xffffff, size: 0.5, sizeAttenuation: true, vertexColors: true, fog: false
+        }));
+        let isSteady = true;
+
+        function update(now, reducedMotion) {
+            if (reducedMotion && isSteady) return;
+            for (let i = 0; i < count; i += 1) {
+                // Offset each star's phase and rate so the sky does not pulse in unison.
+                const value = reducedMotion ? 1 :
+                    0.575 + 0.425 * Math.sin(now * (0.0012 + (i % 5) * 0.00015) + i * 2.4);
+                brightness.setXYZ(i, value, value, value);
+            }
+            brightness.needsUpdate = true;
+            isSteady = reducedMotion;
+        }
+
+        return { points, update };
     }
 
     function exhaust() {
@@ -100,5 +140,5 @@
         flame.scale.set(modelScale, modelScale, modelScale * flicker);
     }
 
-    return { portal, planetTexture, sunGlow, exhaust, updateExhaust };
+    return { portal, planetTexture, sunGlow, sunlight, starfield, exhaust, updateExhaust };
 });

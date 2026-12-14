@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Customization Planet - Learning Center{% endblock %}
+{% block extra_styles %}
+<style>
+    body { background: #080f24; color: #eef6ff; }
+    .hangar { max-width: 1100px; margin: auto; padding: 2rem 1rem 4rem; }
+    .hangar a { color: #a5f3fc; }
+    .hangar h1, .hangar h2 { color: #fef08a; }
+    .hangar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem; }
+    .hangar-panel { background: #14213d; border: 1px solid #536a9d; border-radius: 18px; padding: 1rem; min-width: 0; }
+    .hangar-panel p { color: #e2e8f0; }
+    .ship-preview { height: 260px; background: radial-gradient(circle, #273c6e, #080f24); border-radius: 12px; }
+    .ship-preview canvas { display: block; width: 100%; height: 100%; }
+    .explorer-preview { display: block; height: 220px; width: 100%; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; }
+    .shop-item { display: flex; flex-direction: column; gap: .4rem; background: #202f50; border-radius: 12px; padding: .8rem; }
+    .shop-item button { margin-top: auto; }
+    .hangar button { font: inherit; color: #fff; background: #245c93; border: 1px solid #7dd3fc; border-radius: 8px; padding: .55rem; cursor: pointer; }
+    .hangar button:disabled { opacity: .65; cursor: default; }
+    .hangar button:focus-visible { outline: 3px solid #fde047; outline-offset: 3px; }
+    .hangar #flight-actions { position: relative; min-height: 44px; margin-top: .5rem; }
+    .hangar #ship-custom { position: relative; left: auto; top: auto; transform: none; width: 100%; }
+    .hangar #ship-custom .sc-toggle { width: 100%; border: 1px solid #7dd3fc; border-radius: 8px; padding: .6rem; }
+    .hangar #ship-custom .sc-fields { max-height: none; }
+    #hangar-status { min-height: 1.5em; }
+</style>
+{% endblock %}
+{% block content %}
+<main class="hangar">
+    <a href="{{ url_for('quest_map') }}">← Return to Space Flight</a>
+    <h1>🚀 Customization Planet</h1>
+    <p>Design your explorer, build a ship, and save up for new looks.</p>
+    {% if current_account_name %}
+    <p>Account coins: <strong id="hangar-coins">Loading…</strong></p>
+    {% else %}
+    <p><a href="{{ url_for('account_login', next='/customization-planet') }}">Sign in</a> to buy and save explorer and ship items. Ship design controls work without an account on this browser.</p>
+    {% endif %}
+    <div class="hangar-grid">
+        <section class="hangar-panel" aria-labelledby="explorer-heading">
+            <h2 id="explorer-heading">Explorer Wardrobe</h2>
+            <svg class="explorer-preview" viewBox="0 0 180 220" role="img" aria-label="Your explorer preview">
+                <ellipse cx="90" cy="205" rx="60" ry="9" fill="#080f24"/>
+                <path id="explorer-suit" d="M56 96 Q38 105 40 158 L56 163 L61 195 L82 195 L90 157 L98 195 L119 195 L124 163 L140 158 Q142 105 124 96 Z" fill="#cbd5e1"/>
+                <path id="explorer-crystal" d="M65 110 L90 100 L115 110 L90 145 Z M65 110 L90 125 L115 110 M90 100 V145" fill="none" stroke="#f5d0fe" stroke-width="4" style="display:none"/>
+                <circle cx="90" cy="65" r="44" fill="#dbeafe" stroke="#64748b" stroke-width="5"/>
+                <ellipse id="explorer-face" cx="90" cy="66" rx="32" ry="27" fill="#5eead4"/>
+                <circle cx="78" cy="64" r="4" fill="#172554"/><circle cx="102" cy="64" r="4" fill="#172554"/>
+                <path d="M80 79 Q90 86 100 79" fill="none" stroke="#172554" stroke-width="3"/>
+                <path id="hat-spex" d="M58 54 H86 V67 H58 Z M94 54 H122 V67 H94 Z M86 59 H94" fill="#172554" stroke="#172554" stroke-width="3" style="display:none"/>
+                <path id="hat-helmet" d="M51 61 Q48 17 90 18 Q132 17 129 61" fill="none" stroke="#38bdf8" stroke-width="8" style="display:none"/>
+                <path id="hat-crown" d="M58 37 L56 13 L72 25 L90 7 L108 25 L124 13 L122 37 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2" style="display:none"/>
+            </svg>
+            <p id="explorer-description">Sign in to choose an explorer and equipment.</p>
+            <p>Your explorer wardrobe is saved to your account.</p>
+        </section>
+        <section class="hangar-panel" aria-labelledby="ship-heading">
+            <h2 id="ship-heading">Ship Hangar</h2>
+            <div class="ship-preview" id="hangar-ship" aria-label="Spaceship preview"></div>
+            <p id="ship-preview-status" role="status"></p>
+            <div id="flight-actions"></div>
+            <p>Shape, colors, size and photo are saved in this browser and used in space flight. Purchased hulls and trails follow your account. A photo covers hull colors.</p>
+        </section>
+    </div>
+    {% if current_account_name %}
+    <section class="hangar-panel" aria-labelledby="shop-heading">
+        <h2 id="shop-heading">Explorer &amp; Ship Shop</h2>
+        <p>Buy once, then equip or remove your items. Ship items appear in both space flight scenes.</p>
+        <p id="hangar-status" role="status" aria-live="polite">Loading your inventory…</p>
+        <div class="shop-grid" id="hangar-shop">
+        {% for item in catalog %}
+            <div class="shop-item" data-id="{{ item.id }}" data-type="{{ item.type }}" data-slot="{{ item.slot }}" data-cost="{{ item.cost }}">
+                <strong>{{ item.name }}</strong>
+                <span>{{ item.cost }} coins</span>
+                <span class="item-progress"></span>
+                <button type="button" disabled>Loading…</button>
+            </div>
+        {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</main>
+{% endblock %}
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="{{ url_for('static', filename='js/space/ship_customizer.js') }}"></script>
+<script src="{{ url_for('static', filename='js/customization_planet.js') }}"></script>
+{% endblock %}

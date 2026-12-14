@@ -83,6 +83,12 @@
             const outward = new THREE.Vector3(state.x, state.y, state.z).normalize();
             const trailing = new THREE.Vector3(state.dx, state.dy, state.dz).normalize().negate();
             const cross = new THREE.Vector3(-outward.z, 0, outward.x).normalize();
+            const up = new THREE.Vector3(
+                -outward.y * cross.z,
+                outward.x * cross.z - outward.z * cross.x,
+                outward.y * cross.x
+            );
+            const sidewaysTrail = trailing.x * cross.x + trailing.y * cross.y + trailing.z * cross.z;
             const activity = Math.max(0, Math.min(1, (58 - state.distance) / 51));
             coma.scale.setScalar(1.1 + activity * 2.4);
             for (const [points, length, spread, curve] of [
@@ -92,12 +98,14 @@
                 const positions = points.geometry.attributes.position;
                 for (let i = 0; i < count; i += 1) {
                     const t = i / (count - 1);
-                    const scatter = Math.sin(i * 19.19 + mean * 2) * spread * t;
-                    const lift = Math.cos(i * 13.37 + mean * 2) * spread * t * .6;
+                    const width = spread * (.15 + activity * .85);
+                    const scatter = Math.sin(i * 19.19 + mean * 2) * width * t +
+                        sidewaysTrail * length * curve * t * t;
+                    const lift = Math.cos(i * 13.37 + mean * 2) * width * t * .6;
                     positions.setXYZ(i,
-                        outward.x * length * t + trailing.x * length * curve * t * t + cross.x * scatter,
-                        outward.y * length * t + trailing.y * length * curve * t * t + lift,
-                        outward.z * length * t + trailing.z * length * curve * t * t + cross.z * scatter);
+                        outward.x * length * t + cross.x * scatter + up.x * lift,
+                        outward.y * length * t + cross.y * scatter + up.y * lift,
+                        outward.z * length * t + cross.z * scatter + up.z * lift);
                 }
                 positions.needsUpdate = true;
                 points.material.opacity = .03 + activity * .13;

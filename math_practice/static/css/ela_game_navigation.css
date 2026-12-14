@@ -1,0 +1,26 @@
+body.ela-practice #account-navigation {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    margin: 10px 12px 10px auto;
+    overflow-x: auto;
+}
+
+body.ela-practice #account-navigation a,
+body.ela-practice #account-navigation button,
+body.ela-practice #account-navigation form {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+body.ela-practice .nav-header {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+body.ela-practice .game-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
