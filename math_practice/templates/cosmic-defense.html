@@ -1,0 +1,2439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic Defense: Base Builder &amp; Wave Survival</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --space-bg: #0b1026;
+      --cream-card: #fdfbf7;
+      --ink-text: #1e293b;
+      --teal-main: #1f5a64;
+      --orange-accent: #d97a2e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--space-bg);
+      color: var(--ink-text);
+      font-family: 'Lexend', 'Century Gothic', 'Trebuchet MS', sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: 0.03em;
+      word-spacing: 0.06em;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Deep space starfield backdrop */
+    .starfield-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(2px 2px at 14% 18%, rgba(255, 255, 255, 0.8) 50%, transparent 100%),
+        radial-gradient(2px 2px at 32% 72%, rgba(253, 224, 71, 0.7) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 56% 24%, rgba(255, 255, 255, 0.65) 50%, transparent 100%),
+        radial-gradient(2.5px 2.5px at 78% 15%, rgba(147, 197, 253, 0.78) 50%, transparent 100%),
+        radial-gradient(2px 2px at 88% 64%, rgba(255, 255, 255, 0.7) 50%, transparent 100%);
+    }
+
+    .cream-card {
+      background-color: var(--cream-card);
+      color: var(--ink-text);
+      border-radius: 20px;
+      border: 3px solid #334155;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    }
+
+    input:focus,
+    select:focus,
+    button:focus {
+      outline: 3px solid #0284c7;
+      outline-offset: 2px;
+    }
+
+    .turret-card {
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .turret-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .turret-card.selected {
+      border-color: #d97a2e;
+      background-color: #fff7ed;
+      box-shadow: 0 0 0 3px rgba(217, 122, 46, 0.35);
+    }
+
+    /* Responsive large battlefield container */
+    .battlefield-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 245px;
+      border-radius: 18px;
+      border: 4px solid #1e293b;
+      background-color: #060919;
+      overflow: hidden;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75);
+    }
+
+    @media (min-width: 768px) {
+      .battlefield-shell {
+        min-height: 460px;
+      }
+    }
+
+    #defense-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    @keyframes pulseFlare {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+      50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
+
+    .flare-ready {
+      animation: pulseFlare 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
+  <div class="starfield-bg" aria-hidden="true"></div>
+
+  <!-- Non-blocking Toast Message Box (Never uses alert()) -->
+  <div
+    id="toast-banner"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-4 right-4 z-50 hidden max-w-sm sm:max-w-md rounded-2xl border-3 border-emerald-700 bg-emerald-50 px-4 py-3 text-emerald-950 shadow-2xl"
+  >
+    <div class="flex items-center gap-3">
+      <span id="toast-icon" class="text-2xl" aria-hidden="true">✅</span>
+      <p id="toast-text" class="m-0 font-bold text-sm sm:text-base"></p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- WAVE 5 DREADNOUGHT BOSS SHIELD BREAKER MODAL                          -->
+  <!-- ===================================================================== -->
+  <div
+    id="boss-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="boss-modal-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 p-4 overflow-y-auto"
+  >
+    <div class="cream-card max-w-lg w-full p-5 sm:p-8 border-4 border-rose-700 my-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-300 pb-3 mb-4">
+        <span class="rounded-full bg-rose-800 px-3.5 py-1 text-xs font-extrabold text-white">
+          🚨 WAVE 5 BOSS SHIELD LOCK
+        </span>
+        <button
+          type="button"
+          onclick="readBossProblemAloud()"
+          class="rounded-xl bg-teal-800 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-teal-700 cursor-pointer"
+        >
+          🔊 Read Aloud
+        </button>
+      </div>
+
+      <h2 id="boss-modal-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 m-0 mb-2">
+        Crack the Dreadnought's Energy Shield!
+      </h2>
+      <p class="text-sm text-slate-700 m-0 mb-4">
+        The Dreadnought activated a plasma shield! Solve this one-step equation across the equal sign to shatter its armor and earn <strong>+25 Math Coins</strong>.
+      </p>
+
+      <div class="rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 mb-4">
+        <p id="boss-question-text" class="text-lg font-extrabold text-slate-900 m-0">
+          Loading Boss Lock...
+        </p>
+      </div>
+
+      <div id="boss-hint-box" role="status" class="hidden rounded-xl border-2 border-teal-700 bg-[#eef6f7] p-3 text-sm font-medium text-slate-900 mb-4"></div>
+
+      <div id="boss-guide" role="group" aria-labelledby="boss-guide-prompt" class="hidden mb-4 rounded-xl border-2 border-teal-700 bg-teal-50 p-4">
+        <p id="boss-guide-prompt" class="text-sm font-bold text-teal-950 mt-0"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="answerGuide('add', 'boss')" class="rounded-xl border-2 border-teal-700 bg-white p-2 font-bold text-teal-950">Add</button>
+          <button type="button" onclick="answerGuide('subtract', 'boss')" class="rounded-xl border-2 border-teal-700 bg-white p-2 font-bold text-teal-950">Subtract</button>
+          <button type="button" onclick="answerGuide('multiply', 'boss')" class="rounded-xl border-2 border-teal-700 bg-white p-2 font-bold text-teal-950">Multiply</button>
+          <button type="button" onclick="answerGuide('divide', 'boss')" class="rounded-xl border-2 border-teal-700 bg-white p-2 font-bold text-teal-950">Divide</button>
+        </div>
+      </div>
+      <fieldset id="boss-answer-fields" class="border-0 p-0 m-0 min-w-0">
+        <div id="boss-choices-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3"></div>
+      </fieldset>
+
+      <p id="boss-feedback" role="status" class="text-sm font-bold m-0 min-h-[22px] text-rose-800"></p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MISSION VICTORY / RETRY OVERLAY MODAL                                 -->
+  <!-- ===================================================================== -->
+  <div
+    id="endgame-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="endgame-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 p-4 overflow-y-auto"
+  >
+    <div class="cream-card max-w-lg w-full p-6 sm:p-8 border-4 border-amber-500 text-center my-auto">
+      <div id="endgame-badge" class="inline-block rounded-full bg-emerald-700 px-4 py-1 text-xs font-extrabold text-white mb-2">
+        🏆 Sector Defended!
+      </div>
+      <h2 id="endgame-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 m-0 mb-2">
+        Starbase Victory!
+      </h2>
+      <p id="endgame-desc" class="text-base text-slate-800 m-0 mb-5">
+        You defended the outpost and crushed the Dreadnought Boss!
+      </p>
+
+      <div class="grid grid-cols-3 gap-3 rounded-2xl border-2 border-slate-300 bg-white p-4 mb-6">
+        <div>
+          <p class="text-xs font-bold text-slate-600 m-0">Equations Solved</p>
+          <p id="stat-solved" class="text-xl font-extrabold text-teal-900 m-0 mt-1">0</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-slate-600 m-0">Accuracy</p>
+          <p id="stat-accuracy" class="text-xl font-extrabold text-emerald-800 m-0 mt-1">100%</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-slate-600 m-0">Total Coins</p>
+          <p id="stat-coins" class="text-xl font-extrabold text-amber-700 m-0 mt-1">100</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-3">
+        <button
+          type="button"
+          id="btn-endless-mode"
+          onclick="startEndlessMode()"
+          class="rounded-2xl border-2 border-teal-950 bg-teal-800 px-5 py-3 text-sm sm:text-base font-extrabold text-white hover:bg-teal-700 cursor-pointer"
+        >
+          ♾️ Endless Study Waves
+        </button>
+        <button
+          type="button"
+          onclick="resetFullGame()"
+          class="rounded-2xl border-2 border-amber-900 bg-amber-500 px-5 py-3 text-sm sm:text-base font-extrabold text-slate-950 hover:bg-amber-400 cursor-pointer"
+        >
+          🔄 Play Again (Wave 1)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN STARBASE CONTAINER                                               -->
+  <!-- ===================================================================== -->
+  <div id="main-shell" class="relative z-10 mx-auto max-w-[1440px] px-3 py-3 sm:px-6 sm:py-4">
+
+    <!-- Top Starbase Navigation & Live Resource HUD -->
+    <header class="mb-4 rounded-2xl border-2 border-slate-600 bg-slate-900/95 px-3.5 py-2.5 sm:px-5 sm:py-3 text-slate-100 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Left: Return Link & Title -->
+        <div class="flex items-center gap-2.5">
+          <a
+            href="/quest-map"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-2 text-xs sm:text-sm font-bold text-amber-300 border border-slate-600 hover:bg-slate-700 transition shrink-0"
+          >
+            <span aria-hidden="true">🚀</span> Planet Hub
+          </a>
+          <div>
+            <h1 class="text-sm sm:text-lg font-extrabold text-white m-0 leading-tight">
+              🛡️ Cosmic Defense: Base Builder
+            </h1>
+            <p class="hidden sm:block text-xs text-slate-300 m-0">
+              Solve Unit 6 one-step equations for x to power turrets and protect your outpost!
+            </p>
+          </div>
+        </div>
+
+        <!-- Center: Unit 6 Equation Skill Selector -->
+        <div class="flex items-center gap-2 w-full sm:w-auto order-3 sm:order-2">
+          <label for="topic-selector" class="text-xs font-extrabold uppercase tracking-wider text-teal-300 shrink-0">
+            Practice:
+          </label>
+          <select
+            id="topic-selector"
+            onchange="onTopicSwitch()"
+            class="w-full sm:w-auto rounded-xl border-2 border-teal-500 bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-bold text-white cursor-pointer"
+          >
+            <option value="all">All Unit 6 One-Step Equations</option>
+            <option value="whole_addsub">Addition &amp; Subtraction (Whole Numbers)</option>
+            <option value="whole_multdiv">Multiplication &amp; Division (Whole Numbers)</option>
+            <option value="decimals">Decimals Across the Equal Sign</option>
+            <option value="fractions">Fractions Across the Equal Sign</option>
+          </select>
+        </div>
+
+        <!-- Right: Live Counters + Focus Expand + Sound Toggle -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 order-2 sm:order-3">
+          <div class="rounded-xl bg-slate-800 border border-slate-600 px-2.5 py-1.5 text-xs sm:text-sm font-extrabold text-sky-300">
+            🌊 <span id="hud-wave">1/5</span>
+          </div>
+          <div class="rounded-xl bg-slate-800 border border-slate-600 px-2.5 py-1.5 text-xs sm:text-sm font-extrabold text-emerald-300">
+            🛡️ <span id="hud-shield">100</span>
+          </div>
+          <div class="rounded-xl bg-teal-950 border-2 border-teal-400 px-2.5 py-1.5 text-xs sm:text-sm font-extrabold text-teal-200">
+            ⚡ <span id="hud-energy">120</span>
+          </div>
+          <div class="rounded-xl bg-amber-500/20 border-2 border-amber-400 px-2.5 py-1.5 text-xs sm:text-sm font-extrabold text-amber-300">
+            🪙 <span id="hud-coins">100</span>
+          </div>
+          <button
+            type="button"
+            id="btn-focus-layout"
+            onclick="toggleFocusLayout()"
+            class="rounded-xl bg-indigo-900 border border-indigo-400 px-2.5 py-1.5 text-xs sm:text-sm font-bold text-indigo-100 hover:bg-indigo-800 cursor-pointer"
+            title="Expand battlefield view"
+          >
+            🖥️ Big Map
+          </button>
+          <button
+            type="button"
+            id="btn-sound-toggle"
+            onclick="toggleMute()"
+            class="rounded-xl bg-slate-800 border border-slate-600 px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-200 hover:bg-slate-700 cursor-pointer"
+          >
+            🔊
+          </button>
+        </div>
+      </div>
+    </header>
+    <p id="wallet-status" role="status" class="rounded-xl bg-slate-900 px-4 py-2 text-sm text-slate-100">
+      Game coins stay in this browser. Sign in to earn a separate daily account reward for Pet Planet.
+    </p>
+
+    <!-- Main 2-Column Arena: Left = Larger 2D Defense Grid | Right = Zero-Stress Unit 6 Study Console -->
+    <main id="arena-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- =================================================================== -->
+      <!-- LEFT 8 COLUMNS: EXPANDED 2D SPACE OUTPOST CANVAS & TURRET DOCK      -->
+      <!-- =================================================================== -->
+      <div id="arena-col-left" class="lg:col-span-8 space-y-4">
+        <section class="cream-card p-3.5 sm:p-5" aria-labelledby="arena-heading">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="arena-heading" class="text-base sm:text-lg font-extrabold text-slate-900 m-0">
+                🛰️ Outpost Sector Grid
+              </h2>
+              <span id="phase-pill" class="rounded-full bg-amber-100 border border-amber-600 px-3 py-0.5 text-xs font-extrabold text-amber-950">
+                Build &amp; Study (Paused)
+              </span>
+            </div>
+
+            <!-- Launch Wave & Solar Flare Ultimate Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="btn-solar-flare"
+                onclick="activateSolarFlare()"
+                disabled
+                class="rounded-xl border-2 border-slate-400 bg-slate-200 px-3 py-2 text-xs font-extrabold text-slate-600 transition cursor-not-allowed"
+                title="Solve 3 equations in a row to charge the Solar Flare!"
+              >
+                ☀️ Flare (<span id="streak-count">0</span>/3)
+              </button>
+
+              <button
+                type="button"
+                id="btn-launch-wave"
+                onclick="launchNextWave()"
+                class="rounded-xl border-2 border-emerald-950 bg-emerald-700 px-4 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-emerald-600 shadow-sm transition cursor-pointer"
+              >
+                ▶️ Launch Wave 1
+              </button>
+            </div>
+          </div>
+
+          <!-- Large Responsive 16:9 Battlefield Viewport -->
+          <div class="battlefield-shell">
+            <canvas id="defense-canvas"></canvas>
+
+            <!-- Pet Mascot Cheer Bubble -->
+            <div
+              id="pet-cheer-bubble"
+              class="hidden absolute bottom-3 right-3 max-w-[85%] sm:max-w-xs rounded-2xl border-2 border-teal-700 bg-white/95 px-3.5 py-2 text-xs font-bold text-slate-900 shadow-lg pointer-events-none"
+            >
+              <span id="pet-cheer-text">🐾 Great job! Keep building!</span>
+            </div>
+          </div>
+
+          <!-- Turret Selection & Upgrade Inspector Bar -->
+          <div class="mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-700 m-0">
+                1. Tap a Turret, Then Tap Any Open Pad on the Map:
+              </p>
+              <span id="selected-tool-hint" class="text-xs font-bold text-teal-900">
+                Selected: Pulse Laser (50 Energy)
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <!-- Turret 1: Pulse Laser -->
+              <button
+                type="button"
+                id="tool-laser"
+                onclick="selectTurretTool('laser')"
+                class="turret-card selected rounded-2xl border-2 border-slate-400 bg-white p-3 text-left cursor-pointer"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-sm text-slate-900">🔫 Pulse Laser</span>
+                  <span class="rounded-lg bg-teal-100 px-2 py-0.5 text-xs font-extrabold text-teal-950">⚡ 50</span>
+                </div>
+                <p class="text-xs text-slate-700 m-0 mt-1">
+                  Rapid plasma bolts. Upgrades to Twin &amp; Triple barrels!
+                </p>
+              </button>
+
+              <!-- Turret 2: Cryo Freeze -->
+              <button
+                type="button"
+                id="tool-cryo"
+                onclick="selectTurretTool('cryo')"
+                class="turret-card rounded-2xl border-2 border-slate-400 bg-white p-3 text-left cursor-pointer"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-sm text-slate-900">❄️ Cryo Spire</span>
+                  <span class="rounded-lg bg-sky-100 px-2 py-0.5 text-xs font-extrabold text-sky-950">⚡ 70</span>
+                </div>
+                <p class="text-xs text-slate-700 m-0 mt-1">
+                  Frost aura slows asteroids by 50% so lasers hit longer.
+                </p>
+              </button>
+
+              <!-- Turret 3: Tesla / Nova Coil -->
+              <button
+                type="button"
+                id="tool-nova"
+                onclick="selectTurretTool('nova')"
+                class="turret-card rounded-2xl border-2 border-slate-400 bg-white p-3 text-left cursor-pointer"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-sm text-slate-900">⚡ Tesla Coil</span>
+                  <span class="rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-950">⚡ 90</span>
+                </div>
+                <p class="text-xs text-slate-700 m-0 mt-1">
+                  Arcing lightning shockwave that zaps clusters of rocks!
+                </p>
+              </button>
+            </div>
+
+            <!-- Selected Placed Turret Upgrade / Salvage Panel -->
+            <div id="turret-inspector" class="hidden mt-3 rounded-2xl border-2 border-teal-700 bg-[#eef6f7] p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p id="inspector-title" class="text-sm font-extrabold text-teal-950 m-0">
+                  Pulse Laser (Level 1)
+                </p>
+                <p id="inspector-stats" class="text-xs text-slate-700 m-0">
+                  Power: 20 | Range: 155m
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  id="btn-upgrade-turret"
+                  onclick="upgradeInspectedTurret()"
+                  class="rounded-xl border-2 border-amber-800 bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400 cursor-pointer"
+                >
+                  ⬆️ Upgrade (⚡ 60)
+                </button>
+                <button
+                  type="button"
+                  onclick="salvageInspectedTurret()"
+                  class="rounded-xl border border-rose-700 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-900 hover:bg-rose-100 cursor-pointer"
+                >
+                  ♻️ Refund (+75%)
+                </button>
+                <button
+                  type="button"
+                  onclick="closeTurretInspector()"
+                  class="rounded-xl border border-slate-400 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- RIGHT 4 COLUMNS: UNIT 6 ONE-STEP EQUATIONS REACTOR CONSOLE          -->
+      <!-- =================================================================== -->
+      <div id="arena-col-right" class="lg:col-span-4 space-y-4">
+        <section class="cream-card p-4 sm:p-6 border-t-8 border-t-teal-700" aria-labelledby="study-console-heading">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-300 pb-3 mb-4">
+            <div>
+              <span class="inline-block rounded-full bg-teal-900 px-3 py-0.5 text-xs font-bold text-amber-200 mb-1">
+                ⚡ Unit 6 Equation Reactor
+              </span>
+              <h2 id="study-console-heading" class="text-lg sm:text-xl font-extrabold text-slate-900 m-0">
+                Solve for x (+40 Energy)
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onclick="readCurrentProblemAloud()"
+              class="rounded-xl bg-teal-800 px-3.5 py-2 text-xs sm:text-sm font-bold text-white hover:bg-teal-700 transition cursor-pointer"
+            >
+              🔊 Read Aloud
+            </button>
+          </div>
+
+          <!-- Question Card -->
+          <div class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 sm:p-5 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+              <span id="q-skill-tag" class="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                Skill: Whole Numbers
+              </span>
+              <span class="text-xs font-bold text-emerald-800">
+                +40 ⚡ | +5 🪙
+              </span>
+            </div>
+            <p id="q-prompt-text" class="text-lg sm:text-xl font-extrabold text-slate-900 m-0">
+              Loading equation...
+            </p>
+          </div>
+
+          <!-- Step-by-Step Hint Drawer -->
+          <div class="mb-4">
+            <button
+              type="button"
+              onclick="toggleStudyHint()"
+              class="rounded-xl border-2 border-teal-700 bg-teal-50 px-3.5 py-2 text-xs font-extrabold text-teal-950 hover:bg-teal-100 cursor-pointer"
+            >
+              💡 Need a Step-by-Step Hint?
+            </button>
+            <div id="q-hint-box" role="status" class="hidden mt-2 rounded-xl border-2 border-teal-600 bg-[#eef6f7] p-3.5 text-sm font-medium text-slate-900"></div>
+          </div>
+
+          <div id="q-guide" role="group" aria-labelledby="q-guide-prompt" class="hidden mb-4 rounded-xl border-2 border-teal-700 bg-teal-50 p-4">
+            <p id="q-guide-prompt" class="text-sm font-bold text-teal-950 mt-0"></p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="answerGuide('add')" class="rounded-xl border-2 border-teal-700 bg-white p-2 font-bold text-teal-950">Add</button>
+              <button type="button" onclick="answerGuide('subtract')" class="rounded-xl border-2 border-teal-700 bg-white p-2 font-bold text-teal-950">Subtract</button>
+              <button type="button" onclick="answerGuide('multiply')" class="rounded-xl border-2 border-teal-700 bg-white p-2 font-bold text-teal-950">Multiply</button>
+              <button type="button" onclick="answerGuide('divide')" class="rounded-xl border-2 border-teal-700 bg-white p-2 font-bold text-teal-950">Divide</button>
+            </div>
+          </div>
+
+          <!-- Answer Input Area (Multiple Choice Buttons OR Direct Short Answer) -->
+          <fieldset id="q-answer-fields" class="border-0 p-0 m-0 min-w-0">
+          <div id="q-choices-container" class="grid grid-cols-2 gap-2.5 mb-3">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <div id="q-short-answer-row" class="hidden mb-3">
+            <label for="short-answer-input" class="block text-xs font-extrabold text-slate-800 mb-1">
+              Type the value of x below (for example: 14, 5.3, or 1/2):
+            </label>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="short-answer-input"
+                onkeydown="if(event.key==='Enter') submitShortAnswer();"
+                placeholder="x = ..."
+                class="w-full rounded-xl border-2 border-slate-500 bg-white px-3.5 py-2.5 text-base font-bold text-slate-900"
+              />
+              <button
+                type="button"
+                onclick="submitShortAnswer()"
+                class="rounded-xl border-2 border-teal-950 bg-teal-800 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-teal-700 cursor-pointer shrink-0"
+              >
+                Check
+              </button>
+            </div>
+          </div>
+          </fieldset>
+
+          <!-- Live Feedback & Skip Button -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+            <p id="q-feedback-text" role="status" class="text-xs sm:text-sm font-bold m-0 text-slate-700">
+              Use inverse operations across the equal sign!
+            </p>
+            <button
+              type="button"
+              onclick="loadNextQuestion()"
+              class="rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
+            >
+              Next ➡️
+            </button>
+          </div>
+        </section>
+
+        <!-- Quick Inverse Operations Cheat-Sheet Card -->
+        <section class="cream-card p-4 sm:p-5">
+          <h3 class="text-sm font-extrabold text-slate-900 m-0 mb-2">
+            🧭 Solving Across the Equal Sign
+          </h3>
+          <ul class="space-y-1.5 pl-4 list-disc text-xs sm:text-sm text-slate-800 m-0">
+            <li><strong>See Addition (+)?</strong> Subtract that number from both sides.</li>
+            <li><strong>See Subtraction (-)?</strong> Add that number to both sides.</li>
+            <li><strong>See Multiplication (6x or 0.5x)?</strong> Divide both sides by that number.</li>
+            <li><strong>See Division (x / 4 or (1/4)x)?</strong> Multiply both sides by the denominator!</li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. UNIT 6 ONE-STEP EQUATIONS BANK (WHOLE NUMBERS, DECIMALS & FRACTIONS)
+    // =========================================================================
+    const QUESTION_BANK = [
+      // WHOLE NUMBERS: ADDITION & SUBTRACTION ACROSS THE EQUAL SIGN
+      {
+        unit: "whole_addsub",
+        skill: "Addition Across Equal Sign",
+        operation: "add",
+        mode: "short",
+        prompt: "Solve for x:   x + 9 = 23",
+        answers: ["14", "x=14"],
+        hint: "Undo adding 9 by subtracting 9 from both sides: 23 - 9 = 14."
+      },
+      {
+        unit: "whole_addsub",
+        skill: "Subtraction Across Equal Sign",
+        operation: "subtract",
+        mode: "short",
+        prompt: "Solve for x:   x - 14 = 19",
+        answers: ["33", "x=33"],
+        hint: "Undo subtracting 14 by adding 14 to both sides: 19 + 14 = 33."
+      },
+      {
+        unit: "whole_addsub",
+        skill: "Addition Across Equal Sign",
+        operation: "add",
+        mode: "choice",
+        prompt: "Solve for x:   17 + x = 42",
+        choices: ["x = 25", "x = 59", "x = 24", "x = 35"],
+        answers: ["x = 25"],
+        hint: "Subtract 17 from both sides across the equal sign: 42 - 17 = 25."
+      },
+      {
+        unit: "whole_addsub",
+        skill: "Subtraction Across Equal Sign",
+        operation: "subtract",
+        mode: "short",
+        prompt: "Solve for x:   x - 8 = 15",
+        answers: ["23", "x=23"],
+        hint: "Add 8 to both sides across the equal sign: 15 + 8 = 23."
+      },
+
+      // WHOLE NUMBERS: MULTIPLICATION & DIVISION ACROSS THE EQUAL SIGN
+      {
+        unit: "whole_multdiv",
+        skill: "Multiplication Across Equal Sign",
+        operation: "multiply",
+        mode: "short",
+        prompt: "Solve for x:   6x = 54",
+        answers: ["9", "x=9"],
+        hint: "6x means 6 times x. Divide both sides by 6: 54 / 6 = 9."
+      },
+      {
+        unit: "whole_multdiv",
+        skill: "Division Across Equal Sign",
+        operation: "divide",
+        mode: "short",
+        prompt: "Solve for x:   x / 7 = 8",
+        answers: ["56", "x=56"],
+        hint: "Undo dividing by 7 by multiplying both sides by 7: 8 * 7 = 56."
+      },
+      {
+        unit: "whole_multdiv",
+        skill: "Multiplication Across Equal Sign",
+        operation: "multiply",
+        mode: "choice",
+        prompt: "Solve for x:   12x = 84",
+        choices: ["x = 7", "x = 72", "x = 96", "x = 8"],
+        answers: ["x = 7"],
+        hint: "Divide both sides by 12: 84 / 12 = 7."
+      },
+      {
+        unit: "whole_multdiv",
+        skill: "Division Across Equal Sign",
+        operation: "divide",
+        mode: "short",
+        prompt: "Solve for x:   x / 9 = 6",
+        answers: ["54", "x=54"],
+        hint: "Multiply both sides by 9 across the equal sign: 6 * 9 = 54."
+      },
+
+      // DECIMALS ACROSS THE EQUAL SIGN
+      {
+        unit: "decimals",
+        skill: "Decimals: Addition Across Equal Sign",
+        operation: "add",
+        mode: "short",
+        prompt: "Solve for x:   x + 2.5 = 7.8",
+        answers: ["5.3", "x=5.3"],
+        hint: "Line up the decimal points and subtract 2.5 from both sides: 7.8 - 2.5 = 5.3."
+      },
+      {
+        unit: "decimals",
+        skill: "Decimals: Subtraction Across Equal Sign",
+        operation: "subtract",
+        mode: "short",
+        prompt: "Solve for x:   x - 1.4 = 4.6",
+        answers: ["6", "6.0", "x=6", "x=6.0"],
+        hint: "Add 1.4 to both sides: 4.6 + 1.4 = 6.0 (or 6)."
+      },
+      {
+        unit: "decimals",
+        skill: "Decimals: Multiplication Across Equal Sign",
+        operation: "multiply",
+        mode: "choice",
+        prompt: "Solve for x:   3x = 7.5",
+        choices: ["x = 2.5", "x = 4.5", "x = 22.5", "x = 1.5"],
+        answers: ["x = 2.5"],
+        hint: "Divide 7.5 by 3: 3 goes into 7.5 exactly 2.5 times."
+      },
+      {
+        unit: "decimals",
+        skill: "Decimals: Division Across Equal Sign",
+        operation: "divide",
+        mode: "short",
+        prompt: "Solve for x:   x / 2 = 4.25",
+        answers: ["8.5", "8.50", "x=8.5", "x=8.50"],
+        hint: "Multiply both sides by 2: 4.25 * 2 = 8.5."
+      },
+      {
+        unit: "decimals",
+        skill: "Decimals: Addition Across Equal Sign",
+        operation: "add",
+        mode: "choice",
+        prompt: "Solve for x:   x + 0.75 = 3.25",
+        choices: ["x = 2.5", "x = 4.0", "x = 2.25", "x = 3.5"],
+        answers: ["x = 2.5"],
+        hint: "Subtract 0.75 from 3.25 (think money: $3.25 - $0.75 = $2.50)."
+      },
+      {
+        unit: "decimals",
+        skill: "Decimals: Multiplication Across Equal Sign",
+        operation: "multiply",
+        mode: "choice",
+        prompt: "Solve for x:   0.5x = 6",
+        choices: ["x = 12", "x = 3", "x = 6.5", "x = 5.5"],
+        answers: ["x = 12"],
+        hint: "0.5 is one-half! Dividing 6 by 0.5 (or doubling 6) gives x = 12."
+      },
+
+      // FRACTIONS ACROSS THE EQUAL SIGN
+      {
+        unit: "fractions",
+        skill: "Fractions: Addition Across Equal Sign",
+        operation: "add",
+        mode: "short",
+        prompt: "Solve for x:   x + 1/4 = 3/4",
+        answers: ["1/2", "2/4", "0.5", "x=1/2", "x=2/4"],
+        hint: "Subtract 1/4 from 3/4: 3/4 - 1/4 = 2/4, which simplifies to 1/2."
+      },
+      {
+        unit: "fractions",
+        skill: "Fractions: Subtraction Across Equal Sign",
+        operation: "subtract",
+        mode: "short",
+        prompt: "Solve for x:   x - 1/3 = 2/3",
+        answers: ["1", "3/3", "x=1", "x=3/3"],
+        hint: "Add 1/3 to 2/3 across the equal sign: 2/3 + 1/3 = 3/3 = 1."
+      },
+      {
+        unit: "fractions",
+        skill: "Fractions: Addition Across Equal Sign",
+        operation: "add",
+        mode: "choice",
+        prompt: "Solve for x:   x + 2/5 = 4/5",
+        choices: ["x = 2/5", "x = 6/5", "x = 2/10", "x = 1/5"],
+        answers: ["x = 2/5"],
+        hint: "Keep the denominator 5 and subtract the numerators: 4/5 - 2/5 = 2/5."
+      },
+      {
+        unit: "fractions",
+        skill: "Fractions: Subtraction Across Equal Sign",
+        operation: "subtract",
+        mode: "choice",
+        prompt: "Solve for x:   x - 3/8 = 1/8",
+        choices: ["x = 1/2", "x = 2/8", "x = 1/4", "x = 4/16"],
+        answers: ["x = 1/2"],
+        hint: "Add 3/8 to 1/8: 1/8 + 3/8 = 4/8, which simplifies to 1/2!"
+      },
+      {
+        unit: "fractions",
+        skill: "Fractions: Multiplying by Reciprocal",
+        operation: "fraction_multiply",
+        mode: "short",
+        prompt: "Solve for x:   (1/2)x = 6",
+        answers: ["12", "x=12"],
+        hint: "Multiply both sides by 2 (the reciprocal of 1/2): 6 * 2 = 12."
+      },
+      {
+        unit: "fractions",
+        skill: "Fractions: Multiplying by Reciprocal",
+        operation: "fraction_multiply",
+        mode: "short",
+        prompt: "Solve for x:   (1/3)x = 5",
+        answers: ["15", "x=15"],
+        hint: "Multiply both sides by 3 across the equal sign: 5 * 3 = 15."
+      },
+      {
+        unit: "fractions",
+        skill: "Fractions: Multiplying by Reciprocal",
+        operation: "fraction_multiply",
+        mode: "choice",
+        prompt: "Solve for x:   (1/4)x = 3",
+        choices: ["x = 12", "x = 7", "x = 3/4", "x = 16"],
+        answers: ["x = 12"],
+        hint: "Multiply both sides by 4: 3 * 4 = 12."
+      },
+      {
+        unit: "fractions",
+        skill: "Fractions: Whole & Fraction Mix",
+        operation: "add",
+        mode: "choice",
+        prompt: "Solve for x:   x + 1/2 = 2",
+        choices: ["x = 1 1/2", "x = 2 1/2", "x = 1/2", "x = 1"],
+        answers: ["x = 1 1/2"],
+        hint: "Subtract 1/2 from 2 wholes: 2 - 1/2 = 1 1/2 (or 1.5)."
+      }
+    ];
+
+    const BOSS_LOCKS = [
+      {
+        prompt: "BOSS LOCK: Solve for x across the equal sign:   x + 3.5 = 9.2",
+        operation: "add",
+        choices: ["x = 5.7", "x = 12.7", "x = 6.3", "x = 6.7"],
+        answer: "x = 5.7",
+        hint: "Subtract 3.5 from both sides: 9.2 - 3.5 = 5.7."
+      },
+      {
+        prompt: "BOSS LOCK: Solve for x:   (1/3)x = 7",
+        operation: "fraction_multiply",
+        choices: ["x = 21", "x = 10", "x = 4", "x = 24"],
+        answer: "x = 21",
+        hint: "Multiply both sides by 3 across the equal sign: 7 * 3 = 21."
+      },
+      {
+        prompt: "BOSS LOCK: Solve for x:   x - 2/5 = 3/5",
+        operation: "subtract",
+        choices: ["x = 1", "x = 1/5", "x = 5/10", "x = 2/5"],
+        answer: "x = 1",
+        hint: "Add 2/5 to both sides: 3/5 + 2/5 = 5/5 = 1."
+      }
+    ];
+
+    // =========================================================================
+    // 2. GAME STATE, TURRET SPECS & 8x5 GRID PATHWAY (960x540 LOGICAL CANVAS)
+    // =========================================================================
+    const COINS_STORAGE_KEY = "planetHubCoins";
+    const PET_STORAGE_KEY = "petPlanetSave";
+    const signedIn = {{ (true if current_account_name else false)|tojson }};
+    let accountRewardPending = false;
+    let accountRewardRecorded = false;
+
+    const LOGICAL_W = 960;
+    const LOGICAL_H = 540;
+
+    const TURRET_SPECS = {
+      laser: {
+        name: "Pulse Laser",
+        cost: 50,
+        color: "#22d3ee",
+        glow: "rgba(34, 211, 238, 0.55)",
+        baseDamage: 20,
+        baseRange: 175,
+        cooldown: 0.52,
+        upgradeBase: 60
+      },
+      cryo: {
+        name: "Cryo Spire",
+        cost: 70,
+        color: "#7dd3fc",
+        glow: "rgba(125, 211, 252, 0.5)",
+        baseDamage: 9,
+        baseRange: 165,
+        cooldown: 1.0,
+        slowFactor: 0.46,
+        upgradeBase: 75
+      },
+      nova: {
+        name: "Tesla Coil",
+        cost: 90,
+        color: "#fb923c",
+        glow: "rgba(251, 146, 60, 0.55)",
+        baseDamage: 44,
+        baseRange: 195,
+        cooldown: 1.3,
+        splashRadius: 90,
+        upgradeBase: 90
+      }
+    };
+
+    // 8 columns x 5 rows grid (1 = glowing plasma trench path, 0 = buildable outpost pad)
+    const COLS = 8;
+    const ROWS = 5;
+    const GRID_LAYOUT = [
+      [0, 0, 0, 0, 0, 0, 0, 0],
+      [1, 1, 1, 0, 1, 1, 1, 0],
+      [0, 0, 1, 0, 1, 0, 1, 0],
+      [0, 0, 1, 1, 1, 0, 1, 1],
+      [0, 0, 0, 0, 0, 0, 0, 0]
+    ];
+
+    const WAYPOINT_CELLS = [
+      { c: 0, r: 1 },
+      { c: 2, r: 1 },
+      { c: 2, r: 3 },
+      { c: 4, r: 3 },
+      { c: 4, r: 1 },
+      { c: 6, r: 1 },
+      { c: 6, r: 3 },
+      { c: 7, r: 3 }
+    ];
+
+    let state = {
+      wave: 1,
+      maxWaves: 5,
+      endlessMode: false,
+      waveActive: false,
+      shield: 100,
+      energy: 120,
+      coins: 100,
+      streak: 0,
+      solvedCount: 0,
+      attemptCount: 0,
+      selectedTool: "laser",
+      inspectedTurretId: null,
+      hoverCell: null,
+      focusLayout: false,
+      turrets: [],
+      enemies: [],
+      projectiles: [],
+      lightningArcs: [],
+      particles: [],
+      floatingTexts: [],
+      spawnQueue: [],
+      spawnTimer: 0,
+      solarFlareWave: 0,
+      bossLockTriggered: false,
+      isMuted: false,
+      petMascot: { name: "Sprout", species: "cat", color: "#f97316" }
+    };
+
+    let currentQuestion = null;
+    let guideShown = false;
+    let activeBossLock = null;
+    let bossGuideShown = false;
+    let usedQuestionIndices = new Set();
+
+    // Twinkling starfield positions in logical 960x540 space
+    const BG_STARS = Array.from({ length: 65 }, (_, i) => ({
+      x: ((i * 173) % 960),
+      y: ((i * 293) % 540),
+      r: (i % 3 === 0) ? 2.1 : 1.2,
+      phase: i * 0.7
+    }));
+
+    const canvas = document.getElementById("defense-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // =========================================================================
+    // 3. INITIALIZATION & PERSISTENCE (COINS + PET PLANET MASCOT)
+    // =========================================================================
+    function loadPlanetHubIntegration() {
+      try {
+        const savedCoins = localStorage.getItem(COINS_STORAGE_KEY);
+        if (savedCoins !== null && !isNaN(parseInt(savedCoins, 10))) {
+          state.coins = parseInt(savedCoins, 10);
+        } else {
+          localStorage.setItem(COINS_STORAGE_KEY, String(state.coins));
+        }
+
+        const savedPet = signedIn ? null : localStorage.getItem(PET_STORAGE_KEY);
+        if (savedPet) {
+          const parsed = JSON.parse(savedPet);
+          if (parsed && parsed.name) state.petMascot = parsed;
+        }
+      } catch (err) {
+        console.error("Could not load Cosmic Defense saves:", err);
+        document.getElementById("wallet-status").textContent =
+          "Could not load your browser game coins or companion. Check browser storage.";
+      }
+    }
+
+    async function loadAccountCompanion() {
+      if (!signedIn) return;
+      try {
+        const response = await fetch("/api/pet-studio/profile", { redirect: "error" });
+        if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
+          throw new Error("Could not load your saved companion.");
+        }
+        const data = await response.json();
+        if (data.appearance) {
+          state.petMascot = { ...data.appearance, name: "Companion" };
+        }
+      } catch (err) {
+        console.error("Could not load saved companion:", err);
+        showToast("Could not load your saved companion.", "⚠️");
+      }
+    }
+
+    function saveCoinsToHub() {
+      try {
+        localStorage.setItem(COINS_STORAGE_KEY, String(state.coins));
+      } catch (err) {
+        console.error("Could not save Cosmic Defense coins:", err);
+        document.getElementById("wallet-status").textContent =
+          "Could not save game coins in this browser. Check browser storage.";
+      }
+    }
+
+    async function recordAccountReward() {
+      if (!signedIn || accountRewardPending || accountRewardRecorded) return;
+      accountRewardPending = true;
+      document.getElementById("wallet-status").textContent = "Saving your daily account reward...";
+      try {
+        if (typeof window.submitLeaderboardScore !== "function") {
+          throw new Error("Account reward service is unavailable.");
+        }
+        accountRewardRecorded = await window.submitLeaderboardScore(1);
+        document.getElementById("wallet-status").textContent = accountRewardRecorded
+          ? "Your daily account reward was saved or already collected. Game coins stay in this browser."
+          : "Could not save your account reward. Solve another equation to retry.";
+      } catch (err) {
+        console.error("Could not save Cosmic Defense reward:", err);
+        document.getElementById("wallet-status").textContent =
+          "Could not save your account reward. Solve another equation to retry.";
+      } finally {
+        accountRewardPending = false;
+      }
+    }
+
+    function toggleFocusLayout() {
+      state.focusLayout = !state.focusLayout;
+      const leftCol = document.getElementById("arena-col-left");
+      const rightCol = document.getElementById("arena-col-right");
+      const btn = document.getElementById("btn-focus-layout");
+
+      if (state.focusLayout) {
+        leftCol.className = "lg:col-span-12 space-y-4";
+        rightCol.className = "lg:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-4";
+        btn.textContent = "📐 Split View";
+      } else {
+        leftCol.className = "lg:col-span-8 space-y-4";
+        rightCol.className = "lg:col-span-4 space-y-4";
+        btn.textContent = "🖥️ Big Map";
+      }
+      resizeCanvas();
+    }
+
+    function triggerPetCheer(message) {
+      const bubble = document.getElementById("pet-cheer-bubble");
+      const text = document.getElementById("pet-cheer-text");
+      const emojiMap = { cat: "🐱", dog: "🐶", lizard: "🦎", rabbit: "🐰", axolotl: "🩷" };
+      const icon = emojiMap[state.petMascot.species] || "🐾";
+      text.textContent = `${icon} ${state.petMascot.name}: "${message}"`;
+      bubble.classList.remove("hidden");
+      clearTimeout(triggerPetCheer._timer);
+      triggerPetCheer._timer = setTimeout(() => {
+        bubble.classList.add("hidden");
+      }, 3800);
+    }
+
+    // =========================================================================
+    // 4. UNIT 6 ONE-STEP EQUATIONS STUDY ENGINE
+    // =========================================================================
+    const INVERSE_GUIDANCE = {
+      add: {
+        prompt: "A number is added to x. What is the opposite of addition?",
+        answer: "subtract",
+        explanation: "Subtract the same number from both sides."
+      },
+      subtract: {
+        prompt: "A number is subtracted from x. What is the opposite of subtraction?",
+        answer: "add",
+        explanation: "Add the same number to both sides."
+      },
+      multiply: {
+        prompt: "x is multiplied by a number. What is the opposite of multiplication?",
+        answer: "divide",
+        explanation: "Divide both sides by that number."
+      },
+      divide: {
+        prompt: "x is divided by a number. What is the opposite of division?",
+        answer: "multiply",
+        explanation: "Multiply both sides by that number."
+      },
+      fraction_multiply: {
+        prompt: "x is multiplied by a fraction. What is the opposite of multiplication?",
+        answer: "divide",
+        explanation: "Divide both sides by the fraction, or multiply both sides by its reciprocal."
+      }
+    };
+
+    function onTopicSwitch() {
+      usedQuestionIndices.clear();
+      loadNextQuestion();
+      const label = document.getElementById("topic-selector").selectedOptions[0].text;
+      showToast(`Practicing: ${label}`, "🧮");
+    }
+
+    function loadNextQuestion(preserveFeedback = false) {
+      const selectedUnit = document.getElementById("topic-selector").value;
+      let pool = QUESTION_BANK.map((q, idx) => ({ q, idx }));
+      if (selectedUnit !== "all") {
+        pool = pool.filter((item) => item.q.unit === selectedUnit);
+      }
+
+      let unused = pool.filter((item) => !usedQuestionIndices.has(item.idx));
+      if (unused.length === 0) {
+        usedQuestionIndices.clear();
+        unused = pool;
+      }
+
+      const pick = unused[Math.floor(Math.random() * unused.length)];
+      usedQuestionIndices.add(pick.idx);
+      currentQuestion = pick.q;
+      guideShown = false;
+      document.getElementById("q-guide").classList.add("hidden");
+      document.getElementById("q-answer-fields").disabled = false;
+      if (!preserveFeedback) {
+        const feedback = document.getElementById("q-feedback-text");
+        feedback.className = "text-xs sm:text-sm font-bold m-0 text-slate-700";
+        feedback.textContent = "Use inverse operations across the equal sign!";
+      }
+
+      document.getElementById("q-skill-tag").textContent = currentQuestion.skill;
+      document.getElementById("q-prompt-text").textContent = currentQuestion.prompt;
+      document.getElementById("q-hint-box").textContent = "";
+      document.getElementById("q-hint-box").classList.add("hidden");
+
+      const choicesBox = document.getElementById("q-choices-container");
+      const shortRow = document.getElementById("q-short-answer-row");
+      choicesBox.innerHTML = "";
+
+      if (currentQuestion.mode === "choice") {
+        choicesBox.classList.remove("hidden");
+        shortRow.classList.add("hidden");
+        const shuffled = [...currentQuestion.choices].sort(() => Math.random() - 0.5);
+        shuffled.forEach((choiceText) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className =
+            "rounded-xl border-2 border-slate-400 bg-white p-3 text-sm sm:text-base font-extrabold text-slate-900 hover:bg-teal-50 hover:border-teal-800 transition cursor-pointer shadow-sm";
+          btn.textContent = choiceText;
+          btn.onclick = () => checkMathAnswer(choiceText, btn);
+          choicesBox.appendChild(btn);
+        });
+      } else {
+        choicesBox.classList.add("hidden");
+        shortRow.classList.remove("hidden");
+        const inp = document.getElementById("short-answer-input");
+        inp.value = "";
+      }
+    }
+
+    function submitShortAnswer() {
+      const val = document.getElementById("short-answer-input").value.trim();
+      if (!val) return;
+      checkMathAnswer(val, null);
+    }
+
+    function normalizeAnswer(str) {
+      return String(str)
+        .toLowerCase()
+        .replace(/^x\s*=\s*/, "")
+        .replace(/\s+/g, "");
+    }
+
+    function checkMathAnswer(submitted, btnEl) {
+      if (!currentQuestion || !document.getElementById("q-guide").classList.contains("hidden")) return;
+      state.attemptCount++;
+
+      const cleanSub = normalizeAnswer(submitted);
+      const isRight = currentQuestion.answers.some(
+        (validAns) => normalizeAnswer(validAns) === cleanSub
+      );
+      const fb = document.getElementById("q-feedback-text");
+
+      if (isRight) {
+        state.solvedCount++;
+        state.energy += 40;
+        state.coins += 5;
+        state.streak = Math.min(3, state.streak + 1);
+        saveCoinsToHub();
+        recordAccountReward();
+        syncHud();
+
+        playTone(523.25, "sine", 0.16, 0.08);
+        setTimeout(() => playTone(659.25, "sine", 0.22, 0.08), 100);
+
+        fb.className = "text-xs sm:text-sm font-extrabold m-0 text-emerald-800";
+        fb.textContent = "🎉 Correct! +40 Energy Cells & +5 Math Coins!";
+
+        if (state.streak === 3) {
+          triggerPetCheer("3-Streak! Solar Flare Ultimate is CHARGED!");
+          showToast("☀️ Solar Flare Ready! Tap the glowing Flare button!", "☀️");
+        } else {
+          triggerPetCheer("Balanced both sides! +40 Energy ready!");
+        }
+
+        loadNextQuestion(true);
+      } else {
+        state.streak = 0;
+        syncHud();
+        playTone(210, "triangle", 0.2, 0.07);
+
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.classList.remove("bg-white", "border-slate-400");
+          btnEl.classList.add("bg-rose-100", "border-rose-600", "text-rose-950");
+        }
+
+        const hint = document.getElementById("q-hint-box");
+        hint.textContent = "💡 Think about the operation attached to x and how to undo it on both sides.";
+        hint.classList.remove("hidden");
+        fb.className = "text-xs sm:text-sm font-extrabold m-0 text-rose-800";
+        if (!guideShown) {
+          guideShown = true;
+          document.getElementById("q-guide-prompt").textContent = INVERSE_GUIDANCE[currentQuestion.operation].prompt;
+          document.getElementById("q-answer-fields").disabled = true;
+          const guide = document.getElementById("q-guide");
+          guide.classList.remove("hidden");
+          fb.textContent = "Not quite. Choose the opposite operation to help solve this equation.";
+          guide.querySelector("button").focus();
+        } else {
+          hint.textContent = `💡 ${INVERSE_GUIDANCE[currentQuestion.operation].explanation}`;
+          fb.textContent = "Not quite. Use the hint and try solving for x again.";
+        }
+      }
+    }
+
+    function answerGuide(choice, target = "q") {
+      const question = target === "boss" ? activeBossLock : currentQuestion;
+      const guide = INVERSE_GUIDANCE[question.operation];
+      document.getElementById(`${target}-guide`).classList.add("hidden");
+      document.getElementById(`${target}-answer-fields`).disabled = false;
+      const hint = document.getElementById(`${target}-hint-box`);
+      hint.textContent = `💡 ${guide.explanation}`;
+      hint.classList.remove("hidden");
+      const feedback = document.getElementById(target === "boss" ? "boss-feedback" : "q-feedback-text");
+      feedback.textContent = `${choice === guide.answer ? "That's right!" : `Not quite. The opposite is ${guide.answer}.`} Now solve for x.`;
+      const answer = target === "boss"
+        ? document.querySelector("#boss-choices-grid button:not(:disabled)")
+        : currentQuestion.mode === "short"
+        ? document.getElementById("short-answer-input")
+        : document.querySelector("#q-choices-container button:not(:disabled)");
+      if (answer) answer.focus();
+    }
+
+    function toggleStudyHint() {
+      const hint = document.getElementById("q-hint-box");
+      const fullHint = `💡 Hint: ${currentQuestion.hint}`;
+      if (!hint.classList.contains("hidden") && hint.textContent === fullHint) {
+        hint.classList.add("hidden");
+      } else {
+        hint.textContent = fullHint;
+        hint.classList.remove("hidden");
+      }
+    }
+
+    function readCurrentProblemAloud() {
+      if (!("speechSynthesis" in window) || !currentQuestion) {
+        showToast("Read Aloud is not supported in this browser.", "ℹ️");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const guidePrompt = document.getElementById("q-guide").classList.contains("hidden")
+        ? ""
+        : " " + document.getElementById("q-guide-prompt").textContent + " Add, subtract, multiply, or divide.";
+      const hint = document.getElementById("q-hint-box");
+      const spokenHint = hint.classList.contains("hidden") ? "" : " " + hint.textContent;
+      const speakable = (currentQuestion.prompt + spokenHint + guidePrompt)
+        .replace(/\(1\/2\)x/g, "one half x")
+        .replace(/\(1\/3\)x/g, "one third x")
+        .replace(/\(1\/4\)x/g, "one fourth x")
+        .replace(/1\/2/g, "one half")
+        .replace(/1\/3/g, "one third")
+        .replace(/2\/3/g, "two thirds")
+        .replace(/1\/4/g, "one fourth")
+        .replace(/3\/4/g, "three fourths")
+        .replace(/2\/5/g, "two fifths")
+        .replace(/4\/5/g, "four fifths")
+        .replace(/1\/8/g, "one eighth")
+        .replace(/3\/8/g, "three eighths")
+        .replace(/\//g, " divided by ");
+      const u = new SpeechSynthesisUtterance(speakable);
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }
+
+    // =========================================================================
+    // 5. TURRET PLACEMENT, UPGRADES & SOLAR FLARE ULTIMATE
+    // =========================================================================
+    function selectTurretTool(type) {
+      state.selectedTool = type;
+      closeTurretInspector();
+
+      ["laser", "cryo", "nova"].forEach((t) => {
+        const card = document.getElementById(`tool-${t}`);
+        card.classList.toggle("selected", t === type);
+      });
+
+      const spec = TURRET_SPECS[type];
+      document.getElementById("selected-tool-hint").textContent =
+        `Selected: ${spec.name} (${spec.cost} Energy)`;
+    }
+
+    function getCellMetrics() {
+      return {
+        cellW: LOGICAL_W / COLS,
+        cellH: LOGICAL_H / ROWS
+      };
+    }
+
+    function cellCenter(c, r) {
+      const { cellW, cellH } = getCellMetrics();
+      return {
+        x: (c + 0.5) * cellW,
+        y: (r + 0.5) * cellH
+      };
+    }
+
+    function clientToGridCell(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const lx = ((clientX - rect.left) / rect.width) * LOGICAL_W;
+      const ly = ((clientY - rect.top) / rect.height) * LOGICAL_H;
+      const { cellW, cellH } = getCellMetrics();
+      const col = Math.floor(lx / cellW);
+      const row = Math.floor(ly / cellH);
+      if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return null;
+      return { col, row };
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      state.hoverCell = clientToGridCell(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      state.hoverCell = null;
+    });
+
+    canvas.addEventListener("click", (e) => {
+      const cell = clientToGridCell(e.clientX, e.clientY);
+      if (!cell) return;
+      const { col, row } = cell;
+
+      const existing = state.turrets.find((t) => t.col === col && t.row === row);
+      if (existing) {
+        openTurretInspector(existing);
+        return;
+      }
+
+      if (GRID_LAYOUT[row][col] === 1) {
+        showToast("Asteroids travel along the plasma trench! Tap an outpost pad.", "🛰️");
+        return;
+      }
+
+      const spec = TURRET_SPECS[state.selectedTool];
+      if (state.energy < spec.cost) {
+        showToast(`Need ${spec.cost} Energy Cells! Solve an equation for +40 Energy.`, "⚡");
+        return;
+      }
+
+      state.energy -= spec.cost;
+      state.turrets.push({
+        id: "t_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        type: state.selectedTool,
+        col,
+        row,
+        level: 1,
+        cooldownTimer: 0,
+        angle: 0,
+        recoil: 0,
+        pulseAnim: 0
+      });
+      playTone(440, "triangle", 0.12, 0.08);
+      syncHud();
+      showToast(`Built ${spec.name} on pad (${col + 1}, ${row + 1})!`, "🛠️");
+    });
+
+    function openTurretInspector(turret) {
+      state.inspectedTurretId = turret.id;
+      const spec = TURRET_SPECS[turret.type];
+      const dmg = Math.round(spec.baseDamage * (1 + (turret.level - 1) * 0.55));
+      const rng = Math.round(spec.baseRange * (1 + (turret.level - 1) * 0.14));
+
+      document.getElementById("inspector-title").textContent = `${spec.name} (Level ${turret.level})`;
+      document.getElementById("inspector-stats").textContent = `Power: ${dmg} | Range: ${rng}m`;
+
+      const upBtn = document.getElementById("btn-upgrade-turret");
+      if (turret.level >= 3) {
+        upBtn.disabled = true;
+        upBtn.textContent = "⭐ Max Level (3)";
+        upBtn.classList.add("opacity-60", "cursor-not-allowed");
+      } else {
+        const upCost = spec.upgradeBase * turret.level;
+        upBtn.disabled = false;
+        upBtn.textContent = `⬆️ Upgrade (⚡ ${upCost})`;
+        upBtn.classList.remove("opacity-60", "cursor-not-allowed");
+      }
+
+      document.getElementById("turret-inspector").classList.remove("hidden");
+    }
+
+    function closeTurretInspector() {
+      state.inspectedTurretId = null;
+      document.getElementById("turret-inspector").classList.add("hidden");
+    }
+
+    function upgradeInspectedTurret() {
+      const turret = state.turrets.find((t) => t.id === state.inspectedTurretId);
+      if (!turret || turret.level >= 3) return;
+
+      const spec = TURRET_SPECS[turret.type];
+      const upCost = spec.upgradeBase * turret.level;
+      if (state.energy < upCost) {
+        showToast(`Need ${upCost} Energy to upgrade! Solve a math question.`, "⚡");
+        return;
+      }
+
+      state.energy -= upCost;
+      turret.level++;
+      playTone(660, "triangle", 0.18, 0.09);
+      syncHud();
+      openTurretInspector(turret);
+      showToast(`Upgraded ${spec.name} to Level ${turret.level}!`, "⬆️");
+    }
+
+    function salvageInspectedTurret() {
+      const idx = state.turrets.findIndex((t) => t.id === state.inspectedTurretId);
+      if (idx === -1) return;
+
+      const turret = state.turrets[idx];
+      const spec = TURRET_SPECS[turret.type];
+      const refund = Math.round(spec.cost * 0.75 * turret.level);
+      state.energy += refund;
+      state.turrets.splice(idx, 1);
+      closeTurretInspector();
+      syncHud();
+      showToast(`Recycled turret for +${refund} Energy Cells!`, "♻️");
+    }
+
+    function activateSolarFlare() {
+      if (state.streak < 3) return;
+      state.streak = 0;
+      state.solarFlareWave = 1.0;
+      syncHud();
+
+      playTone(880, "sawtooth", 0.35, 0.08);
+      showToast("☀️ SOLAR FLARE UNLEASHED! Enemies blasted and pushed back!", "☀️");
+      triggerPetCheer("WHOOSH! Solar Flare cleared the trench!");
+
+      state.enemies.forEach((enemy) => {
+        const dmg = enemy.isBoss ? 150 : 95;
+        enemy.hp -= dmg;
+        enemy.waypointIdx = Math.max(1, enemy.waypointIdx - 1);
+        spawnFloatingText(enemy.x, enemy.y - 16, `-${dmg}`, "#fde047");
+      });
+    }
+
+    // =========================================================================
+    // 6. WAVE SPAWNER & WAVE 5 BOSS SHIELD LOCK
+    // =========================================================================
+    function launchNextWave() {
+      if (state.waveActive) return;
+
+      if (state.turrets.length === 0) {
+        showToast("Place at least 1 turret on an outpost pad before launching!", "⚠️");
+        return;
+      }
+
+      state.waveActive = true;
+      state.bossLockTriggered = false;
+      state.spawnQueue = [];
+
+      const w = state.wave;
+      if (w === 1) {
+        for (let i = 0; i < 6; i++) state.spawnQueue.push("scout");
+      } else if (w === 2) {
+        for (let i = 0; i < 5; i++) state.spawnQueue.push("scout");
+        for (let i = 0; i < 3; i++) state.spawnQueue.push("cruiser");
+      } else if (w === 3) {
+        for (let i = 0; i < 6; i++) state.spawnQueue.push("scout");
+        for (let i = 0; i < 5; i++) state.spawnQueue.push("cruiser");
+      } else if (w === 4) {
+        for (let i = 0; i < 8; i++) state.spawnQueue.push("scout");
+        for (let i = 0; i < 6; i++) state.spawnQueue.push("cruiser");
+      } else if (w === 5 && !state.endlessMode) {
+        state.spawnQueue.push("cruiser", "scout", "boss", "cruiser", "scout");
+      } else {
+        const count = 6 + w;
+        for (let i = 0; i < count; i++) {
+          state.spawnQueue.push(i % 3 === 0 ? "cruiser" : "scout");
+        }
+      }
+
+      state.spawnTimer = 0.2;
+      syncHud();
+    }
+
+    function spawnEnemy(kind) {
+      const startPt = cellCenter(WAYPOINT_CELLS[0].c, WAYPOINT_CELLS[0].r);
+      const scaleHp = 1 + (state.wave - 1) * 0.22;
+
+      const configs = {
+        scout: {
+          name: "Meteor Shard",
+          hp: Math.round(52 * scaleHp),
+          speed: 82,
+          radius: 18,
+          color: "#f97316",
+          rewardEnergy: 10,
+          isBoss: false
+        },
+        cruiser: {
+          name: "Iron Cruiser",
+          hp: Math.round(125 * scaleHp),
+          speed: 52,
+          radius: 24,
+          color: "#94a3b8",
+          rewardEnergy: 18,
+          isBoss: false
+        },
+        boss: {
+          name: "Dreadnought Boss",
+          hp: 540,
+          speed: 38,
+          radius: 36,
+          color: "#e11d48",
+          rewardEnergy: 50,
+          isBoss: true
+        }
+      };
+
+      const cfg = configs[kind];
+      state.enemies.push({
+        ...cfg,
+        maxHp: cfg.hp,
+        x: startPt.x,
+        y: startPt.y,
+        spin: Math.random() * Math.PI * 2,
+        waypointIdx: 1,
+        slowTimer: 0,
+        shieldActive: false
+      });
+    }
+
+    function triggerBossShieldLock(bossEnemy) {
+      state.bossLockTriggered = true;
+      bossEnemy.shieldActive = true;
+
+      activeBossLock = BOSS_LOCKS[Math.floor(Math.random() * BOSS_LOCKS.length)];
+      bossGuideShown = false;
+      document.getElementById("boss-guide").classList.add("hidden");
+      document.getElementById("boss-answer-fields").disabled = false;
+      document.getElementById("boss-question-text").textContent = activeBossLock.prompt;
+      document.getElementById("boss-hint-box").textContent = "";
+      document.getElementById("boss-hint-box").classList.add("hidden");
+      document.getElementById("boss-feedback").textContent = "";
+
+      const grid = document.getElementById("boss-choices-grid");
+      grid.innerHTML = "";
+      [...activeBossLock.choices].sort(() => Math.random() - 0.5).forEach((choice) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rounded-xl border-2 border-slate-400 bg-white p-3.5 text-base font-extrabold text-slate-900 hover:bg-rose-50 hover:border-rose-700 cursor-pointer";
+        btn.textContent = choice;
+        btn.onclick = () => {
+          if (choice === activeBossLock.answer) {
+            bossEnemy.shieldActive = false;
+            bossEnemy.hp -= 140;
+            spawnFloatingText(bossEnemy.x, bossEnemy.y - 25, "-140 SHIELD BREAK!", "#f43f5e");
+            state.coins += 25;
+            saveCoinsToHub();
+            syncHud();
+
+            document.getElementById("boss-modal").classList.add("hidden");
+            document.getElementById("boss-modal").classList.remove("flex");
+            playTone(784, "sine", 0.3, 0.1);
+            showToast("💥 BOSS SHIELD SHATTERED! +25 Math Coins!", "💥");
+            triggerPetCheer("BOOM! You cracked the Dreadnought's equation shield!");
+          } else {
+            const hint = document.getElementById("boss-hint-box");
+            hint.classList.remove("hidden");
+            if (!bossGuideShown) {
+              bossGuideShown = true;
+              hint.textContent = "💡 Think about the operation attached to x and how to undo it on both sides.";
+              document.getElementById("boss-guide-prompt").textContent = INVERSE_GUIDANCE[activeBossLock.operation].prompt;
+              document.getElementById("boss-answer-fields").disabled = true;
+              const guide = document.getElementById("boss-guide");
+              guide.classList.remove("hidden");
+              document.getElementById("boss-feedback").textContent = "Shield held! Choose the opposite operation to help solve this equation.";
+              guide.querySelector("button").focus();
+            } else {
+              hint.textContent = `💡 ${INVERSE_GUIDANCE[activeBossLock.operation].explanation}`;
+              document.getElementById("boss-feedback").textContent = "Shield held! Use the hint and try solving for x again.";
+            }
+          }
+        };
+        grid.appendChild(btn);
+      });
+
+      const modal = document.getElementById("boss-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function readBossProblemAloud() {
+      if (!("speechSynthesis" in window) || !activeBossLock) return;
+      window.speechSynthesis.cancel();
+      const hint = document.getElementById("boss-hint-box");
+      const spokenHint = hint.classList.contains("hidden") ? "" : " " + hint.textContent;
+      const guidePrompt = document.getElementById("boss-guide").classList.contains("hidden")
+        ? ""
+        : " " + document.getElementById("boss-guide-prompt").textContent + " Add, subtract, multiply, or divide.";
+      const u = new SpeechSynthesisUtterance(activeBossLock.prompt + spokenHint + guidePrompt);
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }
+
+    // =========================================================================
+    // 7. SIMULATION UPDATE & UPGRADED 960x540 2D CANVAS RENDERER
+    // =========================================================================
+    function spawnFloatingText(x, y, text, color) {
+      state.floatingTexts.push({ x, y, text, color, life: 1.0 });
+    }
+
+    function spawnBurstParticles(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 45 + Math.random() * 110;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color,
+          size: 2.5 + Math.random() * 3.5,
+          life: 1.0
+        });
+      }
+    }
+
+    function updateSimulation(dt) {
+      if (state.solarFlareWave > 0) {
+        state.solarFlareWave = Math.max(0, state.solarFlareWave - dt * 1.5);
+      }
+
+      const bossModalOpen = !document.getElementById("boss-modal").classList.contains("hidden");
+      if (bossModalOpen) return;
+
+      // Spawn enemies
+      if (state.waveActive && state.spawnQueue.length > 0) {
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          const nextKind = state.spawnQueue.shift();
+          spawnEnemy(nextKind);
+          state.spawnTimer = nextKind === "boss" ? 1.8 : 1.0;
+        }
+      }
+
+      // Move enemies
+      for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const en = state.enemies[i];
+        en.spin += dt * (en.isBoss ? 0.6 : 2.2);
+
+        if (en.hp <= 0) {
+          state.energy += en.rewardEnergy;
+          spawnBurstParticles(en.x, en.y, en.color, 16);
+          spawnFloatingText(en.x, en.y - 12, `+${en.rewardEnergy}⚡`, "#5eead4");
+          playTone(320, "triangle", 0.12, 0.06);
+          state.enemies.splice(i, 1);
+          syncHud();
+          continue;
+        }
+
+        if (en.isBoss && !state.bossLockTriggered && en.waypointIdx >= 4) {
+          triggerBossShieldLock(en);
+          return;
+        }
+
+        if (en.slowTimer > 0) en.slowTimer -= dt;
+        const speedMult = en.slowTimer > 0 ? 0.46 : 1.0;
+
+        const targetCell = WAYPOINT_CELLS[en.waypointIdx];
+        if (!targetCell) {
+          state.shield = Math.max(0, state.shield - (en.isBoss ? 50 : 15));
+          spawnBurstParticles(en.x, en.y, "#ef4444", 20);
+          state.enemies.splice(i, 1);
+          syncHud();
+
+          if (state.shield <= 0) {
+            triggerEndgameModal(false);
+            return;
+          }
+          continue;
+        }
+
+        const targetPt = cellCenter(targetCell.c, targetCell.r);
+        const dx = targetPt.x - en.x;
+        const dy = targetPt.y - en.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 7) {
+          en.waypointIdx++;
+        } else {
+          en.x += (dx / dist) * en.speed * speedMult * dt;
+          en.y += (dy / dist) * en.speed * speedMult * dt;
+        }
+      }
+
+      // Update Turrets
+      state.turrets.forEach((turret) => {
+        if (turret.pulseAnim > 0) turret.pulseAnim = Math.max(0, turret.pulseAnim - dt * 2.8);
+        if (turret.recoil > 0) turret.recoil = Math.max(0, turret.recoil - dt * 30);
+        turret.cooldownTimer -= dt;
+
+        const pos = cellCenter(turret.col, turret.row);
+        const spec = TURRET_SPECS[turret.type];
+        const range = spec.baseRange * (1 + (turret.level - 1) * 0.14);
+        const dmg = Math.round(spec.baseDamage * (1 + (turret.level - 1) * 0.55));
+
+        let bestTarget = null;
+        let bestProgress = -1;
+        state.enemies.forEach((en) => {
+          const d = Math.hypot(en.x - pos.x, en.y - pos.y);
+          if (d <= range && en.waypointIdx > bestProgress) {
+            bestProgress = en.waypointIdx;
+            bestTarget = en;
+          }
+        });
+
+        if (bestTarget) {
+          turret.angle = Math.atan2(bestTarget.y - pos.y, bestTarget.x - pos.x);
+
+          if (turret.cooldownTimer <= 0) {
+            turret.cooldownTimer = spec.cooldown / (1 + (turret.level - 1) * 0.16);
+            turret.pulseAnim = 1.0;
+            turret.recoil = 7;
+
+            if (turret.type === "cryo") {
+              state.enemies.forEach((en) => {
+                if (Math.hypot(en.x - pos.x, en.y - pos.y) <= range) {
+                  en.slowTimer = 2.5;
+                  if (!en.shieldActive) en.hp -= dmg;
+                }
+              });
+              playTone(580, "sine", 0.1, 0.04);
+            } else if (turret.type === "nova") {
+              // Instant arcing Tesla lightning bolt to primary target + nearby cluster
+              state.lightningArcs.push({
+                x1: pos.x,
+                y1: pos.y,
+                x2: bestTarget.x,
+                y2: bestTarget.y,
+                life: 1.0
+              });
+              spawnBurstParticles(bestTarget.x, bestTarget.y, "#fb923c", 14);
+              state.enemies.forEach((en) => {
+                if (Math.hypot(en.x - bestTarget.x, en.y - bestTarget.y) <= spec.splashRadius && !en.shieldActive) {
+                  en.hp -= dmg;
+                }
+              });
+              playTone(250, "sawtooth", 0.12, 0.05);
+            } else {
+              // Pulse Laser bolt
+              state.projectiles.push({
+                x: pos.x + Math.cos(turret.angle) * 22,
+                y: pos.y + Math.sin(turret.angle) * 22,
+                target: bestTarget,
+                speed: 620,
+                damage: dmg,
+                level: turret.level,
+                color: spec.color
+              });
+              playTone(740, "sine", 0.08, 0.04);
+            }
+          }
+        }
+      });
+
+      // Update Projectiles
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const proj = state.projectiles[i];
+        const tx = proj.target.x;
+        const ty = proj.target.y;
+        const dx = tx - proj.x;
+        const dy = ty - proj.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 18 || proj.target.hp <= 0) {
+          if (!proj.target.shieldActive) {
+            proj.target.hp -= proj.damage;
+            spawnBurstParticles(tx, ty, "#22d3ee", 6);
+          }
+          state.projectiles.splice(i, 1);
+        } else {
+          proj.x += (dx / dist) * proj.speed * dt;
+          proj.y += (dy / dist) * proj.speed * dt;
+        }
+      }
+
+      // Update Lightning Arcs, Particles & Floating Texts
+      for (let i = state.lightningArcs.length - 1; i >= 0; i--) {
+        state.lightningArcs[i].life -= dt * 5.5;
+        if (state.lightningArcs[i].life <= 0) state.lightningArcs.splice(i, 1);
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.1;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 28 * dt;
+        ft.life -= dt * 1.15;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+
+      // Check Wave Completion
+      if (state.waveActive && state.spawnQueue.length === 0 && state.enemies.length === 0) {
+        state.waveActive = false;
+        const waveBonusCoins = 10 + state.wave * 2;
+        state.coins += waveBonusCoins;
+        saveCoinsToHub();
+        playTone(659.25, "triangle", 0.25, 0.09);
+
+        if (state.wave >= state.maxWaves && !state.endlessMode) {
+          syncHud();
+          triggerEndgameModal(true);
+          return;
+        }
+
+        state.wave++;
+        syncHud();
+        showToast(`Wave Cleared! +${waveBonusCoins} Coins! Solve equations for Wave ${state.wave}.`, "🎉");
+        triggerPetCheer(`Wave cleared! Solve an equation to upgrade turrets for Wave ${state.wave}!`);
+      }
+    }
+
+    let animClock = 0;
+
+    function drawArena() {
+      animClock += 0.025;
+      const w = LOGICAL_W;
+      const h = LOGICAL_H;
+
+      // 1. Rich Space Backdrop + Layered Nebula Clouds + Twinkling Stars
+      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, "#060a1e");
+      bgGrad.addColorStop(0.5, "#0d1638");
+      bgGrad.addColorStop(1, "#081226");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Nebula Glow 1 (Teal)
+      const neb1 = ctx.createRadialGradient(w * 0.28, h * 0.3, 20, w * 0.28, h * 0.3, 280);
+      neb1.addColorStop(0, "rgba(20, 184, 166, 0.16)");
+      neb1.addColorStop(1, "rgba(20, 184, 166, 0)");
+      ctx.fillStyle = neb1;
+      ctx.fillRect(0, 0, w, h);
+
+      // Nebula Glow 2 (Purple/Amber)
+      const neb2 = ctx.createRadialGradient(w * 0.74, h * 0.68, 20, w * 0.74, h * 0.68, 300);
+      neb2.addColorStop(0, "rgba(139, 92, 246, 0.15)");
+      neb2.addColorStop(1, "rgba(139, 92, 246, 0)");
+      ctx.fillStyle = neb2;
+      ctx.fillRect(0, 0, w, h);
+
+      // Twinkling stars
+      BG_STARS.forEach((s) => {
+        const alpha = 0.3 + 0.55 * Math.sin(animClock * 1.8 + s.phase);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const { cellW, cellH } = getCellMetrics();
+
+      // 2. Holographic Outpost Pads (Buildable Cells)
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (GRID_LAYOUT[r][c] === 1) continue;
+          const x = c * cellW;
+          const y = r * cellH;
+          const pad = 7;
+
+          const isHovered = state.hoverCell && state.hoverCell.col === c && state.hoverCell.row === r;
+
+          // Pad Metallic Gradient
+          const padGrad = ctx.createLinearGradient(x, y, x + cellW, y + cellH);
+          padGrad.addColorStop(0, isHovered ? "rgba(31, 90, 100, 0.65)" : "rgba(19, 42, 58, 0.78)");
+          padGrad.addColorStop(1, isHovered ? "rgba(217, 122, 46, 0.35)" : "rgba(15, 31, 46, 0.85)");
+
+          ctx.fillStyle = padGrad;
+          ctx.beginPath();
+          ctx.roundRect(x + pad, y + pad, cellW - pad * 2, cellH - pad * 2, 12);
+          ctx.fill();
+
+          ctx.strokeStyle = isHovered ? "#fbbf24" : "rgba(94, 234, 212, 0.32)";
+          ctx.lineWidth = isHovered ? 3 : 1.8;
+          ctx.stroke();
+
+          // Subtle center crosshairs on empty pads
+          const occupied = state.turrets.some((t) => t.col === c && t.row === r);
+          if (!occupied) {
+            ctx.strokeStyle = "rgba(94, 234, 212, 0.18)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x + cellW * 0.5 - 8, y + cellH * 0.5);
+            ctx.lineTo(x + cellW * 0.5 + 8, y + cellH * 0.5);
+            ctx.moveTo(x + cellW * 0.5, y + cellH * 0.5 - 8);
+            ctx.lineTo(x + cellW * 0.5, y + cellH * 0.5 + 8);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // 3. Glowing Dual-Rail Plasma Energy Trench Track
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Outer dark metallic trench bed
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 54;
+      ctx.beginPath();
+      WAYPOINT_CELLS.forEach((wp, idx) => {
+        const pt = cellCenter(wp.c, wp.r);
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+
+      // Inner recessed track core
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 42;
+      ctx.stroke();
+
+      // Glowing amber energy flow dashes
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.48)";
+      ctx.lineWidth = 5;
+      ctx.setLineDash([14, 14]);
+      ctx.lineDashOffset = -animClock * 36;
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Swirling Left Warp Portal & Shielded Right Command Bunker
+      const portalPt = cellCenter(WAYPOINT_CELLS[0].c, WAYPOINT_CELLS[0].r);
+      ctx.save();
+      ctx.translate(portalPt.x, portalPt.y);
+      ctx.rotate(animClock * 1.2);
+      const pGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 36);
+      pGrad.addColorStop(0, "#f5d0fe");
+      pGrad.addColorStop(0.5, "#9333ea");
+      pGrad.addColorStop(1, "rgba(88, 28, 135, 0)");
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#e879f9";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 27, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "extrabold 11px Lexend, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("WARP", portalPt.x, portalPt.y + 4);
+
+      // Right Command Bunker
+      const basePt = cellCenter(WAYPOINT_CELLS[WAYPOINT_CELLS.length - 1].c, WAYPOINT_CELLS[WAYPOINT_CELLS.length - 1].r);
+      ctx.save();
+      const bGrad = ctx.createRadialGradient(basePt.x, basePt.y, 6, basePt.x, basePt.y, 40);
+      bGrad.addColorStop(0, "#6ee7b7");
+      bGrad.addColorStop(0.65, "#059669");
+      bGrad.addColorStop(1, "#064e3b");
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.arc(basePt.x, basePt.y, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Pulsing Shield Ring around Base
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.45)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(basePt.x, basePt.y, 41 + Math.sin(animClock * 2.5) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "extrabold 12px Lexend, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("BASE", basePt.x, basePt.y + 4);
+      ctx.restore();
+
+      // 5. Draw 3D-Shaded Turrets & Range Rings
+      state.turrets.forEach((t) => {
+        const pos = cellCenter(t.col, t.row);
+        const spec = TURRET_SPECS[t.type];
+        const range = spec.baseRange * (1 + (t.level - 1) * 0.14);
+        const isInspected = state.inspectedTurretId === t.id;
+
+        // Show range circle if inspected or hovered
+        if (isInspected || (state.hoverCell && state.hoverCell.col === t.col && state.hoverCell.row === t.row)) {
+          ctx.save();
+          ctx.fillStyle = "rgba(34, 211, 238, 0.08)";
+          ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, range, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Cryo Freeze Ripple
+        if (t.type === "cryo" && t.pulseAnim > 0) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(125, 211, 252, ${t.pulseAnim * 0.7})`;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, range * (1 - t.pulseAnim * 0.45), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Shadow & Octagonal Turret Pedestal
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y + 5, 27, 0, Math.PI * 2);
+        ctx.fill();
+
+        const baseGrad = ctx.createRadialGradient(pos.x - 6, pos.y - 6, 4, pos.x, pos.y, 27);
+        baseGrad.addColorStop(0, "#334155");
+        baseGrad.addColorStop(1, "#0f172a");
+        ctx.fillStyle = baseGrad;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = isInspected ? "#facc15" : spec.color;
+        ctx.lineWidth = isInspected ? 4 : 3;
+        ctx.stroke();
+
+        // Rotating Turret Head / Barrel
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.rotate(t.angle);
+        const rx = -t.recoil;
+
+        if (t.type === "laser") {
+          ctx.fillStyle = spec.color;
+          if (t.level === 1) {
+            ctx.fillRect(rx + 4, -5, 24, 10);
+          } else {
+            ctx.fillRect(rx + 4, -10, 26, 7);
+            ctx.fillRect(rx + 4, 3, 26, 7);
+          }
+          if (t.recoil > 4) {
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(rx + 31, 0, 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (t.type === "cryo") {
+          // Rotating Frost Crystal Star
+          ctx.rotate(animClock * 1.5);
+          ctx.fillStyle = "#bae6fd";
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2;
+            const rad = k % 2 === 0 ? 18 : 8;
+            if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else if (t.type === "nova") {
+          // Tesla Copper Coils
+          ctx.fillStyle = "#fb923c";
+          ctx.fillRect(rx + 2, -8, 22, 16);
+          ctx.fillStyle = "#fef08a";
+          ctx.beginPath();
+          ctx.arc(rx + 24, 0, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Level Badge Pill
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.roundRect(pos.x - 14, pos.y + 15, 28, 15, 6);
+        ctx.fill();
+        ctx.fillStyle = "#facc15";
+        ctx.font = "extrabold 10px Lexend, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`L${t.level}`, pos.x, pos.y + 26);
+      });
+
+      // 6. Draw Detailed Enemies (Jagged Meteor Shards, Hex Iron Cruisers & Dreadnought Boss)
+      state.enemies.forEach((en) => {
+        ctx.save();
+        ctx.translate(en.x, en.y);
+
+        // Chilled Frost Aura
+        if (en.slowTimer > 0) {
+          ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+          ctx.beginPath();
+          ctx.arc(0, 0, en.radius + 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.rotate(en.spin);
+
+        if (en.isBoss) {
+          // Dreadnought Mega-Boss Hull
+          ctx.fillStyle = "#9f1239";
+          ctx.strokeStyle = "#fda4af";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          for (let s = 0; s < 8; s++) {
+            const a = (s / 8) * Math.PI * 2;
+            const r = s % 2 === 0 ? en.radius : en.radius * 0.78;
+            if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Glowing Reactor Core
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (en.name === "Iron Cruiser") {
+          // Armored Hexagon Cruiser
+          ctx.fillStyle = en.slowTimer > 0 ? "#38bdf8" : "#64748b";
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let s = 0; s < 6; s++) {
+            const a = (s / 6) * Math.PI * 2;
+            if (s === 0) ctx.moveTo(Math.cos(a) * en.radius, Math.sin(a) * en.radius);
+            else ctx.lineTo(Math.cos(a) * en.radius, Math.sin(a) * en.radius);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Jagged Glowing Meteor Shard
+          ctx.fillStyle = en.slowTimer > 0 ? "#38bdf8" : "#ea580c";
+          ctx.strokeStyle = "#fed7aa";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let s = 0; s < 7; s++) {
+            const a = (s / 7) * Math.PI * 2;
+            const r = s % 2 === 0 ? en.radius : en.radius * 0.68;
+            if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Boss Energy Shield Bubble
+        if (en.shieldActive) {
+          ctx.strokeStyle = "#f43f5e";
+          ctx.lineWidth = 4;
+          ctx.setLineDash([8, 5]);
+          ctx.beginPath();
+          ctx.arc(0, 0, en.radius + 10, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Crisp Health Bar above Enemy
+        const barW = en.radius * 2.2;
+        const pct = Math.max(0, en.hp / en.maxHp);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(-barW / 2, -en.radius - 13, barW, 6);
+        ctx.fillStyle = pct > 0.4 ? "#22c55e" : "#f43f5e";
+        ctx.fillRect(-barW / 2, -en.radius - 13, barW * pct, 6);
+
+        ctx.restore();
+      });
+
+      // 7. Draw Plasma Bolts, Tesla Lightning Arcs, Particles & Floating Texts
+      state.projectiles.forEach((p) => {
+        ctx.save();
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      state.lightningArcs.forEach((arc) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, arc.life);
+        ctx.strokeStyle = "#fef08a";
+        ctx.shadowColor = "#fb923c";
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(arc.x1, arc.y1);
+        const midX = (arc.x1 + arc.x2) / 2 + (Math.random() - 0.5) * 26;
+        const midY = (arc.y1 + arc.y2) / 2 + (Math.random() - 0.5) * 26;
+        ctx.lineTo(midX, midY);
+        ctx.lineTo(arc.x2, arc.y2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      state.particles.forEach((pt) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      state.floatingTexts.forEach((ft) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.fillStyle = ft.color;
+        ctx.font = "extrabold 14px Lexend, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      // 8. Solar Flare Sweep Wave
+      if (state.solarFlareWave > 0) {
+        const flareX = w * (1 - state.solarFlareWave);
+        const fGrad = ctx.createLinearGradient(flareX - 45, 0, flareX + 45, 0);
+        fGrad.addColorStop(0, "rgba(253, 224, 71, 0)");
+        fGrad.addColorStop(0.5, `rgba(253, 224, 71, ${state.solarFlareWave * 0.75})`);
+        fGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+        ctx.fillStyle = fGrad;
+        ctx.fillRect(flareX - 45, 0, 90, h);
+      }
+    }
+
+    // =========================================================================
+    // 8. HUD SYNC, ENDGAME MODAL & SOUND EFFECTS
+    // =========================================================================
+    function syncHud() {
+      document.getElementById("hud-wave").textContent = state.endlessMode
+        ? `∞ ${state.wave}`
+        : `${state.wave}/${state.maxWaves}`;
+      document.getElementById("hud-shield").textContent = String(state.shield);
+      document.getElementById("hud-energy").textContent = String(state.energy);
+      document.getElementById("hud-coins").textContent = String(state.coins);
+      document.getElementById("streak-count").textContent = String(state.streak);
+
+      const flareBtn = document.getElementById("btn-solar-flare");
+      if (state.streak >= 3) {
+        flareBtn.disabled = false;
+        flareBtn.className =
+          "flare-ready rounded-xl border-2 border-amber-800 bg-amber-400 px-3 py-2 text-xs font-extrabold text-slate-950 cursor-pointer";
+      } else {
+        flareBtn.disabled = true;
+        flareBtn.className =
+          "rounded-xl border-2 border-slate-400 bg-slate-200 px-3 py-2 text-xs font-extrabold text-slate-600 cursor-not-allowed";
+      }
+
+      const phasePill = document.getElementById("phase-pill");
+      const launchBtn = document.getElementById("btn-launch-wave");
+      if (state.waveActive) {
+        phasePill.textContent = `⚔️ Wave ${state.wave} Active!`;
+        phasePill.className = "rounded-full bg-rose-100 border border-rose-600 px-3 py-0.5 text-xs font-extrabold text-rose-950";
+        launchBtn.disabled = true;
+        launchBtn.textContent = `⚔️ Wave ${state.wave}`;
+        launchBtn.classList.add("opacity-60", "cursor-not-allowed");
+      } else {
+        phasePill.textContent = "Build & Study (Paused)";
+        phasePill.className = "rounded-full bg-amber-100 border border-amber-600 px-3 py-0.5 text-xs font-extrabold text-amber-950";
+        launchBtn.disabled = false;
+        launchBtn.textContent = `▶️ Launch Wave ${state.wave}`;
+        launchBtn.classList.remove("opacity-60", "cursor-not-allowed");
+      }
+    }
+
+    function triggerEndgameModal(isVictory) {
+      state.waveActive = false;
+      const badge = document.getElementById("endgame-badge");
+      const title = document.getElementById("endgame-title");
+      const desc = document.getElementById("endgame-desc");
+      const endlessBtn = document.getElementById("btn-endless-mode");
+
+      if (isVictory) {
+        badge.textContent = "🏆 Sector Defended!";
+        badge.className = "inline-block rounded-full bg-emerald-700 px-4 py-1 text-xs font-extrabold text-white mb-2";
+        title.textContent = "Starbase Victory!";
+        desc.textContent = "Amazing work! You solved Unit 6 equations across the equal sign and defended the outpost.";
+        endlessBtn.classList.remove("hidden");
+      } else {
+        badge.textContent = "🛡️ Outpost Shield Down";
+        badge.className = "inline-block rounded-full bg-rose-700 px-4 py-1 text-xs font-extrabold text-white mb-2";
+        title.textContent = "Recharge & Try Again!";
+        desc.textContent = "Tip: Place a Cryo Spire near the first bend to slow asteroids down!";
+        endlessBtn.classList.add("hidden");
+      }
+
+      const acc = state.attemptCount > 0 ? Math.round((state.solvedCount / state.attemptCount) * 100) : 100;
+      document.getElementById("stat-solved").textContent = String(state.solvedCount);
+      document.getElementById("stat-accuracy").textContent = `${acc}%`;
+      document.getElementById("stat-coins").textContent = String(state.coins);
+
+      const modal = document.getElementById("endgame-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function startEndlessMode() {
+      state.endlessMode = true;
+      state.wave = 6;
+      document.getElementById("endgame-modal").classList.add("hidden");
+      document.getElementById("endgame-modal").classList.remove("flex");
+      syncHud();
+      showToast("♾️ Endless Study Waves Unlocked! Keep earning Math Coins!", "♾️");
+    }
+
+    function resetFullGame() {
+      state.wave = 1;
+      state.endlessMode = false;
+      state.waveActive = false;
+      state.shield = 100;
+      state.energy = 120;
+      state.streak = 0;
+      state.solvedCount = 0;
+      state.attemptCount = 0;
+      state.turrets = [];
+      state.enemies = [];
+      state.projectiles = [];
+      state.lightningArcs = [];
+      state.particles = [];
+      state.floatingTexts = [];
+      state.spawnQueue = [];
+      closeTurretInspector();
+      document.getElementById("endgame-modal").classList.add("hidden");
+      document.getElementById("endgame-modal").classList.remove("flex");
+      syncHud();
+      loadNextQuestion();
+    }
+
+    // Web Audio API Synthesized Sound Effects
+    let audioCtx = null;
+    function toggleMute() {
+      state.isMuted = !state.isMuted;
+      document.getElementById("btn-sound-toggle").textContent = state.isMuted ? "🔇" : "🔊";
+    }
+
+    function playTone(freq, type, duration, vol = 0.06) {
+      if (state.isMuted) return;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (!audioCtx) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, icon = "✅") {
+      const banner = document.getElementById("toast-banner");
+      document.getElementById("toast-text").textContent = msg;
+      document.getElementById("toast-icon").textContent = icon;
+      banner.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add("hidden"), 3400);
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = LOGICAL_W * dpr;
+      canvas.height = LOGICAL_H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    let lastFrameTime = performance.now();
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      updateSimulation(dt);
+      drawArena();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+
+    window.onload = function () {
+      loadPlanetHubIntegration();
+      loadAccountCompanion();
+      resizeCanvas();
+      syncHud();
+      loadNextQuestion();
+      triggerPetCheer("Solve for x across the equal sign to power your turrets!");
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

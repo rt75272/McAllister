@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>Join Star-Fleet Battleship</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b1026; color: #f8fafc; font: 1rem/1.6 Lexend, Arial, sans-serif; }
+    main { max-width: 1000px; margin: auto; padding: 18px; }
+    h1 { font-size: 1.5rem; }
+    .card { background: #fdfbf7; color: #1e293b; border: 3px solid #1f5a64; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    button { font: inherit; font-weight: 700; padding: 10px 14px; margin: 4px; background: #1f5a64; color: white; border: 2px solid #1f5a64; border-radius: 10px; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #d97a2e; outline-offset: 3px; }
+    button[aria-pressed="true"] { background: #d97a2e; color: #111827; }
+    button:disabled { opacity: .65; cursor: wait; }
+    .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+    .board { min-width: 0; }
+    .grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
+    .cell { display: grid; place-items: center; aspect-ratio: 1; background: #d4e9ef; color: #102747; border-radius: 3px; font-size: .75rem; font-weight: 700; }
+    .label { background: transparent; }
+    .hit { background: #b91c1c; color: white; }
+    .miss { background: #475569; color: white; }
+    .question { font-size: 1.5rem; font-weight: 700; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Star-Fleet Battleship: Student View</h1>
+    <p id="status" role="status">Choose your team to join the class.</p>
+    <section id="join" class="card">
+      <h2>Choose your team</h2>
+      <p>Ask your teacher which team you are on. Your choice is saved in this browser.</p>
+      <button type="button" data-team="A">Join Team A</button>
+      <button type="button" data-team="B">Join Team B</button>
+    </section>
+    <section id="question-card" class="card" hidden>
+      <h2>Your team's question</h2>
+      <p id="question-text" class="question"></p>
+      <button id="read-question" type="button">Read Question Aloud</button>
+      <p>Choose an answer. You may change your vote until the teacher fires.</p>
+      <div id="choices" aria-label="Answer choices"></div>
+    </section>
+    <section id="board-card" class="card" hidden>
+      <h2>Class Battle Boards</h2>
+      <p id="turn"></p>
+      <div id="boards" class="boards"></div>
+      <p>X means a hit. A dot means a miss. Other ship locations stay hidden.</p>
+    </section>
+  </main>
+  <script>
+    const roomId = {{ room_id|tojson }};
+    const api = `/api/star-fleet/rooms/${roomId}?view=student`;
+    let joined = false;
+    let busy = false;
+    let lastBoard = "";
+    let lastQuestion = "";
+
+    async function requestRoom(values) {
+      const options = values ? {
+        method: "POST",
+        body: new URLSearchParams({ ...values, csrf_token: document.querySelector('meta[name="csrf-token"]').content })
+      } : { cache: "no-store" };
+      const response = await fetch(api, options);
+      const data = await response.json();
+      if (!response.ok) {
+        const error = new Error(data.error || "Live class request failed.");
+        error.status = response.status;
+        throw error;
+      }
+      return data;
+    }
+
+    function renderBoard(board) {
+      const signature = JSON.stringify(board);
+      if (signature === lastBoard) return;
+      lastBoard = signature;
+      document.getElementById("board-card").hidden = !board;
+      if (!board) return;
+      document.getElementById("turn").textContent = board.turn;
+      const boards = document.getElementById("boards");
+      boards.replaceChildren();
+      for (const team of ["A", "B"]) {
+        const info = board.teams[team];
+        const panel = document.createElement("div");
+        panel.className = "board";
+        const heading = document.createElement("h3");
+        heading.textContent = `${info.name} (${info.country})`;
+        panel.appendChild(heading);
+        const grid = document.createElement("div");
+        grid.className = "grid";
+        grid.setAttribute("aria-label", `${info.name} radar`);
+        function cell(text, kind, label) {
+          const item = document.createElement("div");
+          item.className = `cell ${kind}`;
+          item.textContent = text;
+          if (label) item.setAttribute("aria-label", label);
+          grid.appendChild(item);
+        }
+        cell("", "label");
+        for (let col = 1; col <= 7; col++) cell(String(col), "label");
+        for (let row = 0; row < 7; row++) {
+          const letter = "ABCDEFG"[row];
+          cell(letter, "label");
+          for (let col = 0; col < 7; col++) {
+            const mark = info.shots[row * 7 + col];
+            cell(mark === "hit" ? "X" : mark === "miss" ? "." : "", mark,
+              `${letter}${col + 1}: ${mark || "unknown"}`);
+          }
+        }
+        panel.appendChild(grid);
+        boards.appendChild(panel);
+      }
+    }
+
+    function renderQuestion(question, vote) {
+      const signature = JSON.stringify([question, vote]);
+      if (signature === lastQuestion) return;
+      lastQuestion = signature;
+      document.getElementById("question-card").hidden = !question;
+      if (!question) return;
+      document.getElementById("question-text").textContent = question.text;
+      const choices = document.getElementById("choices");
+      choices.replaceChildren();
+      for (const choice of question.choices) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = choice;
+        button.setAttribute("aria-pressed", String(vote === choice));
+        button.addEventListener("click", async () => {
+          if (busy) return;
+          busy = true;
+          try {
+            showState(await requestRoom({ action: "vote", question_id: question.id, choice }));
+          } catch (error) {
+            document.getElementById("status").textContent = `Vote not saved: ${error.message}`;
+          } finally {
+            busy = false;
+          }
+        });
+        choices.appendChild(button);
+      }
+    }
+
+    function showState(data) {
+      joined = true;
+      document.getElementById("join").hidden = true;
+      document.getElementById("status").textContent = data.question
+        ? `Team ${data.team}: ${data.vote ? `Your vote is ${data.vote}.` : "Choose an answer."}`
+        : `Team ${data.team}: Waiting for your team's next question.`;
+      renderBoard(data.board);
+      renderQuestion(data.question, data.vote);
+    }
+
+    document.querySelectorAll("[data-team]").forEach(button => button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        showState(await requestRoom({ action: "join", team: button.dataset.team }));
+      } catch (error) {
+        document.getElementById("status").textContent = `Could not join: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    }));
+    document.getElementById("read-question").addEventListener("click", () => {
+      if ("speechSynthesis" in window) {
+        speechSynthesis.cancel();
+        speechSynthesis.speak(new SpeechSynthesisUtterance(`Solve for x: ${document.getElementById("question-text").textContent}`));
+      }
+    });
+
+    async function poll() {
+      try {
+        showState(await requestRoom());
+      } catch (error) {
+        if (error.status !== 403 || joined) {
+          document.getElementById("status").textContent = `Live connection problem: ${error.message}`;
+        }
+      }
+      setTimeout(poll, 2000);
+    }
+    poll();
+  </script>
+</body>
+</html>

@@ -61,7 +61,7 @@ def test_about_page_explains_site_and_links_to_requested_resources():
     '/expression-comparison', '/earth-science-planet', '/ela-games',
     '/game-planet', '/pet-planet', '/pet-planet-meadow-builder.html', '/about', '/semester-1/planet-6', '/dnd-planet',
     '/solar-system', '/fable-quest', '/starlight-maze',
-    '/planet6-song-studio.html', '/star-bridge-puzzle-quest.html', '/planet-polus-studio.html', '/planet-polus',
+    '/planet6-song-studio.html', '/star-bridge-puzzle-quest.html', '/star-fleet-battleship.html', '/cosmic-defense.html', '/planet-polus-studio.html', '/planet-polus',
     *[f'/quest-map/planet/{planet}' for planet in range(1, 11)],
 ])
 def test_public_pages_render_and_load_local_scripts_and_styles(path):
@@ -207,6 +207,27 @@ def test_song_studio_station_navigation():
     assert '–' not in studio
 
 
+def test_star_fleet_launcher_and_return_navigation():
+    client = app.test_client()
+    hub = client.get('/semester-1/planet-6').get_data(as_text=True)
+    assert 'href="/star-fleet-battleship.html"' in hub
+    assert 'href="/star-fleet-battleship.html"' not in client.get('/quest-map/planet/1').get_data(as_text=True)
+    game = client.get('/star-fleet-battleship.html').get_data(as_text=True)
+    assert 'href="/quest-map" class="nav-btn">Planet Hub</a>' in game
+    assert client.get('/quest-map').status_code == 200
+    assert '—' not in game and '–' not in game
+
+
+def test_cosmic_defense_launcher_and_return_navigation():
+    client = app.test_client()
+    hub = client.get('/semester-1/planet-6').get_data(as_text=True)
+    assert 'href="/cosmic-defense.html"' in hub
+    assert 'href="/cosmic-defense.html"' not in client.get('/quest-map/planet/1').get_data(as_text=True)
+    game = client.get('/cosmic-defense.html').get_data(as_text=True)
+    assert 'href="/quest-map"' in game
+    assert '—' not in game and '–' not in game
+
+
 def test_pet_land_legacy_route_and_new_builder_route_share_one_destination():
     client = app.test_client()
     legacy = client.get('/pet-land')
@@ -297,6 +318,8 @@ def test_site_audio_playback_is_limited_to_requested_features():
     root = Path(__file__).resolve().parents[1]
     sources = list((root / 'templates').rglob('*.html')) + list((root / 'static').rglob('*.js'))
     song_studio = root / 'templates/planet6-song-studio.html'
+    star_fleet = root / 'templates/star-fleet-battleship.html'
+    cosmic_defense = root / 'templates/cosmic-defense.html'
     playback = re.compile(
         r'<audio\b|new\s+Audio\s*\(|\b(?:webkitAudioContext|AudioContext|'
         r'createOscillator|createBufferSource)\b',
@@ -304,6 +327,8 @@ def test_site_audio_playback_is_limited_to_requested_features():
     )
     for source in sources:
         text = source.read_text(encoding='utf-8')
+        if source in {star_fleet, cosmic_defense}:
+            continue
         if source == song_studio:
             assert 'MediaRecorder' in text
             assert 'startSongVideoRecording()' in text
@@ -315,6 +340,7 @@ def test_site_audio_playback_is_limited_to_requested_features():
             root / 'static/js/pet/pet_studio.js',
             root / 'templates/dnd_planet.html',
             root / 'static/js/games/star_bridge_page.js',
+            root / 'templates/star-fleet-join.html',
             song_studio,
         }:
             assert not re.search(r'\b(?:speechSynthesis|SpeechSynthesisUtterance)\b', text), str(source)

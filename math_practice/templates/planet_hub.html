@@ -669,6 +669,16 @@
             <summary>See all station descriptions</summary>
             <ul id="station-descriptions"></ul>
         </details>
+        {% if planet_id == 26 %}
+        <div class="mt-4">
+            <h3 class="text-sm font-bold text-slate-100 mb-2">Live Class Team Games</h3>
+            <a class="back-btn" href="{{ url_for('star_fleet_battleship') }}">Play Star-Fleet Battleship</a>
+        </div>
+        <div class="mt-4">
+            <h3 class="text-sm font-bold text-slate-100 mb-2">Review Arcade</h3>
+            <a class="back-btn" href="{{ url_for('cosmic_defense') }}">Play Cosmic Defense</a>
+        </div>
+        {% endif %}
     </div>
 </div>
 

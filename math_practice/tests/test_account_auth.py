@@ -966,6 +966,22 @@ def test_game_rewards_and_prize_redemption_are_account_bound():
         assert player.get('/api/account/character').json['prize_tickets'] == 0
 
 
+def test_cosmic_defense_daily_reward_reaches_pet_planet_wallet():
+    database = FakeDatabase()
+    with patch.object(app_module, 'get_db_connection', side_effect=lambda: FakeConnection(database)):
+        client = app_module.app.test_client()
+        register_test_account(client)
+        game = client.get('/cosmic-defense.html').get_data(as_text=True)
+        assert '"gameKey": "cosmic-defense"' in game
+        reward = {'csrf_token': csrf_token(client), 'game_key': 'cosmic-defense', 'score': 1}
+        first = client.post('/api/leaderboards/scores', data=reward)
+        second = client.post('/api/leaderboards/scores', data=reward)
+        assert first.json['coins_awarded'] == 5
+        assert second.json['coins_awarded'] == 0
+        assert client.get('/api/account/coins').json['coin_balance'] == app_module.SIGNUP_COIN_BONUS + 5
+        assert client.get('/api/account/character').json['coins'] == app_module.SIGNUP_COIN_BONUS + 5
+
+
 def test_reward_tracker_is_available_on_activity_and_meadow_routes():
     client = app_module.app.test_client()
     with client.session_transaction() as state:

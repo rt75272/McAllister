@@ -207,6 +207,7 @@ LEADERBOARD_GAMES = {
     'fable-quest': 'Fable Quest',
     'galactic-animal-rescue': 'Galactic Animal Rescue',
     'star-bridge': 'Star-Bridge Builder',
+    'cosmic-defense': 'Cosmic Defense',
     'planet-six-mission': 'Planet 6 Practice Missions',
     'pet-star-hunt': 'Pet Planet Star Hunt',
     'pet-meadow-dash': 'Pet Planet Meadow Dash',
@@ -240,7 +241,7 @@ LEADERBOARD_TRACKED_GAMES = {
     'orientation', 'percentage-quest', 'planet-hub', 'plot-points', 'town-planner', 'd20',
     'baking-club', 'grand-finale', 'game-planet', 'decimal-life',
     'math-adventure', 'math-practice', 'chess-planet', 'starlight-maze', 'golden-algebra',
-    'fable-quest', 'galactic-animal-rescue', 'star-bridge',
+    'fable-quest', 'galactic-animal-rescue', 'star-bridge', 'cosmic-defense',
     'planet-six-mission', 'pet-planet', 'final-boss',
 }
 
@@ -623,6 +624,8 @@ def inject_game_leaderboard_tracker(response):
         game_key = 'planet-hub'
     elif game_key == 'star-bridge-puzzle-quest.html':
         game_key = 'star-bridge'
+    elif game_key == 'cosmic-defense.html':
+        game_key = 'cosmic-defense'
     elif game_key == 'pet-planet-meadow-builder.html':
         game_key = 'pet-planet'
     elif game_key == 'final-boss-arena':
@@ -1314,6 +1317,190 @@ def planet_six_mission(station):
 def planet6_song_studio():
     """Song-writing station for equations and inequalities."""
     return render_template('planet6-song-studio.html', teacher_access=is_teacher_account())
+
+@app.route('/star-fleet-battleship.html')
+def star_fleet_battleship():
+    """Live classroom team game for Unit 6 equations."""
+    return render_template('star-fleet-battleship.html', csrf_token=issue_csrf_token())
+
+
+@app.route('/star-fleet-join/<room_id>')
+def star_fleet_join(room_id):
+    """Student view for a teacher's live classroom battle."""
+    if not re.fullmatch(r'[A-Za-z0-9_-]{32}', room_id):
+        abort(404)
+    return render_template('star-fleet-join.html', room_id=room_id, csrf_token=issue_csrf_token())
+
+
+def ensure_star_fleet_rooms_table(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS star_fleet_rooms (
+            id TEXT PRIMARY KEY,
+            host_id TEXT NOT NULL,
+            state JSONB NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    """)
+
+
+def star_fleet_public_board(value):
+    """Accept only the public shot marks, never secret fleet coordinates."""
+    if value is None:
+        return None
+    if not isinstance(value, dict) or not isinstance(value.get('turn'), str) or len(value['turn']) > 200:
+        raise ValueError('Invalid board.')
+    board = {'turn': value['turn'], 'teams': {}}
+    teams = value.get('teams')
+    if not isinstance(teams, dict):
+        raise ValueError('Invalid board.')
+    for team in ('A', 'B'):
+        info = teams.get(team)
+        if not isinstance(info, dict):
+            raise ValueError('Invalid board.')
+        name, country, shots = info.get('name'), info.get('country'), info.get('shots')
+        if (not isinstance(name, str) or len(name) > 80
+                or not isinstance(country, str) or len(country) > 40
+                or not isinstance(shots, list) or len(shots) != 49
+                or any(shot not in ('', 'hit', 'miss') for shot in shots)):
+            raise ValueError('Invalid board.')
+        board['teams'][team] = {'name': name, 'country': country, 'shots': shots}
+    return board
+
+
+def star_fleet_question(value):
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError('Invalid question.')
+    question_id, team, text, choices = (value.get(k) for k in ('id', 'team', 'text', 'choices'))
+    if (not isinstance(question_id, str) or not re.fullmatch(r'[A-Za-z0-9-]{1,80}', question_id)
+            or team not in ('A', 'B') or not isinstance(text, str) or not 1 <= len(text) <= 120
+            or not isinstance(choices, list) or len(choices) != 4
+            or any(not isinstance(choice, str) or not 1 <= len(choice) <= 20 for choice in choices)
+            or len(set(choices)) != 4):
+        raise ValueError('Invalid question.')
+    return {'id': question_id, 'team': team, 'text': text, 'choices': choices}
+
+
+@app.route('/api/star-fleet/rooms', methods=['POST'])
+def create_star_fleet_room():
+    if not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400)
+    room_id, host_id = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+    state = {'participants': {}, 'question': None, 'votes': {}, 'board': None}
+    try:
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                ensure_star_fleet_rooms_table(cur)
+                cur.execute("DELETE FROM star_fleet_rooms WHERE updated_at < NOW() - INTERVAL '1 day'")
+                cur.execute(
+                    'INSERT INTO star_fleet_rooms (id, host_id, state) VALUES (%s, %s, %s::jsonb)',
+                    (room_id, host_id, json.dumps(state)),
+                )
+            conn.commit()
+    except (psycopg2.Error, RuntimeError):
+        app.logger.exception('Failed to create Star-Fleet room.')
+        return jsonify(error='Live class is temporarily unavailable.'), 503
+    session['star_fleet_host'] = host_id
+    return jsonify(id=room_id)
+
+
+@app.route('/api/star-fleet/rooms/<room_id>', methods=['GET', 'POST'])
+def star_fleet_room(room_id):
+    if not re.fullmatch(r'[A-Za-z0-9_-]{32}', room_id):
+        abort(404)
+    if request.method == 'POST' and not valid_csrf_token(request.form.get('csrf_token', '')):
+        abort(400)
+    action = request.form.get('action') if request.method == 'POST' else None
+    if request.method == 'POST' and action not in ('join', 'sync', 'vote'):
+        return jsonify(error='Invalid action.'), 400
+    try:
+        with closing(get_db_connection()) as conn:
+            with conn.cursor() as cur:
+                ensure_star_fleet_rooms_table(cur)
+                cur.execute(
+                    "SELECT host_id, state FROM star_fleet_rooms WHERE id = %s "
+                    "AND updated_at >= NOW() - INTERVAL '1 day' FOR UPDATE",
+                    (room_id,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    return jsonify(error='This class link has expired.'), 404
+                host_id, state = row
+                is_host = session.get('star_fleet_host') == host_id and request.args.get('view') != 'student'
+                player_id = session.get('star_fleet_player') if session.get('star_fleet_room') == room_id else None
+                participants = state['participants']
+                if action == 'join':
+                    team = request.form.get('team')
+                    if team not in ('A', 'B'):
+                        return jsonify(error='Choose Team A or Team B.'), 400
+                    if player_id in participants and participants[player_id] != team:
+                        return jsonify(error='This device already joined the other team.'), 409
+                    if player_id not in participants and len(participants) >= 100:
+                        return jsonify(error='This class is full.'), 409
+                    player_id = player_id or secrets.token_urlsafe(24)
+                    participants[player_id] = team
+                    session['star_fleet_player'], session['star_fleet_room'] = player_id, room_id
+                elif action == 'sync':
+                    if not is_host:
+                        return jsonify(error='Only the host can control the battle.'), 403
+                    try:
+                        raw_state = request.form.get('state', '')
+                        if len(raw_state) > 20000:
+                            raise ValueError('State is too large.')
+                        payload = json.loads(raw_state)
+                        if not isinstance(payload, dict):
+                            raise ValueError('Invalid state.')
+                        board = star_fleet_public_board(payload.get('board'))
+                        question = star_fleet_question(payload.get('question'))
+                    except (ValueError, TypeError):
+                        return jsonify(error='Invalid battle update.'), 400
+                    if not question or not state['question'] or question['id'] != state['question']['id']:
+                        state['votes'] = {}
+                    elif question != state['question']:
+                        return jsonify(error='A question cannot change after voting starts.'), 409
+                    state['question'], state['board'] = question, board
+                elif action == 'vote':
+                    question = state['question']
+                    if player_id not in participants:
+                        return jsonify(error='Join a team first.'), 403
+                    if not question or question['id'] != request.form.get('question_id'):
+                        return jsonify(error='That question is no longer open.'), 409
+                    if participants[player_id] != question['team']:
+                        return jsonify(error='Wait for your team to play.'), 403
+                    choice = request.form.get('choice', '')
+                    if choice not in question['choices']:
+                        return jsonify(error='Choose one of the answers.'), 400
+                    state['votes'][player_id] = choice
+                elif not is_host and player_id not in participants:
+                    return jsonify(error='Join a team first.'), 403
+
+                if action:
+                    cur.execute('UPDATE star_fleet_rooms SET state = %s::jsonb, updated_at = NOW() WHERE id = %s',
+                                (json.dumps(state), room_id))
+                if is_host:
+                    counts = {choice: list(state['votes'].values()).count(choice)
+                              for choice in (state['question']['choices'] if state['question'] else [])}
+                    result = {'question': state['question'], 'counts': counts,
+                              'teams': {team: list(participants.values()).count(team) for team in ('A', 'B')}}
+                else:
+                    team = participants[player_id]
+                    question = state['question']
+                    result = {'team': team, 'board': state['board'],
+                              'question': question if question and question['team'] == team else None,
+                              'vote': state['votes'].get(player_id) if question and question['team'] == team else None}
+            conn.commit()
+    except (psycopg2.Error, RuntimeError):
+        app.logger.exception('Failed to update Star-Fleet room.')
+        return jsonify(error='Live class is temporarily unavailable.'), 503
+    response = jsonify(result)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+@app.route('/cosmic-defense.html')
+def cosmic_defense():
+    """Unit 6 equation practice and wave defense game."""
+    return render_template('cosmic-defense.html')
 
 @app.route('/api/planet6-song-submissions', methods=['POST'])
 def create_planet6_song_submission():
