@@ -91,7 +91,9 @@ def test_team_votes_are_private_unique_and_reset(classroom):
     assert post(a1, path, action='join', team='B').status_code == 409
     assert post(a1, path, action='sync', state='{}').status_code == 403
     assert sync(host, path, question(), board()).status_code == 200
-    assert b.get(path).get_json()['question'] is None
+    other_team = b.get(path).get_json()
+    assert other_team['question'] is None
+    assert other_team['active_team'] == 'A'
     state = a1.get(path).get_json()
     assert state['question'] == question()
     assert 'SECRET' not in json.dumps(state)
@@ -109,9 +111,11 @@ def test_team_votes_are_private_unique_and_reset(classroom):
     changed['text'] = 'different'
     assert sync(host, path, changed, board()).status_code == 409
     assert sync(host, path, None, board()).status_code == 200
-    assert a1.get(path).get_json()['question'] is None
+    closed = a1.get(path).get_json()
+    assert closed['question'] is None and closed['active_team'] is None
     assert post(a1, path, action='vote', question_id='one', choice='1').status_code == 409
     assert sync(host, path, question('B', 'two'), board()).get_json()['counts']['1'] == 0
+    assert a1.get(path).get_json()['active_team'] == 'B'
     assert a1.get(path).get_json()['question'] is None
     assert b.get(path).get_json()['question']['id'] == 'two'
 

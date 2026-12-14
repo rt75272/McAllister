@@ -668,7 +668,7 @@
   <main id="app-root" class="container">
     <section class="cream-card live-class-card">
       <h2 style="margin-top: 0;">Live Class Voting</h2>
-      <p>Create a class link, then share it with students. They choose a team and vote on their team's questions. Keep this teacher page open.</p>
+      <p>Create a class link and share it with students. Keep this teacher page open. After fleet setup, select a square on the other team's radar to send a question to the active team. Once they vote, select an answer and press Fire.</p>
       <button id="live-create-btn" class="pill-btn" type="button">Create Live Class Link</button>
       <div id="live-invite" class="hidden">
         <label for="live-invite-url">Student join link</label><br />
@@ -801,6 +801,7 @@
 
       <div id="live-votes" class="hidden">
         <strong>Team votes</strong>
+        <p id="live-question-status" role="status"></p>
         <p id="live-vote-summary" role="status"></p>
         <div id="live-vote-options" class="live-vote-row"></div>
       </div>
@@ -895,6 +896,7 @@
     let tempPlacements = []; // [{ id, name, size, cells: ["A1", "A2"...] }]
     let liveRoom = null;
     let liveQuestion = null;
+    let liveQuestionSequence = 0;
     let liveDesired = null;
     let liveSyncRunning = false;
     let liveRetryTimer = null;
@@ -1667,9 +1669,17 @@
       try {
         await liveRequest(`/api/star-fleet/rooms/${liveRoom}`, { action: "sync", state: JSON.stringify(state) });
         document.getElementById("live-status").textContent = "Live class connected. Share the student link below.";
+        if (state.question && liveQuestion && state.question.id === liveQuestion.id) {
+          document.getElementById("live-question-status").textContent =
+            `Question sent to Team ${liveQuestion.team}.`;
+        }
       } catch (error) {
         liveDesired = liveDesired || state;
         document.getElementById("live-status").textContent = `Live update failed: ${error.message} Retrying.`;
+        if (liveQuestion) {
+          document.getElementById("live-question-status").textContent =
+            `Question not sent: ${error.message} Retrying.`;
+        }
         clearTimeout(liveRetryTimer);
         liveRetryTimer = setTimeout(() => {
           liveRetryTimer = null;
@@ -1695,8 +1705,12 @@
         const j = Math.floor(Math.random() * (i + 1));
         [options[i], options[j]] = [options[j], options[i]];
       }
-      liveQuestion = { id: crypto.randomUUID(), team: gameState.turn, text: eqObj.eq, choices: options.map(String) };
+      liveQuestion = {
+        id: `${Date.now().toString(36)}-${++liveQuestionSequence}`,
+        team: gameState.turn, text: eqObj.eq, choices: options.map(String)
+      };
       liveVoteSignature = "";
+      document.getElementById("live-question-status").textContent = `Sending question to Team ${liveQuestion.team}...`;
       document.getElementById("live-vote-summary").textContent = "Waiting for team votes.";
       document.getElementById("live-vote-options").replaceChildren();
       publishLiveState();
@@ -1708,18 +1722,19 @@
       if (signature === liveVoteSignature) return;
       liveVoteSignature = signature;
       const max = Math.max(...Object.values(data.counts));
+      const label = choice => `${"ABCD"[liveQuestion.choices.indexOf(choice)]}. ${choice}`;
       const leaders = liveQuestion.choices.filter(choice => data.counts[choice] === max);
       document.getElementById("live-vote-summary").textContent = max === 0
         ? "Waiting for team votes."
-        : leaders.length > 1 ? `Tie: ${leaders.join(", ")}. Choose an answer together.`
-          : `Most votes: ${leaders[0]} (${max}). Select an answer, then press Fire.`;
+        : leaders.length > 1 ? `Tie: ${leaders.map(label).join(", ")}. Choose an answer together.`
+          : `Most votes: ${label(leaders[0])} (${max}). Select an answer, then press Fire.`;
       const box = document.getElementById("live-vote-options");
       box.replaceChildren();
       for (const choice of liveQuestion.choices) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "pill-btn";
-        button.textContent = `${choice}: ${data.counts[choice]} votes`;
+        button.textContent = `${label(choice)}: ${data.counts[choice]} votes`;
         button.addEventListener("click", () => { document.getElementById("answer-input").value = choice; });
         box.appendChild(button);
       }
@@ -1733,9 +1748,17 @@
         if (!liveDesired && !liveSyncRunning) {
           document.getElementById("live-status").textContent =
             `Live class connected. Team A: ${data.teams.A} devices. Team B: ${data.teams.B} devices.`;
+          if (liveQuestion && data.question && data.question.id === liveQuestion.id) {
+            document.getElementById("live-question-status").textContent =
+              `Question sent to Team ${liveQuestion.team}.`;
+          }
         }
       } catch (error) {
         document.getElementById("live-status").textContent = `Live connection problem: ${error.message}`;
+        if (liveQuestion) {
+          document.getElementById("live-question-status").textContent =
+            `Live connection problem: ${error.message}`;
+        }
       }
       setTimeout(pollLiveClass, 2000);
     }

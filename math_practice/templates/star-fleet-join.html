@@ -60,6 +60,7 @@
     let busy = false;
     let lastBoard = "";
     let lastQuestion = "";
+    let lastQuestionId = null;
 
     async function requestRoom(values) {
       const options = values ? {
@@ -122,15 +123,22 @@
       const signature = JSON.stringify([question, vote]);
       if (signature === lastQuestion) return;
       lastQuestion = signature;
-      document.getElementById("question-card").hidden = !question;
-      if (!question) return;
+      const previousQuestionId = lastQuestionId;
+      lastQuestionId = question ? question.id : null;
+      const card = document.getElementById("question-card");
+      card.hidden = !question;
+      if (!question) {
+        const board = document.getElementById("board-card");
+        if (previousQuestionId && !board.hidden) board.scrollIntoView({ block: "start" });
+        return;
+      }
       document.getElementById("question-text").textContent = question.text;
       const choices = document.getElementById("choices");
       choices.replaceChildren();
-      for (const choice of question.choices) {
+      for (const [index, choice] of question.choices.entries()) {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = choice;
+        button.textContent = `${"ABCD"[index]}. ${choice}`;
         button.setAttribute("aria-pressed", String(vote === choice));
         button.addEventListener("click", async () => {
           if (busy) return;
@@ -145,14 +153,17 @@
         });
         choices.appendChild(button);
       }
+      if (question.id !== previousQuestionId) card.scrollIntoView({ block: "start" });
     }
 
     function showState(data) {
       joined = true;
       document.getElementById("join").hidden = true;
       document.getElementById("status").textContent = data.question
-        ? `Team ${data.team}: ${data.vote ? `Your vote is ${data.vote}.` : "Choose an answer."}`
-        : `Team ${data.team}: Waiting for your team's next question.`;
+        ? `Team ${data.team}: ${data.vote ? `Your vote is ${"ABCD"[data.question.choices.indexOf(data.vote)]}. ${data.vote}.` : "Choose an answer."}`
+        : data.active_team ? `Team ${data.team}: Team ${data.active_team} is voting. Please wait for your team's turn.`
+          : !data.board ? `Team ${data.team}: Waiting for the teacher to start the battle.`
+            : `Team ${data.team}: Waiting for the teacher to select a radar square.`;
       renderBoard(data.board);
       renderQuestion(data.question, data.vote);
     }

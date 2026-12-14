@@ -1487,6 +1487,7 @@ def star_fleet_room(room_id):
                     team = participants[player_id]
                     question = state['question']
                     result = {'team': team, 'board': state['board'],
+                              'active_team': question['team'] if question else None,
                               'question': question if question and question['team'] == team else None,
                               'vote': state['votes'].get(player_id) if question and question['team'] == team else None}
             conn.commit()

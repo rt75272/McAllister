@@ -14,9 +14,11 @@ function element() {
             add: (...names) => names.forEach(name => classes.add(name)),
             remove: (...names) => names.forEach(name => classes.delete(name)),
             contains: name => classes.has(name),
+            toggle: (name, force) => force ? classes.add(name) : classes.delete(name),
         },
         appendChild(child) { this.children.push(child); },
         prepend(child) { this.children.unshift(child); },
+        replaceChildren(...children) { this.children = children; },
         addEventListener() {},
         set innerHTML(value) { this.children = []; },
     };
@@ -48,6 +50,78 @@ test('ocean radar keeps unhit ships indistinguishable until reveal', () => {
     empty = elements.grid.children[11];
     assert.equal(ship.classList.contains('revealed-ship'), true);
     assert.equal(empty.classList.contains('revealed-ship'), false);
+});
+
+test('live questions publish for each turn when randomUUID is unavailable', () => {
+    const start = source.indexOf('function openLiveQuestion(');
+    const end = source.indexOf('function displayLiveVotes(', start);
+    const elements = Object.fromEntries(
+        ['live-votes', 'live-vote-summary', 'live-vote-options', 'live-question-status']
+            .map(id => [id, element()])
+    );
+    const published = [];
+    const c = {
+        document: { getElementById: id => elements[id] },
+        liveRoom: 'room', liveQuestion: null, liveQuestionSequence: 0, liveVoteSignature: '',
+        gameState: { turn: 'A' }, crypto: {},
+        publishLiveState() { published.push(c.liveQuestion); },
+    };
+    vm.runInNewContext(source.slice(start, end), c);
+    c.openLiveQuestion({ eq: 'x + 2 = 4', ans: 2 });
+    c.gameState.turn = 'B';
+    c.openLiveQuestion({ eq: 'x - 3 = 4', ans: 7 });
+    assert.equal(published.length, 2);
+    assert.deepEqual(published.map(q => q.team), ['A', 'B']);
+    assert.notEqual(published[0].id, published[1].id);
+    assert.equal(new Set(published[0].choices).size, 4);
+    assert.ok(published[0].choices.includes('2'));
+});
+
+test('student voting choices are labeled A through D without changing their values', () => {
+    const student = fs.readFileSync(path.join(__dirname, '../templates/star-fleet-join.html'), 'utf8');
+    const start = student.indexOf('function renderQuestion(');
+    const end = student.indexOf('function showState(', start);
+    const elements = Object.fromEntries(['question-card', 'question-text', 'choices', 'board-card'].map(id => [id, element()]));
+    let questionScrolls = 0;
+    let boardScrolls = 0;
+    elements['question-card'].scrollIntoView = () => { questionScrolls++; };
+    elements['board-card'].scrollIntoView = () => { boardScrolls++; };
+    const c = {
+        document: {
+            getElementById: id => elements[id],
+            createElement: () => ({ setAttribute(name, value) { this[name] = value; }, addEventListener() {} }),
+        },
+        lastQuestion: '', lastQuestionId: null, busy: false,
+    };
+    vm.runInNewContext(student.slice(start, end), c);
+    c.renderQuestion({ id: 'one', text: 'x + 2 = 4', choices: ['1', '2', '3', '4'] }, '2');
+    assert.deepEqual(elements.choices.children.map(button => button.textContent), ['A. 1', 'B. 2', 'C. 3', 'D. 4']);
+    assert.deepEqual(elements.choices.children.map(button => button['aria-pressed']), ['false', 'true', 'false', 'false']);
+    assert.equal(questionScrolls, 1);
+    c.renderQuestion({ id: 'one', text: 'x + 2 = 4', choices: ['1', '2', '3', '4'] }, '1');
+    assert.equal(questionScrolls, 1);
+    c.renderQuestion(null, null);
+    assert.equal(boardScrolls, 1);
+});
+
+test('publishing errors are visible in the question window and clear after retry', async () => {
+    const start = source.indexOf('async function flushLiveState(');
+    const end = source.indexOf('function openLiveQuestion(', start);
+    const elements = Object.fromEntries(['live-status', 'live-question-status'].map(id => [id, element()]));
+    const question = { id: 'one', team: 'A' };
+    let failing = true;
+    const c = {
+        document: { getElementById: id => elements[id] },
+        liveRoom: 'room', liveQuestion: question, liveDesired: { question }, liveSyncRunning: false,
+        liveRetryTimer: null, clearTimeout() {}, setTimeout() { return 1; },
+        async liveRequest() { if (failing) throw new Error('offline'); },
+    };
+    vm.runInNewContext(source.slice(start, end), c);
+    await c.flushLiveState();
+    assert.match(elements['live-question-status'].textContent, /not sent: offline/);
+    failing = false;
+    await c.flushLiveState();
+    assert.equal(elements['live-question-status'].textContent, 'Question sent to Team A.');
 });
 
 test('misses produce water ripples while reduced motion omits them', () => {
